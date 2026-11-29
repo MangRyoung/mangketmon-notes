@@ -1152,7 +1152,8 @@ window.NT = (() => {
     ['p3', 'P3'],
     ['p4', 'P4'],
     ['mm', '망각'],
-    ['cd', '칼데아']
+    ['cd', '칼데아'],
+    ['wh', '화이트']
   ]; /* 11-04 망령: 칼데아(cd) 테마 — css/chaldea.css · 「칼데아 밤을 칼데아로」 — 예전 cdn 은 cd 로 읽는다 (웹툴에는 없어서 웹툴은 P4 로 보임) */
   const SKINS = [
     ['', '없음'],
@@ -1169,7 +1170,14 @@ window.NT = (() => {
     }
   };
   const vtGet = () => vtCamp || vtMine();
-  const vtApply = () => document.documentElement.setAttribute('data-vt', vtGet());
+  /* 11-29 망령 「흰색 바탕으로 눈에 피로가 없는 테마도 — 제작기 · 웹툴 · 세션 노트 셋 다」: 화이트(wh) = 칼데아 자리에 html[data-lt] 를 얹어 화면 색을 뒤집는다 (css/vtheme.css 맨 아래) */
+  const vtApply = () => {
+    const v = vtGet(),
+      h = document.documentElement;
+    h.setAttribute('data-vt', v === 'wh' ? 'cd' : v);
+    if (v === 'wh') h.setAttribute('data-lt', '1');
+    else h.removeAttribute('data-lt');
+  };
   const vtSet = v => {
     vtCamp = '';
     try {

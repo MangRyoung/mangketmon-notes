@@ -498,3 +498,10 @@ html[data-vt="mm"] .laneh .bar i{background:#a3182a}
 html[data-vt="mm"] .nowcard,html[data-vt="mm"] .nextsess{background:rgba(15,13,11,.94);border-color:#8f7b52}
 html[data-vt="mm"] .cday.today .dn{background:#7d1220;color:#f3eadb}
 html[data-vt="mm"] .sess .lab{font-family:'Noto Serif KR',serif}
+
+/* ---------- 화이트(wh) — 11-29 망령 「흰색 바탕으로 눈에 피로가 없는 테마도」 ----------
+   칼데아(html[data-vt="cd"]) 겉모습 그대로에 html[data-lt] 를 얹어 화면 전체의 밝기를 뒤집는다(색상은 그대로).
+   그림 · 영상 · 그림을 바탕으로 깐 칸은 한 번 더 뒤집어 원래대로 — 그 안쪽은 다시 뒤집지 않는다. */
+html[data-lt]{filter:invert(1) hue-rotate(180deg);background:#050b16}
+html[data-lt] :is(img,video,canvas,iframe,[style*="url("]){filter:invert(1) hue-rotate(180deg)}
+html[data-lt] :is(img,video,canvas,iframe,[style*="url("]) :is(img,video,canvas,iframe,[style*="url("]){filter:none}
