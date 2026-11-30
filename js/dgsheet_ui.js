@@ -18,11 +18,33 @@
     } catch (e) {}
     return D.find(d => d.id === s) || D.find(d => monCount(d)) || D[0] || null;
   }
+  /* 12-01 망령 「던전쪽 안쓰는건 지우고 싶어도 왜 못 지워」: 시나리오 사건(던전 · 덧붙인 던전 · 화)에 이어진 곳을 찾는다 — 안 이은 던전만 이 탭에서 지운다 */
+  function usedBy(id) {
+    const out = [];
+    for (const a of N().list('arcs')) {
+      const inArc = a.dg === id || (a.dgx || []).includes(id);
+      const ep = (a.eps || []).find(e => e && e.dg === id);
+      if (inArc || ep) out.push(a.name || '(사건)');
+    }
+    return out;
+  }
   function chips(D, cur) {
     return `<div class="dgsh-chips">${D.map(d => {
       const n = monCount(d);
-      return `<button type="button" class="btn sm${cur && d.id === cur.id ? ' on' : ''}" data-dgsh="${esc(d.id)}" title="${esc(d.a || '')}">⛩ ${esc(d.n || '(던전)')} <small class="dim">${n ? n + '체' : '조우 없음'}</small></button>`;
+      const idle = usedBy(d.id).length ? '' : ' · 안 씀';
+      return `<button type="button" class="btn sm${cur && d.id === cur.id ? ' on' : ''}" data-dgsh="${esc(d.id)}" title="${esc(d.a || '')}">⛩ ${esc(d.n || '(던전)')} <small class="dim">${n ? n + '체' : '조우 없음'}${idle}</small></button>`;
     }).join('')}</div>`;
+  }
+  async function delDg(cur) {
+    const U = usedBy(cur.id);
+    if (U.length) return N().toast(`「${U.join(' · ')}」에 이어져 있어요 — 시나리오에서 먼저 떼고 지워요`);
+    if (!(await N().confirmBox(`던전 「${cur.n || ''}」 를 지울까요? (웹툴에 보낸 던전은 웹툴에 그대로 남아요)`, '지우기'))) return;
+    await N().del('dgs', cur.id);
+    try {
+      localStorage.removeItem(SEL_KEY);
+    } catch (e) {}
+    N().toast('던전을 지웠어요');
+    N().render();
   }
   function render(el) {
     if (!N().gm()) {
@@ -35,7 +57,7 @@
       .sort((a, b) => String(a.n || '').localeCompare(String(b.n || ''), 'ko'));
     const cur = selected(D);
     const wait = cur && !mkrOf[cur.id] && cur.src && cur.src.from === 'maker';
-    el.innerHTML = `<div class="toolbar"><h2>던전</h2><span class="note">노트 던전 ${D.length}개${cur ? ` · 조우 방 ${encRooms(cur).length} · 포켓몬 ${monCount(cur)}체` : ''}</span><span class="sp"></span>${cur ? `<button class="btn sm" data-dgsh-card title="던전 한 장 요약 창 (PNG · 디스코드로 보내기)">▤ 한 장 요약</button>` : ''}</div>
+    el.innerHTML = `<div class="toolbar"><h2>던전</h2><span class="note">노트 던전 ${D.length}개${cur ? ` · 조우 방 ${encRooms(cur).length} · 포켓몬 ${monCount(cur)}체` : ''}</span><span class="sp"></span>${cur ? `<button class="btn sm" data-dgsh-card title="던전 한 장 요약 창 (PNG · 디스코드로 보내기)">▤ 한 장 요약</button><button class="btn sm ghost" data-dgsh-del title="시나리오 사건에 안 이은 던전만 지워요">🗑 지우기</button>` : ''}</div>
    ${D.length ? chips(D, cur) : ''}
    <div class="dgsh-wrap" data-dgsh-wrap>${
      cur
@@ -69,6 +91,8 @@
     );
     const cb = el.querySelector('[data-dgsh-card]');
     if (cb && cur) cb.onclick = () => NT_DG.openCard(cur.id);
+    const db = el.querySelector('[data-dgsh-del]');
+    if (db && cur) db.onclick = () => delDg(cur);
   }
   N().MOD.dgsh = { render };
 })();
