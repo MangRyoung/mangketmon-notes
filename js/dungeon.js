@@ -474,12 +474,17 @@ window.NT_DG = (() => {
       gye: ex
     };
   }
+  /* 12-01 망령 「제작기에 뒤틀림이라고 되있는게 아마 그거야」: 야생 트레이너 하나(뒤틀림 8체)를 여러 방에 나눠 잇는다 — 방의 mkp(포켓몬 id 목록)가 있으면 그 포켓몬만, 그 순서대로 */
+  function roomMons(r, P) {
+    if (!Array.isArray(r.mkp) || !r.mkp.length) return P;
+    return r.mkp.map(id => P.find(p => p && p.id === id)).filter(Boolean);
+  }
   function mkSnap(r) {
     const MK = window.NT_MAKER;
     if (!r || !r.mk || !MK || !MK.trainer || !MK.mons) return null;
     const t = MK.trainer(r.mk);
     if (!t) return null;
-    const P = MK.mons(r.mk) || [];
+    const P = roomMons(r, MK.mons(r.mk) || []);
     if (!P.length) return null;
     return { name: t.name || '야생 · ' + (r.n || ''), rank: 'C', mons: P.map(q => mkSlot(q, r)) };
   }
@@ -930,7 +935,7 @@ window.NT_DG = (() => {
       const tid = MKR[id];
       if (!tid || !MK.trainer || !MK.mons || !window.NT_PC || !NT_PC.monCard) return '';
       const t = MK.trainer(tid);
-      const ms = t ? MK.mons(tid) || [] : [];
+      const ms = t ? roomMons(r, MK.mons(tid) || []) : [];
       if (!ms.length) return '';
       const sk = window.NT && N().skin && N().skin() === 'univ';
       return `<div class="dgen-live ptygrid">${ms
@@ -990,7 +995,12 @@ window.NT_DG = (() => {
         }
       }
     } catch (e) {}
+    noteMkr(d0, MKR);
     return MKR;
+  }
+  /* 12-01: 제작기 던전이 아니어도(시뮬 생성 던전) 노트 방에 직접 이은 제작기 트레이너(r.mk)가 있으면 그 시트 카드로 */
+  function noteMkr(d0, MKR) {
+    for (const [k, r] of Object.entries((d0 && d0.r) || {})) if (r && r.mk && !MKR[k]) MKR[k] = r.mk;
   }
   function openCard(id) {
     const d0 = E.id === id && E.d ? E.d : N().data('dgs', id);
