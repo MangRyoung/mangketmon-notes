@@ -513,6 +513,8 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .pmrow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
 .pmrow .tch{font-style:normal;color:#fff;font-size:11px;padding:0 6px;border-radius:3px;line-height:1.6}
 .pmb.star{color:#e9c46a;border-color:#a8862e}
+.pmb.sz.l{color:#ffd08a;border-color:#c26a00}
+.pmb.sz.g{background:#8f1a26;border-color:#b3261e;color:#ffd6dc;font-weight:700}
 .pmb.aw{background:#8f1a26;border-color:#8f1a26;color:#f3eadb;font-weight:700}
 .pmc.aw.sub .pmb.aw{background:#8f7b52;border-color:#8f7b52}
 .pmc.bench{opacity:.72}

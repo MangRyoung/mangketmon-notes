@@ -1078,8 +1078,8 @@
       return { h, in: inn };
     })();
     return `<div class="pmc ${o.univ ? 'u' : ''} ${aw ? 'aw ' + (m.awaken === 'free' ? 'free' : 'sub') : ''} ${aw && o.awd ? 'awd' : ''} ${m.bench ? 'bench' : ''}" id="pm-${esc(m.id)}" style="--c1:${c1};--c2:${c2}">
-   ${o.priv ? `<span class="pmbns">${o.priv}</span>` : ''}<div class="pmh">${monPic(m)}<div class="pmt"${SE ? SE('head', '눌러서 이름 · 레벨 · 프라이드 · 타입 · 알그룹 고치기') : ''}><div class="pmnr"><b class="pmn">${esc(m.nick || m.name || '(이름 없음)')}</b>${m.nick ? `<small class="pmsp" title="종 이름">${esc(m.name || '')}</small>` : ''}${gGlyph(m.gender)}${m.partner ? '<small class="pmb star">★ 파트너</small>' : ''}${aw ? `<small class="pmb aw">${AWL[m.awaken]}</small>` : ''}${m.bench ? '<small class="pmb" title="대기(벤치) — 통솔점 · 【1/시】 · 기술점 셈에서 빠져요">대기</small>' : ''}</div>
-    <div class="pmrow"><span class="pmlv">Lv ${X.lv}</span>${X.pride ? `<span class="pmb pr">프라이드 ${esc(X.pride)}</span>` : ''}<span class="pmtys">${X.types.map(tchip).join('')}</span>${m.tera && m.tera !== '-' ? `<small class="pmb">테라 ${esc(m.tera)}</small>` : ''}</div>
+   ${o.priv ? `<span class="pmbns">${o.priv}</span>` : ''}<div class="pmh">${monPic(m)}<div class="pmt"${SE ? SE('head', '눌러서 이름 · 레벨 · 프라이드 · 타입 · 알그룹 · 크기 고치기') : ''}><div class="pmnr"><b class="pmn">${esc(m.nick || m.name || '(이름 없음)')}</b>${m.nick ? `<small class="pmsp" title="종 이름">${esc(m.name || '')}</small>` : ''}${gGlyph(m.gender)}${m.partner ? '<small class="pmb star">★ 파트너</small>' : ''}${aw ? `<small class="pmb aw">${AWL[m.awaken]}</small>` : ''}${m.bench ? '<small class="pmb" title="대기(벤치) — 통솔점 · 【1/시】 · 기술점 셈에서 빠져요">대기</small>' : ''}</div>
+    <div class="pmrow"><span class="pmlv">Lv ${X.lv}</span>${X.pride ? `<span class="pmb pr">프라이드 ${esc(X.pride)}</span>` : ''}<span class="pmtys">${X.types.map(tchip).join('')}</span>${m.tera && m.tera !== '-' ? `<small class="pmb">테라 ${esc(m.tera)}</small>` : ''}${sizeChip(m)}</div>
     ${
       eg.length || fm.length || role
         ? `<div class="pmrow pmeg" title="알그룹">${role ? `<span class="pmrole" style="--rc:${rc}" title="역할 포텐셜"${SE && roleI >= 0 ? SE('pot.' + roleI, '눌러서 역할 포텐셜 고치기') : ''}>${esc(role)}</span>` : ''}${eg.map(egChip).join('')}${
@@ -1223,6 +1223,11 @@
     return { E, lv, b0, bu, bs, tot: bs.reduce((a, v) => a + v, 0), types, mv, pots, ex, items, pride, origin };
   }
   const gGlyph = g => (g === '♂' ? '<span class="mkr-gen m">♂</span>' : g === '♀' ? '<span class="mkr-gen f">♀</span>' : '');
+  /* 11-30 망령 「제작기나 세션노트에서 시트에 크기 설정도」: 제작기 포켓몬 크기(대형 · 거대) 표 — 고치기는 머리 칸(제작기 한 장)에서 */
+  const sizeChip = m =>
+    m.size === '대형' || m.size === '거대'
+      ? `<small class="pmb sz ${m.size === '거대' ? 'g' : 'l'}" title="크기 — 웹툴 배틀 카드가 커진다">${m.size}</small>`
+      : '';
   /* 11-01 망령 「여백이 많이 남는다 — 종족치를 왼쪽 넉넉한 칸에 보기 좋게, 기술은 오른쪽(예전 종족치 자리)에」
     statBox = 육각형 + 능력치 6줄(이름 · 막대 · 값 · 등급) + 합 · 기술 · 포텐셜 수 / mvBox = 기술 칩(타입 색 띠 · 이름 · 분류 · 위력), 8개까지 · 넘으면 +n */
   function statBox(X) {
@@ -1281,7 +1286,7 @@
    <div class="mkr-h"><span class="mkr-no"><small>No.</small>${String(i + 1).padStart(3, '0')}</span>
     <span class="mkr-av">${monPic(m)}</span>
     <div class="mkr-id"><div class="mkr-n"><b>${esc(m.nick || m.name || '(이름 없음)')}</b>${m.nick ? `<small class="mkr-sp" title="종 이름">${esc(m.name || '')}</small>` : ''}${gGlyph(m.gender)}${m.partner ? '<span class="mkr-star" title="파트너">★</span>' : ''}</div>
-     <div class="mkr-c">${X.types.map(tchip).join('')}<span class="mkr-lv">Lv.${X.lv}</span></div>
+     <div class="mkr-c">${X.types.map(tchip).join('')}<span class="mkr-lv">Lv.${X.lv}</span>${sizeChip(m)}</div>
      ${(() => {
        const eg = [m.egg1, m.egg2].filter(x => x && x !== '-');
        return eg.length ? `<div class="mkr-c mkr-egg" title="알그룹">${eg.map(egChip).join('')}</div>` : '';
