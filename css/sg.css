@@ -225,3 +225,13 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgeseal{padding:1px 10px;border:2px solid var(--fg2);font-size:13px;font-weight:700;transform:rotate(-3deg)}
 .sgeseal.plus{border-color:var(--ok);color:var(--ok)}
 .sgeseal.minus{border-color:var(--red);color:var(--red2)}
+/* 12-01 20:00 한 장 요약의 특기표 — 여섯 분야 × 열한 줄, 가진 특기는 칠, 잃은 분야는 흐리게 */
+.sgbtable{display:grid;grid-template-columns:22px repeat(6,minmax(0,1fr));gap:2px;font-size:12px}
+.sgbtable>b{text-align:center;padding:3px 0;background:var(--fg);color:var(--bg);font-weight:700}
+.sgbtable>b.off{opacity:.4;text-decoration:line-through}
+.sgbtable>.n{text-align:center;color:var(--mute);padding:3px 0}
+.sgbtable>span:not(.n){display:flex;justify-content:space-between;gap:4px;padding:3px 6px;border:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.sgbtable>span.own{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.sgbtable>span.off{opacity:.4}
+.sgbtable>span>i{font-style:normal;opacity:.7}
+.sgbs>h4>small{font-weight:400;opacity:.7;letter-spacing:0}

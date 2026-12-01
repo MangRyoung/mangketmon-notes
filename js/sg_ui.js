@@ -825,6 +825,28 @@
       briefChip('없음', 'dim')
     );
   }
+  /* 12-01 20:00 망령 「특기는 표를 첨부해줘야지」 「오의도 효과를 적어줘야 되고」: 요약 아래에 특기표(가진 특기 칠 · 칸마다 목표값 · 잃은 분야 흐리게),
+     오의 카드에는 효과 풀이(sg_db OUGI_INFO) */
+  function briefTableHtml(s) {
+    if (!('skills' in s)) return '';
+    const own = new Set(s.skills || []);
+    const lost = f => (s.life || {})[f] === false;
+    const head = X()
+      .FIELDS.map(f => `<b class="${lost(f) ? 'off' : ''}">${f}</b>`)
+      .join('');
+    const rows = X()
+      .SKILLS.map(
+        (row, r) =>
+          `<span class="n">${r + 2}</span>${row
+            .map((k, c) => {
+              const t = X().target(k, s.skills, gapsOf(s), s.wrap);
+              return `<span class="${own.has(k) ? 'own' : ''} ${lost(X().FIELDS[c]) ? 'off' : ''}">${esc(k)}${t ? `<i>${t.value}</i>` : ''}</span>`;
+            })
+            .join('')}`
+      )
+      .join('');
+    return `<section class="sgbs"><h4>특기표 <small>칸의 숫자는 목표값</small></h4><div class="sgbtable"><span class="n"></span>${head}${rows}</div></section>`;
+  }
   function briefArtHtml(s, x, kind) {
     const t = x.skill && X().POS[x.skill] ? X().target(x.skill, s.skills, gapsOf(s), s.wrap) : null;
     const tint = kind === '오의' ? X().ougiTint(x) : '';
@@ -839,7 +861,8 @@
       .map(m => `<span class="sgbm">${esc(m)}</span>`)
       .join('');
     const tag = kind === '오의' ? x.fx || '오의' : x.type || '';
-    return `<div class="sgbn k-${esc(kind === '오의' ? '오의' : x.type || '')}" ${tint ? `style="--oc:${esc(tint)}"` : ''}><div class="sgbnh">${x.mark ? `<i class="sgbmark">${esc(x.mark)}</i>` : ''}<b>${esc(x.n || '')}</b>${tag ? `<span class="tag sgt-${esc(kind === '오의' ? '오의' : x.type || '')}">${esc(tag)}</span>` : ''}${t ? `<span class="sgbgoal">목표 ${t.value}</span>` : ''}${metas}</div>${kind !== '오의' && x.fx ? `<p>${esc(x.fx)}</p>` : ''}${x.desc || x.memo ? `<p class="dim">「${esc(x.desc || x.memo)}」</p>` : ''}</div>`;
+    const effect = kind === '오의' ? (X().OUGI_INFO.find(row => row[0] === x.fx) || [])[1] || '' : x.fx || '';
+    return `<div class="sgbn k-${esc(kind === '오의' ? '오의' : x.type || '')}" ${tint ? `style="--oc:${esc(tint)}"` : ''}><div class="sgbnh">${x.mark ? `<i class="sgbmark">${esc(x.mark)}</i>` : ''}<b>${esc(x.n || '')}</b>${tag ? `<span class="tag sgt-${esc(kind === '오의' ? '오의' : x.type || '')}">${esc(tag)}</span>` : ''}${t ? `<span class="sgbgoal">목표 ${t.value}</span>` : ''}${metas}</div>${effect ? `<p>${esc(effect)}</p>` : ''}${x.desc || x.memo ? `<p class="dim">「${esc(x.desc || x.memo)}」</p>` : ''}</div>`;
   }
   function briefHtml(s) {
     const tools = TOOLS.map(t => [t, +(s.tools || {})[t] || 0])
@@ -876,7 +899,7 @@
       .filter(Boolean)
       .map(c => briefChip(c))
       .join('');
-    return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="sgbline">${chips}</div></div></div><div class="sgbcols"><div>${left}</div><div>${right}</div></div></div>`;
+    return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="sgbline">${chips}</div></div></div><div class="sgbcols"><div>${left}</div><div>${right}</div></div>${briefTableHtml(s)}</div>`;
   }
   /* 12-01 19:48 망령 「한장 요약엔 공개 설정 된 것만 나오는거랑 전부 다 나오는거 두가지 버전 고를 수 있게」: 온 시트를 가진 사람(본인 · GM)에게는 「전부 / 공개된 것만」 단추 —
      공개판은 남에게 보이는 사본(pubOf)과 같은 것. 공개 사본만 받은 사람(s.hid 가 있음)은 고를 것이 없다. PNG · 디코로도 지금 보는 판으로 */
