@@ -643,7 +643,7 @@
     };
     input.click();
   }
-  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel', 'move'];
+  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'puball', 'secvis', 'school', 'moddel', 'move'];
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
@@ -901,14 +901,14 @@
     let onlyPublic = false;
     const shown = () => (onlyPublic ? pubOf(full) : full);
     const md = N().openModal(
-      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost on" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost sel" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
       'wide'
     );
     md.querySelectorAll('[data-mode]').forEach(
       button =>
         (button.onclick = () => {
           onlyPublic = button.dataset.mode === 'pub';
-          md.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b === button));
+          md.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('sel', b === button));
           $('[data-briefbody]', md).innerHTML = briefHtml(shown());
         })
     );
