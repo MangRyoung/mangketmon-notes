@@ -232,7 +232,8 @@ window.NT_SG_DB = (() => {
         const m = await store().makerGet(KIND, 'meta');
         stamp = (m && m.data && m.data.at) || '';
       } catch (e) {}
-      if (force || (stamp && stamp !== (cache && cache.at))) {
+      /* 사본이 없으면 찍힌 시각을 못 읽었어도 한 번은 받는다 */
+      if (force || !cache || (stamp && stamp !== cache.at)) {
         const got = await fetchShared();
         take(got);
         await kvSet('db', got);
