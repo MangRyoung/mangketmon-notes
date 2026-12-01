@@ -260,18 +260,22 @@
     if (!X().DB.school.length) return `<input type="text" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름">`;
     return `<button type="button" class="btn sgpickbtn" data-schoolpick>${esc(s.school || '유파 고르기')}</button>`;
   }
+  const SCHOOL_FACTIONS = ['하스바 닌군', '쿠라마 신류', '하구레모노', '히라사카 기관', '사립 오토기학원', '오니의 혈통'];
   function pickSchool(view, id) {
     const line = (label, text) => (text ? `${label} — ${text}` : '');
-    /* 17:36 망령 「유파 고르기도 필터 좀 넣어」: 특기분야 · 습득 조건이 있는지로 거른다(area · gate 는 이 창에서만 쓰는 칸) */
+    /* 17:36 망령 「유파 고르기도 필터 좀 넣어」 · 18:54 「유파는 필터에 대표적으로 팩션으로 나누면 되잖아」: 여섯 대표 유파(SCHOOL_FACTIONS — 이름 앞머리로 가른다) · 상위/하위 · 습득 조건이 있는지로 거른다
+       (faction · tier · gate 는 이 창에서만 쓰는 칸. 특기분야는 대표 유파와 일대일이라 필터에서 뺐다 — 줄에는 그대로 보인다) */
     const all = X().DB.school.map(d =>
       Object.assign({}, d, {
         fx: [line('법식', d.rule), line('숙적', d.foe), line('조건', d.cond)].filter(Boolean).join('\n'),
-        area: d.field || '',
+        faction: SCHOOL_FACTIONS.find(f => d.n.startsWith(f)) || '그 밖',
+        tier: / 상위$/.test(d.n) ? '상위 유파' : '하위 유파',
         gate: d.cond && d.cond !== '특별히 없음' ? '조건 있음' : '조건 없음'
       })
     );
     const filters = [
-      ['area', '특기분야'],
+      ['faction', '대표 유파'],
+      ['tier', '상위 · 하위'],
       ['gate', '습득 조건']
     ];
     const P = { name: '유파', types: [], filters, metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
