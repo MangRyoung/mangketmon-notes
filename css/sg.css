@@ -50,6 +50,8 @@
 .sgcond{font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .sgcond.ok{border-color:var(--ok);color:var(--ok)}
 .sgcond.no{border-color:var(--yel);color:var(--yel)}
+.sgauto{gap:6px;margin-top:4px}
+.sgauto input{flex:1;min-width:160px;font-size:12px}
 .sgpick{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
 .sgpi{text-align:left;background:#0d0d0d;border:1px solid var(--line);color:var(--fg);padding:6px 8px;cursor:pointer}
 .sgpi:hover{border-color:var(--red)}

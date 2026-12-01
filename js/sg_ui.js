@@ -212,13 +212,12 @@
     const byType = t => (s.ninpo || []).filter(n => n.type === t).length;
     const pts = (s.bg || []).reduce((sum, b) => sum + (parseInt(b.pt, 10) || 0), 0);
     const rank = X().rankChecks(s);
+    const chip = r => {
+      const fine = r.upTo ? r.have <= r.max : r.have === r.max;
+      return `<span class="sgcond ${fine ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${fine ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`;
+    };
     const chips = rank
-      ? rank.rows
-          .map(
-            r =>
-              `<span class="sgcond ${r.have === r.max ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${r.have === r.max ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`
-          )
-          .join('') + `<span class="sgcond">계급 공적점 ${rank.merit}</span>`
+      ? rank.rows.map(chip).join('') + `<span class="sgcond">계급 공적점 ${rank.merit}</span>`
       : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
     return `<div class="row sgcounts" style="gap:4px;margin-top:4px">${chips}<span class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</span></div>`;
   }
@@ -304,7 +303,7 @@
   function ninpoRow(s, x, i, E) {
     if (!E)
       return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.type || '')}</span><span class="small dim">《${esc(x.skill || '없음')}》 · 간격 ${esc(x.range || '없음')} · 코스트 ${esc(x.cost || '없음')}</span>${targetChip(s, x.skill)}${blockChips(s, x.n)}</div><div class="small pre">${esc(x.fx || '')}</div></div>`;
-    return `<div class="sgrow"><div class="sgrh">${cell('ninpo', i, 'n', x.n, '인법명', 'w2')}<select data-li="ninpo|${i}|type">${['공격', '서포트', '장비'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('ninpo', i, 'skill', x.skill, '지정특기', 'w1')}${cell('ninpo', i, 'range', x.range, '간격', 'w0')}${cell('ninpo', i, 'cost', x.cost, '코스트', 'w0')}${targetChip(s, x.skill)}${blockChips(s, x.n)}<span class="sp"></span>${eye(x.pub, `data-pubt="ninpo|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ninpo|${i}">×</button></div><textarea data-li="ninpo|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea></div>`;
+    return `<div class="sgrow"><div class="sgrh">${cell('ninpo', i, 'n', x.n, '인법명', 'w2')}<select data-li="ninpo|${i}|type">${['공격', '서포트', '장비'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('ninpo', i, 'skill', x.skill, '지정특기', 'w1')}${cell('ninpo', i, 'range', x.range, '간격', 'w0')}${cell('ninpo', i, 'cost', x.cost, '코스트', 'w0')}${targetChip(s, x.skill)}${blockChips(s, x.n)}<span class="sp"></span>${eye(x.pub, `data-pubt="ninpo|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ninpo|${i}">×</button></div><textarea data-li="ninpo|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea><div class="row sgauto"><input type="text" data-li="ninpo|${i}|auto" value="${esc(x.auto || '')}" placeholder="자동화 구문 (비우면 효과 글을 읽어요)" title="접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1 — 띄어쓰기로 여럿"><span class="small dim">웹툴이 읽는 값: ${esc(X().ninpoAutoText(x) || '없음')}</span></div></div>`;
   }
   function ougiRow(s, x, i, E) {
     if (!E)

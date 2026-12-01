@@ -435,11 +435,12 @@ window.NT_SG_DB = (() => {
     return out;
   }
   /* 12-01 망령 「중닌 특기 6 인법 접공+4개 오의 1개 · 중닌두가 공적점 10점에 인법 하나 추가 · 상닌이 공적점 20에 특기 7에 인법 접공+6개에 오의 2개」
+     12-01 망령 「배경 갯수제한은 캐매시, 각 세션마다 장단점 각 1개까지 습득가능, 중닌은 최대 각 2개 보유, 계급 오를때마다 최대치 하나 추가」 — bg = 장점 · 단점 각각의 최대(upTo: 그 이하면 됨).
      계급별 한도 — 인법 수는 접근전공격을 뺀 수. 표에 없는 계급은 따지지 않는다(받으면 줄을 더한다) */
   const RANK_LIMIT = {
-    중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0 },
-    '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10 },
-    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20 }
+    중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0, bg: 2 },
+    '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10, bg: 3 },
+    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20, bg: 4 }
   };
   const FREE_NINPO = '접근전공격';
   /* 시트의 수와 계급 한도 → [{label, have, max}] + merit (계급이 표에 없으면 null) */
@@ -452,10 +453,53 @@ window.NT_SG_DB = (() => {
       rows: [
         { label: '특기', have: (sheet.skills || []).length, max: limit.skills },
         { label: '인법(접근전공격 빼고)', have: ninpo, max: limit.ninpo },
-        { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi }
+        { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi },
+        { label: '배경 장점', have: (sheet.bg || []).filter(b => b.type === '장점').length, max: limit.bg, upTo: true },
+        { label: '배경 단점', have: (sheet.bg || []).filter(b => b.type === '단점').length, max: limit.bg, upTo: true }
       ]
     };
   }
+  /* ----- 인법 자동화 (12-01 망령 「4판이나 포켓몬처럼 자동화 구문 넣어볼만한거 있으면 넣어봐」) -----
+     웹툴 시노비 방이 인법을 쓸 때 읽는 값: {dmg:[{kind,n}], hencho:[이름], evadeMod, hitMod}.
+     시트 인법 줄의 「자동화 구문」이 있으면 그것을, 없으면 효과 글을 읽는다(조건이 붙은 문장은 건너뛴다).
+     구문: 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1  (띄어쓰기나 쉼표로 여럿) */
+  const AUTO_TOKEN = [
+    [/^(접근전|사격전|집단전)(\d)$/, (a, m) => a.dmg.push({ kind: m[1], n: +m[2] })],
+    [/^변조[:：](.+)$/, (a, m) => a.hencho.push(m[1])],
+    [/^회피([+-]\d)$/, (a, m) => (a.evadeMod += +m[1])],
+    [/^명중([+-]\d)$/, (a, m) => (a.hitMod += +m[1])]
+  ];
+  const AUTO_READ = [
+    [/(접근전|사격전|집단전)\s*대미지를?\s*(\d)점/g, m => m[1] + m[2]],
+    [/변조 「(.+?)」/g, m => '변조:' + m[1]],
+    [/회피판정에는?[^.]{0,20}?(-\d)의 수정/g, m => '회피' + m[1]],
+    [/명중판정에[^.]{0,10}?(\+\d)의 수정/g, m => '명중' + m[1]]
+  ];
+  const AUTO_SKIP = /만약|경우|있으면|라면|마다|단,|대신/;
+  function parseAuto(text) {
+    const auto = { dmg: [], hencho: [], evadeMod: 0, hitMod: 0 };
+    for (const word of String(text || '')
+      .split(/[\s,·]+/)
+      .filter(Boolean)) {
+      for (const [re, put] of AUTO_TOKEN) {
+        const m = word.match(re);
+        if (m) put(auto, m);
+      }
+    }
+    return auto;
+  }
+  /* 효과 글 → 구문 (사람이 고칠 수 있게 구문 꼴로 돌려준다) */
+  function readAuto(fx) {
+    const words = [];
+    for (const sentence of String(fx || '')
+      .split(/[.\n]/)
+      .filter(x => !AUTO_SKIP.test(x))) {
+      for (const [re, word] of AUTO_READ) for (const m of sentence.matchAll(re)) words.push(word(m));
+    }
+    return words.join(' ');
+  }
+  const ninpoAutoText = row => String(row.auto || '').trim() || readAuto(row.fx);
+  const ninpoAuto = row => parseAuto(ninpoAutoText(row));
   const quoted = text => [...text.matchAll(/《(.+?)》/g)].map(m => m[1]);
   const fieldSkills = field => SKILLS.map(row => row[FIELDS.indexOf(field)]);
   /* 유파 조건 글 한 토막 → 맞음(true) · 안 맞음(false) · 못 읽음(null) */
@@ -508,6 +552,8 @@ window.NT_SG_DB = (() => {
     schoolOf,
     ninpoBlocks,
     schoolChecks,
-    rankChecks
+    rankChecks,
+    ninpoAuto,
+    ninpoAutoText
   };
 })();
