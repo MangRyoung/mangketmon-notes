@@ -1189,7 +1189,8 @@ window.NT = (() => {
   const vtApply = () => {
     const v = vtGet(),
       h = document.documentElement;
-    h.setAttribute('data-vt', v); /* 12-01 망령 「화이트 테마도 칼데아 파생이 아니라 제대로」: 화이트(wh)는 이제 제 css(css/white.css)를 쓴다 — 칼데아 자리를 빌리지 않는다 */
+    /* 12-01 망령 「화이트 테마도 칼데아 파생이 아니라 제대로」: 화이트(wh)는 이제 제 css(css/white.css)를 쓴다 — 칼데아 자리를 빌리지 않는다 */
+    h.setAttribute('data-vt', v);
     /* 12-01 망령 「도화지랑 묵화 느낌」: 시노비(sg)도 밝기를 뒤집어 한지 바탕으로 쓴다 (css/shinobi.css 의 색은 뒤집히기 전 값) */
     if (v === 'wh' || v === 'sg') h.setAttribute('data-lt', '1');
     else h.removeAttribute('data-lt');
