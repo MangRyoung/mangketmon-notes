@@ -603,13 +603,15 @@ window.NT_SG_DB = (() => {
   const RANK_LIMIT = {
     쿠사: { skills: 4, ninpo: 1, ougi: 0, merit: 0 },
     하급닌자: { skills: 5, ninpo: 2, ougi: 0, merit: 0 },
-    '하급닌자 지휘관': { skills: 5, ninpo: 3, ougi: 0, merit: 0 },
-    중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0, bg: 2 },
-    '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10, bg: 3 },
-    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20, bg: 4 },
-    '상급닌자 지휘관': { skills: 7, ninpo: 7, ougi: 2, merit: 50, bg: 5 },
-    두령: { skills: 8, ninpo: 8, ougi: 3, merit: 100, bg: 6 }
+    '하급닌자 지휘관': { skills: 5, ninpo: 3, ougi: 0, merit: 0, lead: 1 },
+    중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0, bg: 2, lead: 2 },
+    '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10, bg: 3, lead: 3 },
+    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20, bg: 4, lead: 4 },
+    '상급닌자 지휘관': { skills: 7, ninpo: 7, ougi: 2, merit: 50, bg: 5, lead: 5 },
+    두령: { skills: 8, ninpo: 8, ougi: 3, merit: 100, bg: 6, lead: 6 }
   };
+  /* 12-01 21:13 종자 규칙: 통솔력(lead) = 한 장면에 낼 수 있는 종자 수 — 하급닌자 지휘관 1 부터 계급마다 +1, 쿠사 · 하급닌자는 0(규칙 자료 H 명세) */
+  const leadOf = rank => (RANK_LIMIT[rank] || {}).lead || 0;
   const FREE_NINPO = '접근전공격';
   /* 12-01 규칙 자료 H 명세 「닌자도구 최대 수 6개(특수 닌자도구 포함)」: 기본 셋 + 특수 닌자도구의 개수 합. 요마무기 · 특전은 닌자도구가 아니라 세지 않는다 */
   const TOOL_MAX = 6;
@@ -632,7 +634,13 @@ window.NT_SG_DB = (() => {
         { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi },
         { label: '배경 장점', have: (sheet.bg || []).filter(b => b.type === '장점').length, max: limit.bg, upTo: true },
         { label: '배경 단점', have: (sheet.bg || []).filter(b => b.type === '단점').length, max: limit.bg, upTo: true },
-        { label: '닌자도구', have: toolCount(sheet), max: TOOL_MAX, upTo: true }
+        { label: '닌자도구', have: toolCount(sheet), max: TOOL_MAX, upTo: true },
+        {
+          label: '의식 인법(오의 수까지)',
+          have: (sheet.rite || []).length,
+          max: (sheet.rite || []).length ? (sheet.ougi || []).length : null,
+          upTo: true
+        }
       ].filter(r => r.max != null)
     };
   }
@@ -781,6 +789,7 @@ window.NT_SG_DB = (() => {
     ninpoBlocks,
     schoolChecks,
     rankChecks,
+    leadOf,
     enemySheet,
     ninpoAuto,
     ninpoAutoText,

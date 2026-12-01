@@ -32,13 +32,16 @@
     ['ninpo', '인법', true],
     ['ougi', '오의', false],
     ['bg', '배경', false],
-    ['prize', '프라이즈', true]
+    ['prize', '프라이즈', true],
+    ['persona', '페르소나', false],
+    ['rite', '의식 인법', true]
   ];
   const HEAD = [
     'name',
     'img',
     'size',
     'kind',
+    'master',
     'school',
     'sub',
     'rank',
@@ -84,6 +87,9 @@
     ougi: [],
     bg: [],
     prize: [],
+    persona: [],
+    rite: [],
+    master: '',
     persons: [],
     mission: '',
     secret: '',
@@ -238,6 +244,14 @@
       : '';
   }
   /* 12-01 망령 「개선 개선 개선」: 시트 한 줄 셈 — 특기 · 인법(타입별) · 오의 수와 배경 공적점 합계 (계급별 한도는 따지지 않고 수만 보여 준다) */
+  /* 통솔력과 이 캐릭터를 주인으로 둔 종자(NPC 시트의 분류 「종자」 · 주인 칸이 이 이름) — GM 에게만 NPC 시트가 보이므로 PL 화면에는 통솔력만 */
+  function leadChip(s) {
+    const lead = X().leadOf(s.rank);
+    const mine = (N().list('sgn') || [])
+      .map(row => N().data('sgn', row.id || row) || {})
+      .filter(npc => npc.kind === '종자' && npc.master && npc.master === s.name);
+    return `<span class="sgcond ${mine.length > lead ? 'no' : ''}" title="한 장면에 낼 수 있는 종자 수">통솔력 ${lead}${mine.length ? ` · 종자 ${mine.length}명 (${esc(mine.map(npc => npc.name).join(' · '))})` : ''}</span>`;
+  }
   function countsHtml(s) {
     const byType = t => (s.ninpo || []).filter(n => n.type === t).length;
     const pts = (s.bg || []).reduce((sum, b) => sum + (parseInt(b.pt, 10) || 0), 0);
@@ -247,7 +261,7 @@
       return `<span class="sgcond ${fine ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${fine ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`;
     };
     const chips = rank
-      ? rank.rows.map(chip).join('') + `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>`
+      ? rank.rows.map(chip).join('') + `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>${leadChip(s)}`
       : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
     return `<div class="row sgcounts">${chips}</div><div class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
   }
@@ -303,7 +317,8 @@
       ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('토큰 크기', pick(s, 'size', E, TOKEN_SIZES))}</div>`
       : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
     const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>`;
-    const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div>`;
+    const master = npc && s.kind === '종자' ? lab('주인 (이름)', text(s, 'master', E, '이 종자를 부리는 캐릭터의 이름')) : '';
+    const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}${master}</div>`;
     const cond = condHtml(s);
     const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b><span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
     return `<div class="sgscroll"><i class="sgrod"></i><div class="sghead">${port}<div class="sgid">${top}${who}${long}</div></div><i class="sgrod"></i></div>${check}`;
@@ -495,7 +510,20 @@
     const form = `${field('프라이즈 이름', inputOf('prize', i, 'n', x.n), 'w2')}${field('효과 · 비밀', areaOf('prize', i, 'fx', x.fx), 'full')}`;
     return rowCard('prize', i, x, E, '', fxText(x.fx), form);
   }
-  const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow };
+  /* 12-01 21:13 망령 「안한 것 계속 계속 해」 — 페르소나(규칙 19.01): 앞면 【위장】 · 뒷면 【진실】. 줄의 공개 = 그 【진실】이 밝혀졌는지(밝혀지면 모두가 본다 — 확산 정보) */
+  const PERSONA_TYPES = ['걸어 다니는 재액', '증식자', '이인'];
+  function personaRow(s, x, i, E) {
+    const head = `${x.type ? `<span class="tag">${esc(x.type)}</span>` : ''}${x.guise ? meta(`위장 — ${x.guise}`) : ''}`;
+    const form = `${field('【진실】 이름', inputOf('persona', i, 'n', x.n), 'w2')}${field('분류', selectOf('persona', i, 'type', x.type, PERSONA_TYPES))}${field('【위장】 (겉보기)', inputOf('persona', i, 'guise', x.guise), 'full')}${field('【진실】의 효과', areaOf('persona', i, 'fx', x.fx), 'full')}`;
+    return rowCard('persona', i, x, E, head, fxText(x.fx), form);
+  }
+  /* 의식 인법(규칙 21): 자료가 시트에도 규칙 자료에도 없어 직접 적는다 — 운도(성공해야 하는 의식의 종류 수) · 염도(지금 값) · 의식(줄마다 《특기》 연출, 성공한 줄은 앞에 ✓) · 효과 */
+  function riteRow(s, x, i, E) {
+    const head = `${meta(`운도 ${x.undo || '—'}`)}${meta(`염도 ${x.yeom || 0}`)}`;
+    const form = `${field('의식 인법 이름', inputOf('rite', i, 'n', x.n), 'w2')}${field('운도', inputOf('rite', i, 'undo', x.undo))}${field('염도 (지금)', inputOf('rite', i, 'yeom', x.yeom))}${field('의식 — 줄마다 《특기》 연출 · 성공하면 앞에 ✓', areaOf('rite', i, 'steps', x.steps), 'full')}${field('효과', areaOf('rite', i, 'fx', x.fx), 'full')}`;
+    return rowCard('rite', i, x, E, head, fxText([x.steps, x.fx].filter(Boolean).join('\n')), form);
+  }
+  const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow, persona: personaRow, rite: riteRow };
   function listHtml(s, list, E) {
     const name = ROWS.find(x => x[0] === list)[1];
     const rows = (s[list] || []).map((x, i) => ROW_HTML[list](s, x, i, E)).join('');
@@ -555,7 +583,7 @@
     return `${bar}${headHtml(s, E, npc)}${lifeHtml(s, E)}
     ${has('skills') ? skillHtml(s, E) : hidden('특기')}
     ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
-    ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}
+    ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}${listHtml(s, 'persona', E)}${listHtml(s, 'rite', E)}
     ${has('mission') ? `${secHead(s, 'mission', E)}${area(s, 'mission', E, '사명')}` : hidden('사명')}
     ${has('secret') ? `${secHead(s, 'secret', E)}${area(s, 'secret', E, '비밀')}` : hidden('비밀')}
     ${has('persons') ? personHtml(s, E) : hidden('인물란')}
@@ -616,7 +644,9 @@
     ninpo: { n: '', type: '공격', skill: '', range: '', cost: '', fx: '', memo: '' },
     ougi: { n: '', skill: '', fx: '', str: '', weak: '', desc: '' },
     bg: { n: '', type: '장점', pt: '', fx: '' },
-    prize: { n: '', fx: '' }
+    prize: { n: '', fx: '' },
+    persona: { n: '', type: '이인', guise: '', fx: '' },
+    rite: { n: '', undo: '', yeom: '', steps: '', fx: '' }
   };
   function addRow(s, list) {
     if (list === 'toolsX') s.toolsX = (s.toolsX || []).concat({ n: '', c: 1 });
@@ -883,7 +913,14 @@
       briefSec('인법', (s.ninpo || []).map(x => briefArtHtml(s, x, '인법')).join('')),
       briefSec('오의', (s.ougi || []).map(x => briefArtHtml(s, x, '오의')).join('')),
       briefSec('배경', plain(s.bg || [])),
-      briefSec('프라이즈', plain(s.prize || []))
+      briefSec('프라이즈', plain(s.prize || [])),
+      briefSec('페르소나', plain(s.persona || [])),
+      briefSec(
+        '의식 인법',
+        plain(
+          (s.rite || []).map(x => ({ n: x.n, type: `운도 ${x.undo || '—'} · 염도 ${x.yeom || 0}`, fx: [x.steps, x.fx].filter(Boolean).join('\n') }))
+        )
+      )
     ].join('');
     const chips = [s.school && `${s.school}${s.sub ? ' ' + s.sub : ''}`, s.rank, s.cover && `신분 ${s.cover}`, s.belief && `신념 ${s.belief}`]
       .filter(Boolean)
@@ -991,6 +1028,14 @@
       from: rows => rows.filter(x => !TOOLS.includes(x.n)),
       has: (s, x) => (s.toolsX || []).some(r => r.n === x.n),
       add: (s, x) => (s.toolsX = (s.toolsX || []).concat({ n: x.n, c: 1 }))
+    },
+    persona: {
+      name: '페르소나',
+      types: PERSONA_TYPES,
+      filters: [['book', '룰북']],
+      metas: x => [x.book],
+      has: (s, x) => (s.persona || []).some(r => r.n === x.n),
+      add: (s, x, pub) => (s.persona = (s.persona || []).concat({ n: x.n, type: x.type, guise: '', fx: x.fx, pub }))
     },
     hencho: {
       name: '상태이상',
