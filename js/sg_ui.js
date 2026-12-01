@@ -34,7 +34,27 @@
     ['bg', '배경', false],
     ['prize', '프라이즈', true]
   ];
-  const HEAD = ['name', 'img', 'kind', 'school', 'sub', 'rank', 'age', 'sex', 'cover', 'belief', 'rule', 'foe', 'life', 'exLife', 'exLost', 'hencho'];
+  const HEAD = [
+    'name',
+    'img',
+    'size',
+    'kind',
+    'school',
+    'sub',
+    'rank',
+    'age',
+    'sex',
+    'cover',
+    'belief',
+    'rule',
+    'foe',
+    'life',
+    'exLife',
+    'exLost',
+    'hencho'
+  ];
+  /* 12-01 17:06 망령 「크기는 세션노트 토큰 설정에서 미리 지정해놓을 수 있도록」: 웹툴 플롯 칸 토큰 크기(빈칸 = 보통). 웹툴이 닌자를 불러올 때 읽는다(sg.size) */
+  const TOKEN_SIZES = ['', '대형', '거대'];
 
   const blank = name => ({
     name: name || '',
@@ -239,7 +259,7 @@
     const school = schoolPick(s, E);
     const port = `<div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>`;
     const top = E
-      ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}</div>`
+      ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('토큰 크기', pick(s, 'size', E, TOKEN_SIZES))}</div>`
       : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
     const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}</div>`;
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div>`;
