@@ -468,6 +468,19 @@ window.NT_SG_DB = (() => {
   /* 12-01 17:20 망령 「세션노트 / 웹툴 둘 다 오의는 좀 꾸미기 가능하게」 → 17:26 「둘 다」(컷인 · 카드): 오의 줄의 꾸밈 칸 — tint(빛깔 이름) · mark(문양 한 글자) ·
      sub(부제) · cut(컷인 그림 주소). 빛깔 · 문양 표는 시트(sg_ui)와 웹툴(sg_room)이 같이 읽는다 */
   const OUGI_TINTS = { 주홍: '#e4002b', 금빛: '#f59e0b', 풀빛: '#22c55e', 쪽빛: '#3b82f6', 자줏빛: '#a855f7', 먹빛: '#6b7280' };
+  /* 12-01 18:40 망령 「8 해야할 일 다 하렴」(오의 빛깔 직접 고르기 · 오의마다 효과음): 직접 적은 색(tintHex — #rrggbb)이 고른 빛깔보다 먼저.
+     효과음은 이름 → 웹툴 저장소의 파일(웹툴 sg_room 이 컷인 때 울린다 · 비우면 기본 소리) */
+  const ougiTint = o => (/^#[0-9a-f]{6}$/i.test(o.tintHex || '') ? o.tintHex : OUGI_TINTS[o.tint] || '');
+  const OUGI_SOUNDS = {
+    폭발: 'sfx/ba/SE_Boom_01.mp3',
+    광선: 'sfx/ba/SE_BigLaser_02.mp3',
+    천둥: 'sfx/ba/SE_Thunder_01.mp3',
+    강풍: 'sfx/ba/SE_StrongWind_01.mp3',
+    포효: 'sfx/ba/SE_Roar_01.mp3',
+    지진: 'sfx/ba/SE_Earthquake_01.mp3',
+    종소리: 'sfx/ba/SE_Bell_01.mp3',
+    마법: 'sfx/ba/SE_Magic_01.mp3'
+  };
   const OUGI_MARKS = ['刃', '炎', '氷', '雷', '風', '影', '月', '花', '鬼', '龍', '蛇', '星'];
   const OUGI_INFO = [
     ['크리티컬히트', '사거리 1 안의 상대 1명에게 접근전 대미지 4점'],
@@ -573,6 +586,8 @@ window.NT_SG_DB = (() => {
   return {
     OUGI_TINTS,
     OUGI_MARKS,
+    OUGI_SOUNDS,
+    ougiTint,
     DB,
     LISTS,
     FIELDS,

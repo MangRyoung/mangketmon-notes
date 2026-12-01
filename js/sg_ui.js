@@ -463,7 +463,7 @@
   /* 12-01 망령 「오의는 간파 판정으론 … 공용 설정으로 할게 아니라, 오의마다 간파 판정을 요구하게 하는 것을 개별로 설정」: 오의 줄마다 insight(간파 판정 필요) 칸 — 웹툴 sg_room 이 읽는다 */
   function ougiRow(s, x, i, E) {
     const info = (X().OUGI_INFO.find(o => o[0] === x.fx) || [])[1] || '';
-    const tint = X().OUGI_TINTS[x.tint] || '';
+    const tint = X().ougiTint(x);
     const deco = `${x.mark ? `<span class="sgmark" style="${tint ? `color:${tint};border-color:${tint}` : ''}">${esc(x.mark)}</span>` : ''}${x.sub ? `<span class="sgsub" style="${tint ? `color:${tint}` : ''}">${esc(x.sub)}</span>` : ''}`;
     const head = `${deco}<span class="tag sgt-오의" style="${tint ? `background:${tint};border-color:${tint}` : ''}">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${x.insight ? meta('간파 판정 필요') : ''}${targetChip(s, x.skill)}`;
     const body = `${info ? `<div class="sgfx">${esc(info)}</div>` : ''}<div class="sgmods">${modChips(x, i, E)}</div>${
@@ -471,7 +471,7 @@
         ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 약점</button></div>`
         : ''
     }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}${x.cut ? `<div class="sgcut" style="background-image:url('${cssu(x.cut)}')" title="컷인 그림"></div>` : ''}`;
-    const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
+    const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('빛깔 직접 <i>#rrggbb · 적으면 이 색</i>', inputOf('ougi', i, 'tintHex', x.tintHex, '#c8553d'))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('효과음 <i>웹툴 컷인</i>', selectOf('ougi', i, 'se', x.se, [''].concat(Object.keys(X().OUGI_SOUNDS))))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
     const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
       '효과',
       selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
