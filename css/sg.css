@@ -149,3 +149,8 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgsheet textarea:focus{border-left-color:var(--red);outline:0}
 .sgnone{border:1px dashed var(--line2);color:var(--mute);font-size:12px;text-align:center;padding:10px;letter-spacing:.08em}
 .sgrow{border-left-width:4px;box-shadow:2px 2px 0 var(--line)}
+/* 12-01 장면표 (js/sg_scene.js): 줄마다 왼쪽에 배경 그림 칸, 오른쪽에 눈 · 이름 · BGM · 전환 메시지 */
+.sgscrow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;align-items:start}
+.sgscbg{aspect-ratio:16/9;background:var(--panel2) center/cover no-repeat;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;position:relative}
+.sgscform{border-top:0;margin-top:0;padding-top:0}
+@media (max-width:700px){.sgscrow{grid-template-columns:1fr}}

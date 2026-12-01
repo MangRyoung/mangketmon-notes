@@ -96,6 +96,7 @@ window.NT = (() => {
     ['sgpc', '닌자 시트'],
     ['sgnpc', 'NPC · 요마'],
     ['sgdb', '시노비 DB'],
+    ['sgscene', '장면표'],
     ['blue', '도안'],
     ['cast', '조직'],
     ['dgp', '던전'],
@@ -109,7 +110,7 @@ window.NT = (() => {
     ['rb', '룰북', ['rb']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map']],
-    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb']],
+    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan', 'logs']],
     ['scen', '시나리오', ['blue', 'cast', 'dgp', 'scen']],
@@ -128,9 +129,10 @@ window.NT = (() => {
     ['sg', '시노비가미']
   ];
   const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
-  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb'];
+  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene'];
   const MK_VIEWS = ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'dgp'];
-  const sgOk = v => sysOf() === 'sg' && (v !== 'sgnpc' || gm() || list('sgnp').length > 0);
+  /* 12-01 망령 「장면표는 GM이 설정해서 제작」: 장면표(sgscene · js/sg_scene.js)는 GM 에게만 보인다 */
+  const sgOk = v => sysOf() === 'sg' && (v === 'sgscene' ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
   const subOk = v => (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && MK_VIEWS.includes(v) ? false : mkOk(v));
   const firstSub = t => t[2].find(subOk) || t[2][0];
   const subGet = t => {
