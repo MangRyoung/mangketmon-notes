@@ -488,7 +488,7 @@
     N().toast(t ? `《${name}》 판정 — 목표값 ${t.value}${t.d ? ` (《${t.by}》에서 ${t.d}칸)` : ' (가진 특기)'}` : '가진 특기가 없어요');
   }
   /* 누르면 초안을 고치는 단추들 (data-…) */
-  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel', 'edit'];
+  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel'];
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
@@ -511,6 +511,10 @@
     }
     if (D.pick != null) return pickBox(view, id0, D.pick);
     if (D.modpick != null) return pickMod(view, id0, D.modpick);
+    if (D.edit != null) {
+      U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
+      return paint();
+    }
     if (!EDIT_KEYS.some(k => D[k] != null)) return;
     const s = draftOf(view, id0);
     if (D.life != null) s.life = Object.assign({}, s.life, { [D.life]: (s.life || {})[D.life] === false });
@@ -526,7 +530,6 @@
     } else if (D.skill != null) {
       s.skills = (s.skills || []).includes(D.skill) ? s.skills.filter(x => x !== D.skill) : (s.skills || []).concat(D.skill);
     } else if (D.tool != null) s.tools = Object.assign({}, s.tools, { [D.tool]: Math.max(0, (+(s.tools || {})[D.tool] || 0) + +D.d) });
-    else if (D.edit != null) U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
     else if (D.add != null) {
       addRow(s, D.add);
       U.open.add(`${D.add}|${s[D.add].length - 1}`);
