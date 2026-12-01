@@ -486,22 +486,30 @@ window.NT_SG_DB = (() => {
   /* ----- 인법 자동화 (12-01 망령 「4판이나 포켓몬처럼 자동화 구문 넣어볼만한거 있으면 넣어봐」) -----
      웹툴 시노비 방이 인법을 쓸 때 읽는 값: {dmg:[{kind,n}], hencho:[이름], evadeMod, hitMod}.
      시트 인법 줄의 「자동화 구문」이 있으면 그것을, 없으면 효과 글을 읽는다(조건이 붙은 문장은 건너뛴다).
-     구문: 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1  (띄어쓰기나 쉼표로 여럿) */
+     구문: 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1  (띄어쓰기나 쉼표로 여럿)
+     12-01 망령 「범위계가 아닌 인법은 한 명만 · 스페셜치도 정할 수 있게」: 범위(상대를 원하는 만큼) · 범위2(2명까지) — 없으면 상대는 한 명.
+     스페셜11(이 인법 판정의 스페셜치를 11 로) · 스페셜-1(스페셜치를 1 줄임) */
   const AUTO_TOKEN = [
     [/^(접근전|사격전|집단전)(\d)$/, (a, m) => a.dmg.push({ kind: m[1], n: +m[2] })],
     [/^변조[:：](.+)$/, (a, m) => a.hencho.push(m[1])],
     [/^회피([+-]\d)$/, (a, m) => (a.evadeMod += +m[1])],
-    [/^명중([+-]\d)$/, (a, m) => (a.hitMod += +m[1])]
+    [/^명중([+-]\d)$/, (a, m) => (a.hitMod += +m[1])],
+    [/^범위(\d*)$/, (a, m) => (a.many = +m[1] || 99)],
+    [/^스페셜(\d\d?)$/, (a, m) => (a.special = +m[1])],
+    [/^스페셜([+-]\d)$/, (a, m) => (a.specialMod += +m[1])]
   ];
   const AUTO_READ = [
     [/(접근전|사격전|집단전)\s*대미지를?\s*(\d)점/g, m => m[1] + m[2]],
     [/변조 「(.+?)」/g, m => '변조:' + m[1]],
     [/회피판정에는?[^.]{0,20}?(-\d)의 수정/g, m => '회피' + m[1]],
-    [/명중판정에[^.]{0,10}?(\+\d)의 수정/g, m => '명중' + m[1]]
+    [/명중판정에[^.]{0,10}?(\+\d)의 수정/g, m => '명중' + m[1]],
+    [/^.*?(?:원하는 만큼|전원).*$/g, () => '범위'],
+    [/(\d)명까지|캐릭터 (\d)명을 대상/g, m => (+(m[1] || m[2]) > 1 ? '범위' + (m[1] || m[2]) : '')],
+    [/스페셜치는 (\d\d?)[이가] 된다/g, m => '스페셜' + m[1]]
   ];
   const AUTO_SKIP = /만약|경우|있으면|라면|마다|단,|대신/;
   function parseAuto(text) {
-    const auto = { dmg: [], hencho: [], evadeMod: 0, hitMod: 0 };
+    const auto = { dmg: [], hencho: [], evadeMod: 0, hitMod: 0, many: 1, special: null, specialMod: 0 };
     for (const word of String(text || '')
       .split(/[\s,·]+/)
       .filter(Boolean)) {
@@ -520,7 +528,7 @@ window.NT_SG_DB = (() => {
       .filter(x => !AUTO_SKIP.test(x))) {
       for (const [re, word] of AUTO_READ) for (const m of sentence.matchAll(re)) words.push(word(m));
     }
-    return words.join(' ');
+    return words.filter(Boolean).join(' ');
   }
   const ninpoAutoText = row => String(row.auto || '').trim() || readAuto(row.fx);
   const ninpoAuto = row => parseAuto(ninpoAutoText(row));
