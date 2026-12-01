@@ -1,0 +1,730 @@
+/* ---------- 시노비가미 시트 (12-01 망령 「세션노트/웹툴 방을 시노비가미로도 · 4판 제작기처럼 빌드를 짜고 PC 로 등록 · 오의/인법/특기/비밀 공개 비공개 · 마스터도 NPC 나 몬스터」) ----------
+   캠페인 설정의 룰 시스템이 「시노비가미」일 때 시트 탭에 뜨는 화면 셋:
+     sgpc  닌자 시트 — PC. 온 시트는 pcp/<자리>.sg (본인 · GM), 남에게 보이는 쪽은 pc/<자리>.sg (공개로 둔 칸만 추려 저장할 때 같이 쓴다)
+     sgnpc NPC · 요마 — GM. 온 시트는 sgn/<id> (GM만), 「PL 에게 보이기」를 켜면 공개 쪽을 sgnp/<id> 에 쓴다
+     sgdb  시노비 DB — 인법 · 배경 · 개조/요마무기 · 유파 · 변조 (js/sg_db.js · 공유 DB 에만 있다)
+   서버 규칙(nt_put)이 PL 에게 pc · pcp 만 쓰게 하므로 PC 시트는 그 두 문서 안에 넣는다.
+   고친 것은 초안(U.draft)에 쌓이고 「저장」을 눌러야 올라간다 — 실시간 갱신으로 다시 그려도 적던 글이 안 날아가게. */
+'use strict';
+(() => {
+  const N = () => window.NT;
+  const { $, $$, esc, cssu } = window.NT;
+  const X = () => window.NT_SG_DB;
+  const KINDS = { sgpc: { full: 'pcp', pub: 'pc', npc: false }, sgnpc: { full: 'sgn', pub: 'sgnp', npc: true } };
+  const U = { sel: {}, draft: {}, judge: false, dbTab: 'ninpo', dbQ: '', dbType: '' };
+  let ROOT = null;
+  const RANKS = ['', '쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
+  const NPC_KINDS = ['닌자', '일반인', '요마', '종자', '에니그마'];
+  const OUGI_FX = ['크리티컬히트', '범위공격', '불사신', '절대방어', '완전성공', '판정방해', '추가인법'];
+  const EMOS = ['', '공감', '불신', '우정', '분노', '애정', '질투', '충성', '모멸', '동경', '열등감', '광신', '살의'];
+  const TOOLS = ['병량환', '신통환', '둔갑부'];
+  /* 칸 묶음 공개 기본값 — [열쇠, 이름, 처음부터 공개인지] */
+  const SECS = [
+    ['skills', '특기', true],
+    ['tools', '닌구', false],
+    ['mission', '사명', true],
+    ['secret', '비밀', false],
+    ['story', '설정', false],
+    ['persons', '인물란', false],
+    ['merit', '공적점', false]
+  ];
+  /* 줄마다 공개를 정하는 목록 — [열쇠, 이름, 새 줄의 공개 기본값] */
+  const ROWS = [
+    ['ninpo', '인법', true],
+    ['ougi', '오의', false],
+    ['bg', '배경', false]
+  ];
+  const HEAD = ['name', 'img', 'kind', 'school', 'sub', 'rank', 'age', 'sex', 'cover', 'belief', 'rule', 'foe', 'life', 'exLife', 'exLost', 'hencho'];
+
+  const blank = name => ({
+    name: name || '',
+    img: '',
+    kind: '닌자',
+    school: '',
+    sub: '',
+    rank: '중급닌자',
+    age: '',
+    sex: '',
+    cover: '',
+    belief: '',
+    rule: '',
+    foe: '',
+    merit: '',
+    field: '',
+    skills: [],
+    gapsX: [],
+    wrap: false,
+    life: {},
+    exLife: 0,
+    exLost: 0,
+    hencho: [],
+    tools: {},
+    toolsX: [],
+    ninpo: [],
+    ougi: [],
+    bg: [],
+    persons: [],
+    mission: '',
+    secret: '',
+    story: '',
+    vis: {},
+    open: false
+  });
+  const secPub = (s, key) => {
+    const v = (s.vis || {})[key];
+    return v == null ? SECS.find(x => x[0] === key)[2] : !!v;
+  };
+  /* 남에게 보이는 쪽: 머리 칸 · 생명력 · 변조는 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에 */
+  function pubOf(s) {
+    const o = {};
+    for (const k of HEAD) o[k] = s[k];
+    if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
+    if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX });
+    for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
+    o.hid = {};
+    for (const [k] of ROWS) {
+      o[k] = (s[k] || []).filter(x => x.pub);
+      o.hid[k] = (s[k] || []).length - o[k].length;
+    }
+    o.vis = s.vis || {};
+    return o;
+  }
+  const gapsOf = s => {
+    const g = X().fieldGaps(s.field);
+    (s.gapsX || []).forEach((v, i) => {
+      if (v) g[i] = true;
+    });
+    return g;
+  };
+
+  /* ----- 읽기 · 초안 ----- */
+  const key = (view, id) => view + '/' + id;
+  const canFull = (view, id) => N().gm() || (!KINDS[view].npc && N().me() === id);
+  function stored(view, id) {
+    const K = KINDS[view];
+    if (K.npc) return canFull(view, id) ? N().data('sgn', id) : N().data('sgnp', id);
+    const full = canFull(view, id) ? (N().data('pcp', id) || {}).sg : null;
+    return full || (N().data('pc', id) || {}).sg || null;
+  }
+  function sheetOf(view, id) {
+    const base = stored(view, id) || {};
+    const head = KINDS[view].npc ? {} : N().data('pc', id) || {};
+    return U.draft[key(view, id)] || Object.assign(blank(head.name), { img: head.image || '' }, base);
+  }
+  function draftOf(view, id) {
+    const k = key(view, id);
+    if (!U.draft[k]) U.draft[k] = N().clone(sheetOf(view, id));
+    return U.draft[k];
+  }
+  function ids(view) {
+    if (!KINDS[view].npc) return N().list('pc');
+    return N().list(N().gm() ? 'sgn' : 'sgnp');
+  }
+  async function save(view, id) {
+    const s = U.draft[key(view, id)];
+    if (!s) return;
+    let ok;
+    if (KINDS[view].npc) {
+      ok = await N().put('sgn', id, s, 'gm');
+      if (ok && s.open) await N().put('sgnp', id, pubOf(s), 'pub');
+      else if (ok && N().doc('sgnp', id)) await N().del('sgnp', id);
+    } else {
+      const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: s });
+      const pub = Object.assign({}, N().data('pc', id) || {}, { name: s.name, image: s.img, sg: pubOf(s) });
+      ok = (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
+    }
+    if (!ok) return;
+    delete U.draft[key(view, id)];
+    N().toast('저장했어요');
+    N().render();
+  }
+  async function create(view) {
+    const npc = KINDS[view].npc;
+    const name = await N().promptBox(npc ? '새 NPC · 요마 이름' : '새 닌자 이름', '', '');
+    if (name == null || !name.trim()) return;
+    const id = N().uid(npc ? 'sn' : 'p');
+    const s = blank(name.trim());
+    if (npc) await N().put('sgn', id, s, 'gm');
+    else {
+      await N().put('pc', id, { name: s.name, image: '', player: '', sub: '', order: N().list('pc').length, log: [], sg: pubOf(s) }, 'pub');
+      await N().put('pcp', id, { sg: s }, 'pl:' + id);
+    }
+    U.sel[view] = id;
+    N().render();
+  }
+  async function remove(view, id) {
+    const s = sheetOf(view, id);
+    if (!(await N().confirmBox(`「${s.name || '(이름 없음)'}」 시트를 지울까요?`, '지우기'))) return;
+    delete U.draft[key(view, id)];
+    if (KINDS[view].npc) {
+      await N().del('sgn', id);
+      if (N().doc('sgnp', id)) await N().del('sgnp', id);
+    } else {
+      await N().del('pcp', id);
+      await N().del('pc', id);
+    }
+    U.sel[view] = '';
+    N().render();
+  }
+
+  /* ----- 그리기 조각 ----- */
+  const text = (s, f, E, ph, cls) =>
+    E
+      ? `<input type="text" class="${cls || ''}" data-f="${f}" value="${esc(s[f] || '')}" placeholder="${esc(ph || '')}">`
+      : `<span class="sgv">${esc(s[f] || '—')}</span>`;
+  const area = (s, f, E, ph) =>
+    E
+      ? `<textarea data-f="${f}" rows="3" placeholder="${esc(ph || '')}">${esc(s[f] || '')}</textarea>`
+      : `<div class="sgv pre">${esc(s[f] || '—')}</div>`;
+  const pick = (s, f, E, opts) =>
+    E
+      ? `<select data-f="${f}">${opts.map(o => `<option ${o === (s[f] || '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : `<span class="sgv">${esc(s[f] || '—')}</span>`;
+  const lab = (name, html) => `<label class="lbl"><span>${esc(name)}</span>${html}</label>`;
+  const eye = (on, attr, E) =>
+    E
+      ? `<button type="button" class="sgeye ${on ? 'on' : ''}" ${attr} title="${on ? '모두에게 공개 — 눌러서 숨기기' : '나와 GM 만 — 눌러서 공개'}">${on ? '👥 공개' : '🔒 비공개'}</button>`
+      : '';
+  const secHead = (s, key2, E, extra) =>
+    `<div class="sgsec"><b>${esc(SECS.find(x => x[0] === key2)[1])}</b>${eye(secPub(s, key2), `data-secvis="${key2}"`, E)}${extra || ''}</div>`;
+  const hidden = name => `<div class="sgsec"><b>${esc(name)}</b><span class="small dim">🔒 비공개</span></div>`;
+
+  function headHtml(s, E, npc) {
+    const schools = X()
+      .DB.school.map(x => `<option value="${esc(x.n)}">`)
+      .join('');
+    return `<div class="sghead"><div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>
+    <div class="sgfields">${lab('이름', text(s, 'name', E))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('유파', E ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>` : `<span class="sgv">${esc(s.school || '—')}</span>`)}${lab('계급', pick(s, 'rank', E, RANKS))}${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div></div>
+    ${E ? '<div class="row sgtools"><button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button></div>' : ''}`;
+  }
+  function lifeHtml(s, E) {
+    const boxes = X()
+      .FIELDS.map(f => {
+        const lost = (s.life || {})[f] === false;
+        return `<button type="button" class="sglife ${lost ? 'off' : ''}" ${E ? `data-life="${f}"` : 'disabled'}>${f}</button>`;
+      })
+      .join('');
+    const ex = Array.from({ length: +s.exLife || 0 }, (_, i) => {
+      const lost = i >= (+s.exLife || 0) - (+s.exLost || 0);
+      return `<button type="button" class="sglife ex ${lost ? 'off' : ''}" ${E ? `data-exlost="${i}"` : 'disabled'}>추가</button>`;
+    }).join('');
+    const names = X().DB.hencho.map(h => h.n);
+    const chips = (s.hencho || [])
+      .map((h, i) => {
+        const d = X().find('hencho', h) || {};
+        return `<span class="sghen" title="${esc(d.fx || '')}${d.cure ? ` · 회복 《${esc(d.cure)}》` : ''}">${esc(h)}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</span>`;
+      })
+      .join('');
+    return `<div class="sgsec"><b>생명력 · 변조</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span>` : ''}</div>
+    <div class="sglifes">${boxes}${ex}</div>
+    <div class="row sghens">${chips || '<span class="small dim">변조 없음</span>'}${E ? `<select data-hadd><option value="">＋ 변조</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>`;
+  }
+  function skillHtml(s, E) {
+    const gaps = gapsOf(s);
+    const own = new Set(s.skills || []);
+    const tv = name => (U.judge ? X().target(name, s.skills, gaps, s.wrap) : null);
+    const gapCell = i => `<button type="button" class="sggap ${gaps[i] ? 'on' : ''}" ${E ? `data-gap="${i}"` : 'disabled'} aria-label="갭"></button>`;
+    const head = X()
+      .FIELDS.map(
+        (f, c) =>
+          `${gapCell(c)}<button type="button" class="sgfh ${s.field === f ? 'on' : ''}" ${E ? `data-field="${f}"` : 'disabled'} title="특기분야로 정하기">${f}</button>`
+      )
+      .join('');
+    const rows = X()
+      .SKILLS.map((row, r) => {
+        const cells = row
+          .map((name, c) => {
+            const t = tv(name);
+            return `<span class="sggapcol ${gaps[c] ? 'on' : ''}"></span><button type="button" class="sgsk ${own.has(name) ? 'on' : ''}" data-skill="${esc(name)}">${esc(name)}${t ? `<i>${t.value}</i>` : ''}</button>`;
+          })
+          .join('');
+        return `<span class="sgrn">${r + 2}</span>${cells}`;
+      })
+      .join('');
+    return `${secHead(s, 'skills', E, `<span class="sp"></span><span class="small dim">특기 ${own.size}개</span><label class="chk small"><input type="checkbox" data-judge ${U.judge ? 'checked' : ''}> 목표값 보기</label>${E ? `<label class="chk small" title="마계공학처럼 표의 양 끝(요술 · 기술)이 이어질 때"><input type="checkbox" data-wrap ${s.wrap ? 'checked' : ''}> 양 끝 이어짐</label>` : ''}`)}
+    <div class="sgskwrap"><div class="sgskill"><span class="sgrn"></span>${head}${rows}</div></div>`;
+  }
+  function toolHtml(s, E) {
+    const num = (name, val, attr) =>
+      `<span class="sgtool"><b>${esc(name)}</b>${E ? `<button type="button" class="btn xs ghost" ${attr}="-1">−</button>` : ''}<i>${val}</i>${E ? `<button type="button" class="btn xs ghost" ${attr}="1">＋</button>` : ''}</span>`;
+    const base = TOOLS.map(t => num(t, +(s.tools || {})[t] || 0, `data-tool="${t}" data-d`)).join('');
+    const extra = (s.toolsX || [])
+      .map((t, i) =>
+        E
+          ? `<span class="sgtool"><input type="text" data-li="toolsX|${i}|n" value="${esc(t.n || '')}" placeholder="특수닌구"><input type="number" class="n" data-li="toolsX|${i}|c" value="${+t.c || 0}"><button type="button" class="btn xs ghost danger" data-del="toolsX|${i}">×</button></span>`
+          : `<span class="sgtool"><b>${esc(t.n || '')}</b><i>${+t.c || 0}</i></span>`
+      )
+      .join('');
+    return `${secHead(s, 'tools', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="toolsX">＋ 특수닌구</button>' : '')}<div class="row sgtoolrow">${base}${extra}</div>`;
+  }
+  const targetChip = (s, skill) => {
+    const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
+    return t ? `<span class="sgtv" title="${t.d ? `《${esc(t.by)}》에서 ${t.d}칸` : '가진 특기'}">목표 ${t.value}</span>` : '';
+  };
+  const cell = (list, i, f, val, ph, cls) =>
+    `<input type="text" class="${cls || ''}" data-li="${list}|${i}|${f}" value="${esc(val || '')}" placeholder="${esc(ph || '')}">`;
+  function ninpoRow(s, x, i, E) {
+    if (!E)
+      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.type || '')}</span><span class="small dim">《${esc(x.skill || '없음')}》 · 간격 ${esc(x.range || '없음')} · 코스트 ${esc(x.cost || '없음')}</span>${targetChip(s, x.skill)}</div><div class="small pre">${esc(x.fx || '')}</div></div>`;
+    return `<div class="sgrow"><div class="sgrh">${cell('ninpo', i, 'n', x.n, '인법명', 'w2')}<select data-li="ninpo|${i}|type">${['공격', '서포트', '장비'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('ninpo', i, 'skill', x.skill, '지정특기', 'w1')}${cell('ninpo', i, 'range', x.range, '간격', 'w0')}${cell('ninpo', i, 'cost', x.cost, '코스트', 'w0')}${targetChip(s, x.skill)}<span class="sp"></span>${eye(x.pub, `data-pubt="ninpo|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ninpo|${i}">×</button></div><textarea data-li="ninpo|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea></div>`;
+  }
+  function ougiRow(s, x, i, E) {
+    if (!E)
+      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.fx || '')}</span><span class="small dim">《${esc(x.skill || '')}》${x.str ? ' · 강점 ' + esc(x.str) : ''}${x.weak ? ' · 약점 ' + esc(x.weak) : ''}</span>${targetChip(s, x.skill)}</div><div class="small pre">${esc(x.desc || '')}</div></div>`;
+    return `<div class="sgrow"><div class="sgrh">${cell('ougi', i, 'n', x.n, '오의명', 'w2')}<input type="text" class="w1" list="sgOugiFx" data-li="ougi|${i}|fx" value="${esc(x.fx || '')}" placeholder="효과">${cell('ougi', i, 'skill', x.skill, '지정특기', 'w1')}<input type="text" class="w1" list="sgStr" data-li="ougi|${i}|str" value="${esc(x.str || '')}" placeholder="강점"><input type="text" class="w1" list="sgWeak" data-li="ougi|${i}|weak" value="${esc(x.weak || '')}" placeholder="약점">${targetChip(s, x.skill)}<span class="sp"></span>${eye(x.pub, `data-pubt="ougi|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ougi|${i}">×</button></div><textarea data-li="ougi|${i}|desc" rows="2" placeholder="설명 · 연출 대사 (웹툴 오의 컷인에 나와요)">${esc(x.desc || '')}</textarea></div>`;
+  }
+  function bgRow(s, x, i, E) {
+    if (!E)
+      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.type || '')}</span><span class="small dim">공적점 ${esc(x.pt || '')}</span></div><div class="small pre">${esc(x.fx || '')}</div></div>`;
+    return `<div class="sgrow"><div class="sgrh">${cell('bg', i, 'n', x.n, '배경명', 'w2')}<select data-li="bg|${i}|type">${['장점', '단점'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('bg', i, 'pt', x.pt, '공적점', 'w0')}<span class="sp"></span>${eye(x.pub, `data-pubt="bg|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="bg|${i}">×</button></div><textarea data-li="bg|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea></div>`;
+  }
+  const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow };
+  function listHtml(s, list, E) {
+    const name = ROWS.find(x => x[0] === list)[1];
+    const rows = (s[list] || []).map((x, i) => ROW_HTML[list](s, x, i, E)).join('');
+    const hid = !E && s.hid && s.hid[list] ? `<div class="small dim">🔒 비공개 ${name} ${s.hid[list]}개</div>` : '';
+    const tools = E
+      ? `<span class="sp"></span>${list === 'ougi' ? '' : `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>`}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
+      : '';
+    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개 · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="small dim">없음</div>')}${hid}`;
+  }
+  function personHtml(s, E) {
+    const rows = (s.persons || [])
+      .map((p, i) => {
+        const chk = (f, label) =>
+          `<label class="chk small"><input type="checkbox" ${p[f] ? 'checked' : ''} ${E ? `data-lc="persons|${i}|${f}"` : 'disabled'}> ${label}</label>`;
+        const emo = E
+          ? `<select data-li="persons|${i}|emo">${EMOS.map(e => `<option ${e === (p.emo || '') ? 'selected' : ''}>${e}</option>`).join('')}</select>`
+          : `<span class="small">${esc(p.emo || '')}</span>`;
+        const nm = E ? cell('persons', i, 'n', p.n, '인물명', 'w2') : `<b>${esc(p.n || '')}</b>`;
+        const etc = E ? cell('persons', i, 'etc', p.etc, '기타', 'w2') : `<span class="small dim">${esc(p.etc || '')}</span>`;
+        return `<div class="sgrh sgperson">${nm}${chk('loc', '거처')}${chk('secret', '비밀')}${chk('ougi', '오의')}${emo}${etc}${E ? `<button type="button" class="btn xs ghost danger" data-del="persons|${i}">×</button>` : ''}</div>`;
+      })
+      .join('');
+    return `${secHead(s, 'persons', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="persons">＋ 인물</button>' : '')}${rows || '<div class="small dim">없음</div>'}`;
+  }
+  function sheetHtml(view, id) {
+    const E = canFull(view, id);
+    const s = sheetOf(view, id);
+    const npc = KINDS[view].npc;
+    const dirty = !!U.draft[key(view, id)];
+    const shown = E ? null : stored(view, id) || {};
+    const has = k => E || k in shown;
+    const bar = E
+      ? `<div class="sgbar ${dirty ? 'dirty' : ''}"><span class="small">${dirty ? '고친 것이 있어요 — 저장해야 올라가요' : '눈 단추로 칸마다 공개 · 비공개를 정해요'}</span><span class="sp"></span>${npc ? `<label class="chk small"><input type="checkbox" data-open ${s.open ? 'checked' : ''}> PL 에게 보이기</label>` : ''}<button type="button" class="btn xs ghost danger" data-delchar>지우기</button><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn sm pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>`
+      : '';
+    const lists = `<datalist id="sgOugiFx">${OUGI_FX.map(o => `<option value="${o}">`).join('')}</datalist><datalist id="sgStr">${X()
+      .DB.mod.filter(m => m.type === '강점')
+      .map(m => `<option value="${esc(m.n)}">`)
+      .join('')}</datalist><datalist id="sgWeak">${X()
+      .DB.mod.filter(m => m.type === '약점')
+      .map(m => `<option value="${esc(m.n)}">`)
+      .join('')}</datalist>`;
+    const merit = has('merit') ? `${secHead(s, 'merit', E)}${text(s, 'merit', E, '공적점')}` : '';
+    return `${bar}${headHtml(s, E, npc)}${lifeHtml(s, E)}
+    ${has('skills') ? skillHtml(s, E) : hidden('특기')}
+    ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
+    ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}
+    ${has('mission') ? `${secHead(s, 'mission', E)}${area(s, 'mission', E, '사명')}` : hidden('사명')}
+    ${has('secret') ? `${secHead(s, 'secret', E)}${area(s, 'secret', E, '비밀')}` : hidden('비밀')}
+    ${has('persons') ? personHtml(s, E) : hidden('인물란')}
+    ${has('story') ? `${secHead(s, 'story', E)}${area(s, 'story', E, '설정 · 백스토리')}` : hidden('설정')}
+    ${merit}${E ? lists : ''}`;
+  }
+  function cardHtml(view, c, cur) {
+    const s = sheetOf(view, c.id);
+    const lost = X().FIELDS.filter(f => (s.life || {})[f] === false).length;
+    const mine = !KINDS[view].npc && N().me() === c.id;
+    return `<button type="button" class="sgcard ${c.id === cur ? 'on' : ''}" data-sel="${esc(c.id)}"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><span><b>${esc(s.name || c.name || '(이름 없음)')}</b>${mine ? '<span class="tag me">나</span>' : ''}${U.draft[key(view, c.id)] ? '<span class="tag">고치는 중</span>' : ''}<small class="dim">${esc([s.school, s.rank].filter(Boolean).join(' · ') || (KINDS[view].npc ? s.kind || '' : ''))}</small><small>생명력 ${6 - lost + (+s.exLife || 0) - (+s.exLost || 0)}${(s.hencho || []).length ? ' · ' + esc(s.hencho.join(' ')) : ''}</small></span></button>`;
+  }
+  function paint() {
+    const pane = ROOT && $('.sgsheet', ROOT);
+    if (!pane) return;
+    const view = ROOT.dataset.sgview;
+    const id = U.sel[view];
+    const top = pane.scrollTop;
+    pane.innerHTML = id ? sheetHtml(view, id) : '<div class="empty">왼쪽에서 시트를 골라요.</div>';
+    pane.scrollTop = top;
+    const port = $('[data-port].updz', pane);
+    if (port)
+      N().bindDrop(port, async files => {
+        try {
+          draftOf(view, id).img = await N().upload(files[0], 'face', 'sg');
+          paint();
+        } catch (e) {
+          N().toast('올리기 실패: ' + e.message);
+        }
+      });
+  }
+  function renderSheets(el, view) {
+    const npc = KINDS[view].npc;
+    const L = ids(view)
+      .slice()
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!U.sel[view] || !L.some(c => c.id === U.sel[view])) U.sel[view] = (L.find(c => c.id === N().me()) || L[0] || {}).id || '';
+    const title = npc ? 'NPC · 요마' : '닌자 시트';
+    const add = N().gm() ? `<button type="button" class="btn sm pri" data-new>＋ ${npc ? 'NPC · 요마' : '닌자'}</button>` : '';
+    const dbNote = X().DB.ninpo.length ? '' : `<span class="small dim">시노비 DB 가 비어 있어요 — 「시노비 DB」에서 가져와요</span>`;
+    el.innerHTML = `<div class="toolbar"><h2>${title}</h2><span class="note">${L.length}명</span>${dbNote}<span class="sp"></span>${add}</div>
+    <div class="sgwrap" data-keep><div class="sglist">${L.map(c => cardHtml(view, c, U.sel[view])).join('') || `<div class="empty">${N().gm() ? '「＋」로 시트를 만들어요.' : '아직 공개된 시트가 없어요.'}</div>`}</div><div class="sgsheet pcsheet"></div></div>`;
+    ROOT = el;
+    el.dataset.sgview = view;
+    paint();
+    el.addEventListener('click', e => onClick(e, view));
+    el.addEventListener('input', e => onInput(e, view));
+    el.addEventListener('change', e => onChange(e, view));
+    if (!X().DB.ready)
+      X()
+        .load()
+        .then(() => ROOT === el && el.isConnected && N().render());
+  }
+
+  /* ----- 고치기 ----- */
+  function addRow(s, list) {
+    if (list === 'toolsX') s.toolsX = (s.toolsX || []).concat({ n: '', c: 1 });
+    else if (list === 'persons') s.persons = (s.persons || []).concat({ n: '', loc: false, secret: false, ougi: false, emo: '', etc: '' });
+    else {
+      const pub = ROWS.find(x => x[0] === list)[2];
+      const row =
+        list === 'ninpo'
+          ? { n: '', type: '공격', skill: '', range: '', cost: '', fx: '' }
+          : list === 'ougi'
+            ? { n: '', skill: '', fx: '', str: '', weak: '', desc: '' }
+            : { n: '', type: '장점', pt: '', fx: '' };
+      s[list] = (s[list] || []).concat(Object.assign(row, { pub }));
+    }
+  }
+  function fillSchool(s) {
+    const d = X().find('school', s.school) || X().DB.school.find(x => s.school && x.n.includes(s.school));
+    if (!d) return N().toast('DB 유파 표에 그 이름이 없어요');
+    s.rule = d.rule || s.rule;
+    s.foe = d.foe || s.foe;
+    if (!s.field) s.field = d.field || '';
+    N().toast(`「${d.n}」 값을 채웠어요${d.cond && d.cond !== '특별히 없음' ? ' — 조건: ' + d.cond : ''}`);
+  }
+  function showTarget(s, name) {
+    const t = X().target(name, s.skills, gapsOf(s), s.wrap);
+    N().toast(t ? `《${name}》 판정 — 목표값 ${t.value}${t.d ? ` (《${t.by}》에서 ${t.d}칸)` : ' (가진 특기)'}` : '가진 특기가 없어요');
+  }
+  /* 누르면 초안을 고치는 단추들 (data-…) */
+  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school'];
+  function onClick(e, view) {
+    const id0 = U.sel[view];
+    const b = e.target.closest('button');
+    if (!b) return;
+    const D = b.dataset;
+    if (D.sel != null) {
+      U.sel[view] = D.sel;
+      return N().render();
+    }
+    if (D.new != null) return create(view);
+    if (!id0) return;
+    if (D.skill != null && !canFull(view, id0)) return showTarget(sheetOf(view, id0), D.skill);
+    if (!canFull(view, id0)) return;
+    if (D.save != null) return save(view, id0);
+    if (D.delchar != null) return remove(view, id0);
+    if (D.revert != null) {
+      delete U.draft[key(view, id0)];
+      return N().render();
+    }
+    if (D.pick != null) return pickBox(view, id0, D.pick);
+    if (!EDIT_KEYS.some(k => D[k] != null)) return;
+    const s = draftOf(view, id0);
+    if (D.life != null) s.life = Object.assign({}, s.life, { [D.life]: (s.life || {})[D.life] === false });
+    else if (D.exlost != null) s.exLost = (+s.exLost || 0) + (+D.exlost >= (+s.exLife || 0) - (+s.exLost || 0) ? -1 : 1);
+    else if (D.ex != null) {
+      s.exLife = Math.max(0, (+s.exLife || 0) + +D.ex);
+      s.exLost = Math.min(+s.exLost || 0, s.exLife);
+    } else if (D.hdel != null) s.hencho.splice(+D.hdel, 1);
+    else if (D.field != null) s.field = s.field === D.field ? '' : D.field;
+    else if (D.gap != null) {
+      s.gapsX = Array.from({ length: 6 }, (_, i) => !!(s.gapsX || [])[i]);
+      s.gapsX[+D.gap] = !s.gapsX[+D.gap];
+    } else if (D.skill != null) {
+      if (U.judge) return showTarget(s, D.skill);
+      s.skills = (s.skills || []).includes(D.skill) ? s.skills.filter(x => x !== D.skill) : (s.skills || []).concat(D.skill);
+    } else if (D.tool != null) s.tools = Object.assign({}, s.tools, { [D.tool]: Math.max(0, (+(s.tools || {})[D.tool] || 0) + +D.d) });
+    else if (D.add != null) addRow(s, D.add);
+    else if (D.del != null) {
+      const [list, i] = D.del.split('|');
+      s[list].splice(+i, 1);
+    } else if (D.pubt != null) {
+      const [list, i] = D.pubt.split('|');
+      s[list][+i].pub = !s[list][+i].pub;
+    } else if (D.secvis != null) s.vis = Object.assign({}, s.vis, { [D.secvis]: !secPub(s, D.secvis) });
+    else if (D.school != null) fillSchool(s);
+    paint();
+    markDirty(view, id0);
+  }
+  /* 글 칸은 다시 그리지 않는다(커서가 튀지 않게) — 초안에만 담고 저장 띠 · 카드 꼬리표만 켠다 */
+  function markDirty(view, id) {
+    const bar = ROOT && $('.sgbar', ROOT);
+    if (bar && !bar.classList.contains('dirty')) paint();
+    const card = ROOT && $(`.sgcard[data-sel="${CSS.escape(id)}"]`, ROOT);
+    if (card && !$('.tag:not(.me)', card)) card.querySelector('b').insertAdjacentHTML('afterend', '<span class="tag">고치는 중</span>');
+  }
+  function onInput(e, view) {
+    const id = U.sel[view];
+    const t = e.target;
+    if (!id || !canFull(view, id) || t.type === 'checkbox' || t.tagName === 'SELECT') return;
+    if (t.dataset.f) draftOf(view, id)[t.dataset.f] = t.value;
+    else if (t.dataset.li) {
+      const [list, i, f] = t.dataset.li.split('|');
+      draftOf(view, id)[list][+i][f] = t.type === 'number' ? +t.value || 0 : t.value;
+    } else return;
+    const bar = $('.sgbar', ROOT);
+    if (bar && !bar.classList.contains('dirty')) {
+      bar.classList.add('dirty');
+      $$('[data-save],[data-revert]', bar).forEach(x => (x.disabled = false));
+    }
+  }
+  function onChange(e, view) {
+    const id = U.sel[view];
+    const t = e.target;
+    if (t.dataset.judge != null) {
+      U.judge = t.checked;
+      return paint();
+    }
+    if (!id || !canFull(view, id)) return;
+    if (t.type !== 'checkbox' && t.tagName !== 'SELECT') {
+      if (t.dataset.li && /\|skill$/.test(t.dataset.li)) paint();
+      return;
+    }
+    const s = draftOf(view, id);
+    if (t.dataset.f) s[t.dataset.f] = t.value;
+    else if (t.dataset.li) {
+      const [list, i, f] = t.dataset.li.split('|');
+      s[list][+i][f] = t.value;
+    } else if (t.dataset.lc) {
+      const [list, i, f] = t.dataset.lc.split('|');
+      s[list][+i][f] = t.checked;
+    } else if (t.dataset.hadd != null && t.value) s.hencho = (s.hencho || []).concat(t.value);
+    else if (t.dataset.wrap != null) s.wrap = t.checked;
+    else if (t.dataset.open != null) s.open = t.checked;
+    else return;
+    paint();
+    markDirty(view, id);
+  }
+
+  /* ----- DB 에서 고르기 (인법 · 배경) ----- */
+  const PICK = {
+    ninpo: {
+      name: '인법',
+      types: ['공격', '서포트', '장비'],
+      line: x =>
+        `《${x.skill || '없음'}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
+      row: x => ({ n: x.n, type: x.type, skill: x.skill === '자유' || x.skill === '없음' ? '' : x.skill, range: x.range, cost: x.cost, fx: x.fx })
+    },
+    bg: {
+      name: '배경',
+      types: ['장점', '단점'],
+      line: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}`,
+      row: x => ({ n: x.n, type: x.type, pt: x.pt, fx: x.fx })
+    }
+  };
+  function pickBox(view, id, list) {
+    const P = PICK[list];
+    const all = X().DB[list];
+    if (!all.length) return N().toast('시노비 DB 가 비어 있어요 — 「시노비 DB」 화면에서 가져와요');
+    const pub = ROWS.find(x => x[0] === list)[2];
+    const md = N().openModal(
+      `<div class="mhead"><h2>${P.name} 고르기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="row" style="margin-bottom:8px"><input type="search" id="sgpQ" data-nodirty placeholder="이름 · 효과 · 유파 · 특기로 찾기" style="flex:1;min-width:160px"><select id="sgpT" data-nodirty><option value="">전체</option>${P.types.map(t => `<option>${t}</option>`).join('')}</select></div><div class="sgpick" id="sgpL"></div>`,
+      'wide'
+    );
+    const draw = () => {
+      const q = $('#sgpQ', md).value.trim().toLowerCase();
+      const ty = $('#sgpT', md).value;
+      const hit = all.filter(
+        x => (!ty || x.type === ty) && (!q || [x.n, x.fx, x.school, x.sub, x.skill, x.alias, x.limit].join(' ').toLowerCase().includes(q))
+      );
+      $('#sgpL', md).innerHTML =
+        hit
+          .slice(0, 80)
+          .map(
+            x =>
+              `<button type="button" class="sgpi" data-n="${esc(x.n)}"><b>${esc(x.n)}</b> <span class="tag">${esc(x.type)}</span> <small class="dim">${esc(P.line(x))}</small><div class="small">${esc(x.fx || '')}</div></button>`
+          )
+          .join('') +
+        (hit.length > 80
+          ? `<div class="small dim">… ${hit.length - 80}개 더 — 낱말을 더 적어 좁혀요</div>`
+          : hit.length
+            ? ''
+            : '<div class="empty">맞는 것이 없어요</div>');
+    };
+    draw();
+    $('#sgpQ', md).oninput = draw;
+    $('#sgpT', md).onchange = draw;
+    $('#sgpL', md).onclick = e => {
+      const b = e.target.closest('[data-n]');
+      if (!b) return;
+      const x = all.find(y => y.n === b.dataset.n);
+      const s = draftOf(view, id);
+      s[list] = (s[list] || []).concat(Object.assign(P.row(x), { pub }));
+      N().toast(`「${x.n}」 넣었어요`);
+      paint();
+      markDirty(view, id);
+    };
+  }
+
+  /* ----- 시노비 DB 화면 ----- */
+  const DBTABS = [
+    ['ninpo', '인법'],
+    ['bg', '배경'],
+    ['mod', '개조 · 요마무기'],
+    ['school', '유파'],
+    ['hencho', '변조']
+  ];
+  const DBLINE = {
+    ninpo: x =>
+      `${x.type} · 《${x.skill}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
+    bg: x => `${x.type} · 공적점 ${x.pt} · ${x.limit} · ${x.book}`,
+    mod: x => `${x.type} · ${x.limit} · ${x.book}`,
+    school: x => `특기분야 ${x.field} · 숙적 ${x.foe} · 조건 ${x.cond}`,
+    hencho: x =>
+      `${(X().HENCHO_AUTO.find(a => a[0] === (x.auto || '')) || [])[1] || ''}${x.cure ? ` · 사이클 끝 《${x.cure}》 판정으로 회복` : ''}${x.stack ? ' · 겹침' : ''}`
+  };
+  function henchoEdit(G) {
+    const autos = X().HENCHO_AUTO;
+    const skills = X().SKILLS.flat();
+    return (
+      X()
+        .DB.hencho.map(
+          (h, i) =>
+            `<div class="sgrow"><div class="sgrh"><input type="text" class="w1" data-hc="${i}|n" value="${esc(h.n || '')}" placeholder="변조 이름" ${G ? '' : 'disabled'}><select data-hc="${i}|auto" ${G ? '' : 'disabled'}>${autos.map(([k, l]) => `<option value="${k}" ${k === (h.auto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><select data-hc="${i}|cure" ${G ? '' : 'disabled'}><option value="">회복 특기 없음</option>${skills.map(k => `<option ${k === h.cure ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><label class="chk small"><input type="checkbox" data-hc="${i}|stack" ${h.stack ? 'checked' : ''} ${G ? '' : 'disabled'}> 겹쳐 걸림</label>${G ? `<span class="sp"></span><button type="button" class="btn xs ghost danger" data-hcdel="${i}">×</button>` : ''}</div><textarea rows="2" data-hc="${i}|fx" placeholder="효과 (룰북대로 적어요)" ${G ? '' : 'disabled'}>${esc(h.fx || '')}</textarea></div>`
+        )
+        .join('') +
+      (G
+        ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-hcadd>＋ 변조</button><span class="sp"></span><button type="button" class="btn sm pri" data-hcsave>변조 저장</button></div><p class="small dim">자동화 칸은 웹툴 시노비 방이 읽어요 — 막을 것을 무작위로 고르고, 사이클 끝에 회복 판정을 띄워요. 효과 글이 빈 변조는 룰북을 보고 채워 주세요.</p>'
+        : '')
+    );
+  }
+  function renderDb(el) {
+    const G = N().gm();
+    const tab = U.dbTab;
+    const all = X().DB[tab] || [];
+    const q = U.dbQ.trim().toLowerCase();
+    const hit = all.filter(x => (!U.dbType || x.type === U.dbType) && (!q || Object.values(x).join(' ').toLowerCase().includes(q)));
+    const types = [...new Set(all.map(x => x.type).filter(Boolean))];
+    const body =
+      tab === 'hencho'
+        ? henchoEdit(G)
+        : hit
+            .slice(0, 150)
+            .map(
+              x =>
+                `<div class="sgrow"><div class="sgrh"><b>${esc(x.n)}</b>${x.orig ? `<small class="dim">${esc(x.orig)}</small>` : ''}<span class="small dim">${esc(DBLINE[tab](x))}</span></div>${x.fx || x.rule ? `<div class="small pre">${esc(x.fx || '법식 — ' + x.rule)}</div>` : ''}${x.flavor ? `<div class="small dim">${esc(x.flavor)}</div>` : ''}</div>`
+            )
+            .join('') +
+          (hit.length > 150
+            ? `<div class="small dim">… ${hit.length - 150}개 더 — 찾기로 좁혀요</div>`
+            : hit.length
+              ? ''
+              : '<div class="empty">비어 있어요.</div>');
+    el.innerHTML = `<div class="toolbar"><h2>시노비 DB</h2><span class="note">${DBTABS.map(([k, l]) => `${l} ${X().DB[k].length}`).join(' · ')}</span><span class="sp"></span>${G ? '<button type="button" class="btn sm" data-dbimp title="감우가 만든 sgdb.json 이나 시트의 「데이터모음」 CSV 를 골라요">⇪ 파일에서 가져오기</button><button type="button" class="btn sm ghost" data-dbsheet title="링크로 볼 수 있는 구글 시트에서 바로">⇪ 시트 주소로</button><input type="file" id="sgdbFile" accept=".json,.csv,text/csv,application/json" multiple hidden>' : ''}<button type="button" class="btn sm ghost" data-dbre>↻ 다시 받기</button></div>
+    <div class="row" style="margin-bottom:8px">${DBTABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-dbtab="${k}">${l}</button>`).join('')}<span class="sp"></span>${tab === 'hencho' ? '' : `<select data-dbtype><option value="">전체</option>${types.map(t => `<option ${t === U.dbType ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input type="search" data-dbq value="${esc(U.dbQ)}" placeholder="찾기">`}</div>
+    <div class="sgdb" data-keep>${body}</div>`;
+    bindDb(el);
+    if (!X().DB.ready)
+      X()
+        .load()
+        .then(() => el.isConnected && N().render());
+  }
+  async function importFiles(files) {
+    for (const f of files) {
+      try {
+        const done = await X().importText(await f.text(), (k, n) => N().toast(`${k} ${n}줄 올리는 중…`));
+        N().toast(`${f.name} — ${done.map(([k, n]) => `${k} ${n}`).join(' · ')} 넣었어요`);
+      } catch (e) {
+        N().toast(`${f.name} 가져오기 실패: ${e.message}`);
+      }
+    }
+    N().render();
+  }
+  /* 링크로 볼 수 있는 구글 시트의 「데이터모음」 셋을 CSV 로 받아 넣는다 */
+  async function importSheet() {
+    const url = await N().promptBox(
+      '구글 시트 주소 (링크가 있는 사람은 볼 수 있게 열려 있어야 해요)',
+      '',
+      'https://docs.google.com/spreadsheets/d/…'
+    );
+    const m = url && url.match(/\/d\/([\w-]+)/);
+    if (!m) return;
+    for (const name of ['데이터모음', '배경데이터모음', '개조및요마무기데이터모음']) {
+      try {
+        const r = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`);
+        if (!r.ok) throw new Error('시트를 못 읽었어요 (' + r.status + ')');
+        const done = await X().importText(await r.text());
+        N().toast(`${name} — ${done.map(([k, n]) => `${k} ${n}`).join(' · ')}`);
+      } catch (e) {
+        N().toast(`${name} 실패: ${e.message}`);
+      }
+    }
+    N().render();
+  }
+  function bindDb(el) {
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const D = b.dataset;
+      if (D.dbtab) {
+        U.dbTab = D.dbtab;
+        U.dbType = '';
+        N().render();
+      } else if (D.dbimp != null) $('#sgdbFile', el).click();
+      else if (D.dbsheet != null) importSheet();
+      else if (D.dbre != null) {
+        await X().load(true);
+        N().toast('다시 받았어요');
+        N().render();
+      } else if (D.hcadd != null) {
+        X().DB.hencho.push({ n: '', auto: '', cure: '', stack: false, fx: '' });
+        N().render();
+      } else if (D.hcdel != null) {
+        X().DB.hencho.splice(+D.hcdel, 1);
+        N().render();
+      } else if (D.hcsave != null) {
+        try {
+          await X().saveList(
+            'hencho',
+            X().DB.hencho.filter(h => h.n)
+          );
+          await X().stamp();
+          N().toast('변조를 저장했어요');
+        } catch (err) {
+          N().toast('저장 실패: ' + err.message);
+        }
+        N().render();
+      }
+    });
+    el.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'sgdbFile' && t.files.length) importFiles([...t.files]);
+      else if (t.dataset.dbtype != null) {
+        U.dbType = t.value;
+        N().render();
+      } else if (t.dataset.hc) {
+        const [i, f] = t.dataset.hc.split('|');
+        X().DB.hencho[+i][f] = t.type === 'checkbox' ? t.checked : t.value;
+      }
+    });
+    el.addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.dbq == null) return;
+      U.dbQ = t.value;
+      clearTimeout(bindDb.timer);
+      bindDb.timer = setTimeout(() => {
+        N().render();
+        const box = $('[data-dbq]');
+        if (box) {
+          box.focus();
+          box.setSelectionRange(box.value.length, box.value.length);
+        }
+      }, 250);
+    });
+  }
+
+  N().MOD.sgpc = { render: el => renderSheets(el, 'sgpc') };
+  N().MOD.sgnpc = { render: el => renderSheets(el, 'sgnpc') };
+  N().MOD.sgdb = { render: renderDb };
+  window.NT_SG = { pubOf, gapsOf, sheetOf };
+})();

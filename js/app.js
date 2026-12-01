@@ -46,7 +46,7 @@ window.NT = (() => {
       else localStorage.removeItem(PSK());
     } catch (e) {}
     closeModal(true);
-    if (ST.plSit && !subOk(ST.view)) ST.view = tabOf(ST.view)[2][0];
+    if (ST.plSit && !subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
     if (!quiet)
       toast(
         seat
@@ -79,7 +79,7 @@ window.NT = (() => {
     ST.plAs = on ? as || '' : '';
     document.body.classList.toggle('plview', ST.plView);
     closeModal(true);
-    if (ST.plView && !subOk(ST.view)) ST.view = tabOf(ST.view)[2][0];
+    if (ST.plView && !subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
     render();
   }
   const PLV_BLOCK = '「PL 눈으로 보기」 중에는 저장하지 않아요 — 위 띠에서 끄고 다시';
@@ -93,6 +93,9 @@ window.NT = (() => {
     ['awk', '각성체'],
     ['awdb', '각성체 DB'],
     ['dgsh', '던전'],
+    ['sgpc', '닌자 시트'],
+    ['sgnpc', 'NPC · 요마'],
+    ['sgdb', '시노비 DB'],
     ['blue', '도안'],
     ['cast', '조직'],
     ['dgp', '던전'],
@@ -106,7 +109,7 @@ window.NT = (() => {
     ['rb', '룰북', ['rb']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map']],
-    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh']],
+    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan', 'logs']],
     ['scen', '시나리오', ['blue', 'cast', 'dgp', 'scen']],
@@ -117,14 +120,25 @@ window.NT = (() => {
   const rbOn = () => skin() === 'univ';
   const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
-  const subOk = v =>
+  const mkOk = v =>
     v === 'rb' ? rbOn() : v === 'awdb' || v === 'cast' || v === 'dgp' || v === 'dgsh' ? gm() : v === 'npc' ? gm() || list('npc').length > 0 : true;
+  /* 12-01 망령 「세션노트/웹툴 방을 시노비가미로도」: 캠페인 설정의 룰 시스템(data.sys) — 'sg' 면 시트 탭이 시노비 화면(js/sg_ui.js)으로 바뀌고 망켓몬 전용 화면은 숨는다 */
+  const SYSTEMS = [
+    ['', '망켓몬'],
+    ['sg', '시노비가미']
+  ];
+  const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
+  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb'];
+  const MK_VIEWS = ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'dgp'];
+  const sgOk = v => sysOf() === 'sg' && (v !== 'sgnpc' || gm() || list('sgnp').length > 0);
+  const subOk = v => (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && MK_VIEWS.includes(v) ? false : mkOk(v));
+  const firstSub = t => t[2].find(subOk) || t[2][0];
   const subGet = t => {
     try {
       const v = localStorage.getItem('nt_sub_' + t[0]);
-      return t[2].includes(v) && subOk(v) ? v : t[2][0];
+      return t[2].includes(v) && subOk(v) ? v : firstSub(t);
     } catch (e) {
-      return t[2][0];
+      return firstSub(t);
     }
   };
   /* 묶인 화면은 머리글(h2) 자리에 「항목 · 관계도」 같은 작은 탭을 둔다 */
@@ -1512,6 +1526,7 @@ window.NT = (() => {
     /* 10-29 접속자 */ if (!ST.camp) return renderLobby(app);
     cacheSave();
     if (ST.view === 'rb' && ST.campInfo && !rbOn()) ST.view = 'ents';
+    if (ST.campInfo && !subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
     let sh = $('#ntShell', app);
     if (!sh) {
       app.innerHTML = `<div id="ntShell"><header class="top"></header><div id="ntBody"><div id="ntFavSlot"></div><main id="ntMain"></main></div></div>`;
@@ -1675,6 +1690,26 @@ window.NT = (() => {
   }
 
   /* ----- 로비 ----- */
+  /* 12-01: 새 캠페인의 룰 시스템 — 만들 때 고른 값을 잠깐 들고 있다가(sessionStorage), GM 으로 처음 열렸을 때 캠페인 설정(data.sys)에 적는다 */
+  const sysSelect = () =>
+    `<select id="ncSys" title="룰 시스템 — 설정 탭에서 바꿀 수 있어요">${SYSTEMS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`;
+  function newSysKeep(id, sys) {
+    try {
+      if (sys) sessionStorage.setItem('nt_newsys', id + '|' + sys);
+    } catch (e) {}
+  }
+  async function newSysApply() {
+    let kept = '';
+    try {
+      kept = sessionStorage.getItem('nt_newsys') || '';
+    } catch (e) {}
+    const [id, sys] = kept.split('|');
+    if (!sys || id !== ST.camp || ST.role !== 'gm') return;
+    try {
+      sessionStorage.removeItem('nt_newsys');
+    } catch (e) {}
+    await campPatch({ sys });
+  }
   async function renderLobby(app) {
     if (window.NT_ACCT) await NT_ACCT.me();
     const AC = window.NT_ACCT && NT_ACCT.tok() && DBS().acct;
@@ -1683,8 +1718,8 @@ window.NT = (() => {
    <div class="camps" id="campList"><div class="dim">불러오는 중…</div></div>
    ${
      AC
-       ? `<div class="newcamp"><h3>새 캠페인</h3><div class="row"><input type="text" id="ncName" placeholder="캠페인 이름 (예: 무진)" style="flex:1;min-width:160px"><button class="btn pri" id="ncGo">만들기</button></div><p class="small dim">만든 계정이 그 캠페인의 GM 이 돼요. 플레이어 권한은 「👥 접속자 · 권한」에서 줘요.</p></div>`
-       : `<div class="newcamp"><h3>새 캠페인</h3><div class="row"><input type="text" id="ncName" placeholder="캠페인 이름 (예: 무진)" style="flex:1;min-width:160px"><input type="text" id="ncSec" placeholder="GM 비밀구 (6자 이상 · 잊으면 복구 불가)" style="flex:1;min-width:200px"><button class="btn pri" id="ncGo">만들기</button></div><p class="small dim">로그인하면 비밀구 없이 계정으로 만들어요. 비밀구는 이 브라우저에 저장돼요. 다른 기기에서는 <code>?gm=비밀구</code> 를 주소 뒤에 붙여 한 번 열면 돼요. PL 에게는 <code>?pl=좌석비밀구</code> 링크를 줘요.</p></div>`
+       ? `<div class="newcamp"><h3>새 캠페인</h3><div class="row"><input type="text" id="ncName" placeholder="캠페인 이름 (예: 무진)" style="flex:1;min-width:160px">${sysSelect()}<button class="btn pri" id="ncGo">만들기</button></div><p class="small dim">만든 계정이 그 캠페인의 GM 이 돼요. 플레이어 권한은 「👥 접속자 · 권한」에서 줘요.</p></div>`
+       : `<div class="newcamp"><h3>새 캠페인</h3><div class="row"><input type="text" id="ncName" placeholder="캠페인 이름 (예: 무진)" style="flex:1;min-width:160px"><input type="text" id="ncSec" placeholder="GM 비밀구 (6자 이상 · 잊으면 복구 불가)" style="flex:1;min-width:200px">${sysSelect()}<button class="btn pri" id="ncGo">만들기</button></div><p class="small dim">로그인하면 비밀구 없이 계정으로 만들어요. 비밀구는 이 브라우저에 저장돼요. 다른 기기에서는 <code>?gm=비밀구</code> 를 주소 뒤에 붙여 한 번 열면 돼요. PL 에게는 <code>?pl=좌석비밀구</code> 링크를 줘요.</p></div>`
    }
    ${DBS().mode === 'local' ? '<p class="small dim">⚠ 공유 DB 설정이 없어 이 브라우저에만 저장돼요 (js/config.js).</p>' : ''}
    <p class="small dim foot">오레마스 · 제작기와 같은 Supabase 를 써요. <a href="${esc((window.NT_CONFIG || {}).oremasUrl || '#')}" target="_blank" rel="noopener">웹툴</a> · <a href="${esc((window.NT_CONFIG || {}).makerUrl || '#')}" target="_blank" rel="noopener">제작기</a></p></div>`;
@@ -1699,6 +1734,7 @@ window.NT = (() => {
       if (AC) {
         try {
           const id = await DBS().acct.campNew(NT_ACCT.tok(), n);
+          newSysKeep(id, $('#ncSys', app).value);
           toast('캠페인을 만들었다');
           await NT_ACCT.me(true);
           ST.camps = [];
@@ -1712,6 +1748,7 @@ window.NT = (() => {
       if (s.length < 6) return toast('비밀구는 6자 이상');
       try {
         const id = await DBS().create(n, s);
+        newSysKeep(id, $('#ncSys', app).value);
         try {
           localStorage.setItem(SK(id), s);
         } catch (x) {}
@@ -1843,6 +1880,7 @@ window.NT = (() => {
         ST.seats = [];
       }
       await loadAll();
+      await newSysApply();
       /* 11-07: GM 이 지난번 「🪑 PL 로」 앉은 자리 — 아직 있으면 그 자리로 연다 */
       if (ST.role === 'gm') {
         let ps = '';
@@ -1853,7 +1891,7 @@ window.NT = (() => {
           ST.plSit = true;
           ST.plAs = ps;
           document.body.classList.add('plsit');
-          if (!subOk(ST.view)) ST.view = tabOf(ST.view)[2][0];
+          if (!subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
           setTimeout(() => toast(`지난번처럼 「${seatName(ps) || ps}」 자리 PL 로 들어왔어요 — GM 화면은 위 띠 「🪑 GM 으로」`), 600);
         } else if (ps) {
           try {
@@ -1988,6 +2026,8 @@ window.NT = (() => {
     DBS,
     VT,
     SKINS,
-    skin
+    skin,
+    SYSTEMS,
+    sysOf
   };
 })();

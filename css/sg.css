@@ -1,0 +1,59 @@
+/* 12-01 시노비가미 시트 (js/sg_ui.js) — 닌자 시트 · NPC/요마 · 시노비 DB */
+.sgwrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start}
+.sglist{display:flex;flex-direction:column;gap:6px}
+.sgcard{display:flex;gap:8px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);padding:6px 8px;cursor:pointer;color:var(--fg)}
+.sgcard.on{border-color:var(--red);box-shadow:3px 3px 0 var(--red)}
+.sgcard .por{width:44px;height:44px;flex:none;border-radius:50%;background:#000 center/cover no-repeat;border:1px solid var(--line2)}
+.sgcard b{display:inline-block;margin-right:4px}
+.sgcard small{display:block;font-size:11px}
+.sgsheet{background:var(--panel);border:1px solid var(--line);padding:12px 14px;min-width:0}
+.sgbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);padding:6px 8px;margin:-4px -6px 10px}
+.sgbar.dirty{border-color:var(--yel)}
+.sghead{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px}
+.sgport{min-height:150px}
+.sgport .pv{width:100%;aspect-ratio:1;background:#000 center/cover no-repeat;border:1px solid var(--line)}
+.sgfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;align-content:start}
+.sgtools{margin-top:6px}
+.sgv{color:var(--fg);font-size:14px}
+.pre{white-space:pre-wrap}
+.sgsec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--lab);letter-spacing:.06em;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.sgeye{background:#000;border:1px solid var(--line2);color:var(--mute);font-size:11px;padding:0 8px;cursor:pointer}
+.sgeye.on{color:var(--ok);border-color:var(--ok)}
+.sglifes{display:flex;gap:4px;flex-wrap:wrap}
+.sglife{min-width:54px;padding:6px 8px;background:#06250f;border:1px solid var(--ok);color:var(--ok);cursor:pointer;font-family:var(--lab)}
+.sglife.ex{background:#101826;border-color:var(--blue);color:var(--blue)}
+.sglife.off{background:#2a060b;border-color:var(--red);color:var(--red2);text-decoration:line-through}
+.sglife:disabled{cursor:default}
+.sghens{margin-top:6px;gap:6px}
+.sghen{display:inline-flex;align-items:center;gap:4px;background:#2a1d00;border:1px solid var(--yel);color:var(--yel);padding:0 8px;font-size:12px}
+.sghen button{background:none;border:0;color:inherit;cursor:pointer;padding:0 2px}
+.sgskwrap{overflow-x:auto}
+.sgskill{display:grid;grid-template-columns:22px repeat(6,10px minmax(84px,1fr));gap:2px;min-width:640px}
+.sgrn{font-family:var(--mono);font-size:11px;color:var(--mute);align-self:center;text-align:center}
+.sgfh{background:#000;border:1px solid var(--line2);color:var(--fg2);font-family:var(--lab);padding:3px 0;cursor:pointer}
+.sgfh.on{background:var(--red);border-color:var(--red);color:#fff}
+.sggap,.sggapcol{background:#000;border:1px solid var(--line);padding:0}
+.sggap{cursor:pointer;min-height:22px}
+.sggap.on,.sggapcol.on{background:var(--fg2);border-color:var(--fg2)}
+.sgsk{position:relative;background:#000;border:1px solid var(--line);color:var(--fg2);font-size:12px;padding:4px 2px;cursor:pointer}
+.sgsk.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
+.sgsk i{position:absolute;right:2px;top:0;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--yel)}
+.sgsk.on i{color:var(--red)}
+.sgtoolrow{gap:10px}
+.sgtool{display:inline-flex;align-items:center;gap:4px}
+.sgtool i{font-style:normal;font-family:var(--mono);min-width:18px;text-align:center}
+.sgrow{border:1px solid var(--line);background:#0d0d0d;padding:6px 8px;margin-bottom:6px}
+.sgrh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.sgrh input.w0{width:64px}.sgrh input.w1{width:110px}.sgrh input.w2{width:170px}
+.sgperson{border-bottom:1px dashed var(--line);padding-bottom:4px}
+.sgtv{font-family:var(--mono);font-size:11px;color:var(--yel);border:1px solid var(--yel);padding:0 6px}
+.sgpick{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.sgpi{text-align:left;background:#0d0d0d;border:1px solid var(--line);color:var(--fg);padding:6px 8px;cursor:pointer}
+.sgpi:hover{border-color:var(--red)}
+@media (max-width:760px){
+  .sgwrap{grid-template-columns:1fr}
+  .sglist{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .sgcard{flex:none;min-width:170px}
+  .sghead{grid-template-columns:96px minmax(0,1fr)}
+  .sgport{min-height:110px}
+}

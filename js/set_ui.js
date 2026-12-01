@@ -42,6 +42,9 @@
         ''
       )}</select></label><label class="lbl" style="flex:1;min-width:150px" title="11-04 망령 「칼데아 소속 인물(서번트 제외)에게만 신분증」">신분증 줄 팀<input id="cpIdTeams" placeholder="비우면 인물 모두" value="${esc(dr.idt != null ? dr.idt : (d.idTeams || []).join(', '))}"></label><label class="lbl" style="flex:1;min-width:150px">항목 묶음 태그 <small class="dim">— 이 태그를 단 항목끼리 묶어 보여요 (쉼표, 순서대로)</small><input id="cpGroups" type="text" placeholder="예: 칼데아, 칼데아 외" value="${esc(dr.grp != null ? dr.grp : (d.entGroups || []).join(', '))}"></label><label class="lbl" style="flex:1 1 100%;display:flex;gap:6px;align-items:center;cursor:pointer"><input id="cpNest" type="checkbox" ${(dr.nest != null ? dr.nest : !!d.entNest) ? 'checked' : ''} style="width:auto"> 인물 칸엔 출입증만 — 서번트는 마스터 카드를 누르면 펼쳐 보이고(팀 「서번트」 + 한 줄에 「(마스터 이름)」), 출입증이 아닌 인물은 「외부 인물 기록」으로 따로</label></div>
     <p class="small dim" style="margin:4px 0 0">기본 테마 = 이 캠페인을 열면 그 테마로 보여요(위 띠에서 바꾸면 각자 고른 것). 꾸밈 = 캠페인 분위기 장식(대학: 학생증 PC 시트 · 도서 목록 카드 항목 · 도면 지도 틀). 신분증 줄 팀 = 자료 탭에서 신분증 카드로 보일 인물의 팀(쉼표로). 소속에 클래스 이름이 있는 서번트는 빠지고, 태그 「신분증」 · 「신분증 없음」으로 하나씩 정할 수 있어요.</p>
+    <label class="lbl" style="margin-top:6px">룰 시스템 <small class="dim">— 시노비가미로 두면 시트 탭이 닌자 시트 · NPC · 요마 · 시노비 DB 로 바뀌어요</small><select id="cpSys">${N()
+      .SYSTEMS.map(([k, l]) => `<option value="${k}" ${(d.sys || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
+      .join('')}</select></label>
     <label class="lbl" style="margin-top:6px">PL 자리 앉기 (계정 로그인한 PL)<select id="cpClaim"><option value="pub" ${(d.claimMode || 'pub') !== 'approve' ? 'selected' : ''}>「모두」 공개된 PC 시트면 바로 앉아요</option><option value="approve" ${d.claimMode === 'approve' ? 'selected' : ''}>GM 승인 뒤에 앉아요 (요청이 여기 설정 탭에 떠요)</option></select></label>
     <div class="sec">표지 그림 (캠페인 목록 카드)</div><div class="updz" id="cpDz" data-cut="표지 그림"><div class="pv" style="${vCover ? `background-image:url('${cssu(vCover)}')` : ''}"></div><b>＋ 그림</b></div>
     <div class="acts"><button class="btn xs ghost" id="cpCoverX">표지 빼기</button><span class="sp"></span><button class="btn pri sm" id="cpOk">저장</button></div></div>
@@ -113,7 +116,8 @@
               .value.split(/[,，]/)
               .map(x => x.trim())
               .filter(Boolean),
-            claimMode: ($('#cpClaim', el) || {}).value || 'pub'
+            claimMode: ($('#cpClaim', el) || {}).value || 'pub',
+            sys: $('#cpSys', el).value
           },
           $('#cpName', el).value.trim() || c.name
         );
