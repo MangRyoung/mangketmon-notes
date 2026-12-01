@@ -208,16 +208,21 @@
       const lost = i >= (+s.exLife || 0) - (+s.exLost || 0);
       return `<button type="button" class="sglife ex ${lost ? 'off' : ''}" ${E ? `data-exlost="${i}"` : 'disabled'}>추가</button>`;
     }).join('');
-    const names = X().DB.hencho.map(h => h.n);
     const chips = (s.hencho || [])
       .map((h, i) => {
         const d = X().find('hencho', h) || {};
-        return `<span class="sghen" title="${esc(d.fx || '')}${d.cure ? ` · 회복 《${esc(d.cure)}》` : ''}">${esc(h)}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</span>`;
+        return `<span class="sghen" title="${esc(d.fx || '')}${d.cure ? ` · 회복 《${esc(d.cure)}》` : ''}">${esc(d.icon || '')} ${esc(h)}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</span>`;
       })
       .join('');
     return `<div class="sgsec"><b>생명력 · 변조</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span>` : ''}</div>
     <div class="sglifes">${boxes}${ex}</div>
-    <div class="row sghens">${chips || '<span class="small dim">변조 없음</span>'}${E ? `<select data-hadd><option value="">＋ 변조</option>${names.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}</div>`;
+    <div class="row sghens">${chips || '<span class="small dim">변조 없음</span>'}${
+      E
+        ? `<select data-hadd><option value="">＋ 변조</option>${X()
+            .DB.hencho.map(h => `<option value="${esc(h.n)}">${esc((h.icon || '') + ' ' + h.n)}</option>`)
+            .join('')}</select>`
+        : ''
+    }</div>`;
   }
   function skillHtml(s, E) {
     const gaps = gapsOf(s);
@@ -579,9 +584,7 @@
       `${x.type} · 《${x.skill}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
     bg: x => `${x.type} · 공적점 ${x.pt} · ${x.limit} · ${x.book}`,
     mod: x => `${x.type} · ${x.limit} · ${x.book}`,
-    school: x => `특기분야 ${x.field} · 숙적 ${x.foe} · 조건 ${x.cond}`,
-    hencho: x =>
-      `${(X().HENCHO_AUTO.find(a => a[0] === (x.auto || '')) || [])[1] || ''}${x.cure ? ` · 사이클 끝 《${x.cure}》 판정으로 회복` : ''}${x.stack ? ' · 겹침' : ''}`
+    school: x => `특기분야 ${x.field} · 숙적 ${x.foe} · 조건 ${x.cond}`
   };
   function henchoEdit(G) {
     const autos = X().HENCHO_AUTO;
@@ -590,7 +593,11 @@
       X()
         .DB.hencho.map(
           (h, i) =>
-            `<div class="sgrow"><div class="sgrh"><input type="text" class="w1" data-hc="${i}|n" value="${esc(h.n || '')}" placeholder="변조 이름" ${G ? '' : 'disabled'}><select data-hc="${i}|auto" ${G ? '' : 'disabled'}>${autos.map(([k, l]) => `<option value="${k}" ${k === (h.auto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><select data-hc="${i}|cure" ${G ? '' : 'disabled'}><option value="">회복 특기 없음</option>${skills.map(k => `<option ${k === h.cure ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><label class="chk small"><input type="checkbox" data-hc="${i}|stack" ${h.stack ? 'checked' : ''} ${G ? '' : 'disabled'}> 겹쳐 걸림</label>${G ? `<span class="sp"></span><button type="button" class="btn xs ghost danger" data-hcdel="${i}">×</button>` : ''}</div><textarea rows="2" data-hc="${i}|fx" placeholder="효과 (룰북대로 적어요)" ${G ? '' : 'disabled'}>${esc(h.fx || '')}</textarea></div>`
+            `<div class="sgrow"><div class="sgrh"><input type="text" class="w0" data-hc="${i}|icon" value="${esc(h.icon || '')}" placeholder="아이콘" ${G ? '' : 'disabled'}><input type="text" class="w1" data-hc="${i}|n" value="${esc(h.n || '')}" placeholder="변조 이름" ${G ? '' : 'disabled'}><select data-hc="${i}|table" ${G ? '' : 'disabled'} title="굴림 표"><option value="">표 없음</option>${X()
+              .HENCHO_TABLES.map(t => `<option ${t === h.table ? 'selected' : ''}>${t}</option>`)
+              .join(
+                ''
+              )}</select><input type="number" class="n" data-hc="${i}|no" value="${+h.no || ''}" placeholder="눈" min="1" max="6" ${G ? '' : 'disabled'}><select data-hc="${i}|auto" ${G ? '' : 'disabled'}>${autos.map(([k, l]) => `<option value="${k}" ${k === (h.auto || '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><select data-hc="${i}|cure" ${G ? '' : 'disabled'}><option value="">회복 특기 없음</option>${skills.map(k => `<option ${k === h.cure ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select><select data-hc="${i}|when" ${G ? '' : 'disabled'}><option value="cycle" ${h.when !== 'scene' ? 'selected' : ''}>사이클 끝 판정</option><option value="scene" ${h.when === 'scene' ? 'selected' : ''}>장면 끝에 풀림</option></select><label class="chk small"><input type="checkbox" data-hc="${i}|stack" ${h.stack ? 'checked' : ''} ${G ? '' : 'disabled'}> 겹쳐 걸림</label>${G ? `<span class="sp"></span><button type="button" class="btn xs ghost danger" data-hcdel="${i}">×</button>` : ''}</div><textarea rows="2" data-hc="${i}|fx" placeholder="효과 (룰북대로 적어요)" ${G ? '' : 'disabled'}>${esc(h.fx || '')}</textarea></div>`
         )
         .join('') +
       (G
@@ -704,7 +711,7 @@
         N().render();
       } else if (t.dataset.hc) {
         const [i, f] = t.dataset.hc.split('|');
-        X().DB.hencho[+i][f] = t.type === 'checkbox' ? t.checked : t.value;
+        X().DB.hencho[+i][f] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? +t.value || 0 : t.value;
       }
     });
     el.addEventListener('input', e => {
