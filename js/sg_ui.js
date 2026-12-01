@@ -243,16 +243,34 @@
   /* 12-01 망령 「여기도 좀 제대로 꾸며놓으시고요」: 머리칸 = 큰 초상 + 이름 줄(이름 · 유파 · 계급) + 신상 칸 + 긴 글 칸(법식 · 숙적), 그 아래 「작성 점검」 상자 */
   /* 12-01 망령 「유파는 왜 리스트업이 안되는 것이고」: 유파는 DB 유파 표에서 고른다(적어 넣는 칸 + 자동완성이 아니라 목록). 표에 없는 이름이 이미 적혀 있으면 그것도 목록에 남긴다.
      DB 를 아직 못 읽었으면 적는 칸으로 */
+  /* 12-01 17:31 망령 「유파는 리스트업 저렇게 하지 말고 마찬가지로 목록 UI 뜨게 하자고」: 고르는 칸(select) 대신 단추 → 인법과 같은 고르기 창(pickSchool — 법식 · 숙적 · 조건이 보인다) */
   function schoolPick(s, E) {
     if (!E) return `<span class="sgv">${esc(s.school || '—')}</span>`;
-    const names = X().DB.school.map(x => x.n);
-    if (!names.length) return `<input type="text" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름">`;
-    const extra = s.school && !names.includes(s.school) ? [s.school] : [];
-    return `<select data-f="school"><option value="">유파 고르기</option>${extra
-      .concat(names)
-      .map(n => `<option ${n === s.school ? 'selected' : ''}>${esc(n)}</option>`)
-      .join('')}</select>`;
+    if (!X().DB.school.length) return `<input type="text" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름">`;
+    return `<button type="button" class="btn sgpickbtn" data-schoolpick>${esc(s.school || '유파 고르기')}</button>`;
   }
+  function pickSchool(view, id) {
+    const line = (label, text) => (text ? `${label} — ${text}` : '');
+    const all = X().DB.school.map(d =>
+      Object.assign({}, d, { fx: [line('법식', d.rule), line('숙적', d.foe), line('조건', d.cond)].filter(Boolean).join('\n') })
+    );
+    const P = { name: '유파', types: [], filters: [], metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
+    openPicker({
+      P,
+      all,
+      sheet: () => draftOf(view, id),
+      add: x => {
+        const sheet = draftOf(view, id);
+        sheet.school = x.n;
+        fillSchool(sheet);
+        N().closeModal();
+        paint();
+        markDirty(view, id);
+      }
+    });
+  }
+  /* 12-01 17:31 망령 「신념은 리스트업 시켜둬」: 신념 여섯(감우 기억값 — 망령 확인 필요). 이미 다른 글이 적혀 있으면 그것도 목록에 남는다(pick 이 그대로 둔다) */
+  const BELIEFS = ['', '흉', '율', '아', '정', '충', '화'];
   /* 12-01 망령 「포켓몬 처럼 카드랄까 닌자 두루마리 같은 느낌으로 꾸며도 되잖아」: 머리칸은 두루마리 한 폭 — 위아래 축(sgrod) 사이 종이에 초상 액자 · 붓글씨 이름 · 계급 낙관.
      고칠 때의 칸은 상자가 아니라 밑줄만 (css/sg.css .sgscroll) */
   function headHtml(s, E, npc) {
@@ -261,7 +279,7 @@
     const top = E
       ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('토큰 크기', pick(s, 'size', E, TOKEN_SIZES))}</div>`
       : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
-    const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}</div>`;
+    const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>`;
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div>`;
     const cond = condHtml(s);
     const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b><span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
@@ -599,9 +617,10 @@
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
-    const head = !b && !e.target.closest('input, select, textarea, label, [data-grip]') && e.target.closest('.sgrow[data-row] > .sgrh');
+    /* 12-01 17:32 망령 (인법 · 오의 줄 그림) 「이건 클릭하면 편집창 들어가게 해줘도 되잖아」: 줄의 머리뿐 아니라 줄 어디를 눌러도 고치는 칸이 열리고 닫힌다(고치는 칸 안 · 단추 · 입력 칸은 빼고) */
+    const head = !b && !e.target.closest('input, select, textarea, label, .sgform') && e.target.closest('.sgrow[data-row]');
     if (head && id0 && canFull(view, id0)) {
-      const rowKey = head.parentNode.dataset.row;
+      const rowKey = head.dataset.row;
       U.open[U.open.has(rowKey) ? 'delete' : 'add'](rowKey);
       return paint();
     }
@@ -624,6 +643,7 @@
     }
     if (D.pick != null) return pickBox(view, id0, D.pick);
     if (D.modpick != null) return pickMod(view, id0, D.modpick);
+    if (D.schoolpick != null) return pickSchool(view, id0);
     if (D.ougicut != null) return uploadCut(view, id0, +D.ougicut);
     if (D.edit != null) {
       U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
@@ -830,7 +850,11 @@
     bg: {
       name: '배경',
       types: ['장점', '단점'],
-      filters: [['book', '룰북']],
+      filters: [
+        ['pt', '공적점'],
+        ['limit', '제한'],
+        ['book', '룰북']
+      ],
       metas: x => [`공적점 ${x.pt}`, x.limit, x.book],
       has: (s, x) => (s.bg || []).some(r => r.n === x.n),
       add: (s, x, pub) => (s.bg = (s.bg || []).concat({ n: x.n, type: x.type, pt: x.pt, fx: x.fx, pub }))

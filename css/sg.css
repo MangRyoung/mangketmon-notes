@@ -157,3 +157,6 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgmark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1.5px solid var(--line2);border-radius:50%;font-family:'Noto Serif KR',serif;font-weight:700;font-size:14px;line-height:1}
 .sgsub{font-size:12px;letter-spacing:.08em;opacity:.9}
 .sgcut{height:90px;margin-top:6px;border:1px solid var(--line);background:center 25%/cover no-repeat}
+.sgpickbtn{min-width:120px;text-align:left}
+.sgrow.can{cursor:pointer}
+.sgrow.can .sgform{cursor:auto}
