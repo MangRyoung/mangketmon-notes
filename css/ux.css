@@ -135,7 +135,8 @@ body.present .pin.hid,body.present .mnpc.hid,body.present .maplinks .rt.hid,body
 .pv-empty b{display:block;color:var(--fg);font-size:18px;margin-bottom:6px}
 .pv-route{font-size:13px;padding:2px 6px;max-width:220px}
 @media(max-width:760px){.pv-body{grid-template-columns:1fr}.pv{padding:14px 12px 18px}.pv-read{font-size:17px}}
-html[data-vt="mm"] .pv{background:rgba(19,17,14,.94);border-color:#2e271d}
+/* 12-01 18:58 망령 「이 쪽 얼굴이 제대로 안뜨네 · 망각 테마만」: 그림 미리보기 칸도 이름이 .pv 라, 여기서 background 를 통째로 정하면 그 칸의 크기 · 자리(cover · 위 가운데)가 풀려 그림 왼쪽 위 구석만 보였다 — 빛깔만 정한다 */
+html[data-vt="mm"] .pv{background-color:rgba(19,17,14,.94);border-color:#2e271d}
 html[data-vt="mm"] .pv-read{font-family:'Noto Serif KR',serif;background:rgba(0,0,0,.3)}
 html[data-vt="mm"] .pv-title{font-family:'Noto Serif KR',serif;font-weight:900}
 html[data-skin="univ"] .pv-read{font-family:'Noto Serif KR',serif}
