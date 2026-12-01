@@ -154,3 +154,6 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgscbg{aspect-ratio:16/9;background:var(--panel2) center/cover no-repeat;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;position:relative}
 .sgscform{border-top:0;margin-top:0;padding-top:0}
 @media (max-width:700px){.sgscrow{grid-template-columns:1fr}}
+.sgmark{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1.5px solid var(--line2);border-radius:50%;font-family:'Noto Serif KR',serif;font-weight:700;font-size:14px;line-height:1}
+.sgsub{font-size:12px;letter-spacing:.08em;opacity:.9}
+.sgcut{height:90px;margin-top:6px;border:1px solid var(--line);background:center 25%/cover no-repeat}

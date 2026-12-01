@@ -425,12 +425,15 @@
   /* 12-01 망령 「오의는 간파 판정으론 … 공용 설정으로 할게 아니라, 오의마다 간파 판정을 요구하게 하는 것을 개별로 설정」: 오의 줄마다 insight(간파 판정 필요) 칸 — 웹툴 sg_room 이 읽는다 */
   function ougiRow(s, x, i, E) {
     const info = (X().OUGI_INFO.find(o => o[0] === x.fx) || [])[1] || '';
-    const head = `<span class="tag sgt-오의">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${x.insight ? meta('간파 판정 필요') : ''}${targetChip(s, x.skill)}`;
+    const tint = X().OUGI_TINTS[x.tint] || '';
+    const deco = `${x.mark ? `<span class="sgmark" style="${tint ? `color:${tint};border-color:${tint}` : ''}">${esc(x.mark)}</span>` : ''}${x.sub ? `<span class="sgsub" style="${tint ? `color:${tint}` : ''}">${esc(x.sub)}</span>` : ''}`;
+    const head = `${deco}<span class="tag sgt-오의" style="${tint ? `background:${tint};border-color:${tint}` : ''}">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${x.insight ? meta('간파 판정 필요') : ''}${targetChip(s, x.skill)}`;
     const body = `${info ? `<div class="sgfx">${esc(info)}</div>` : ''}<div class="sgmods">${modChips(x, i, E)}</div>${
       E
         ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 약점</button></div>`
         : ''
-    }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}`;
+    }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}${x.cut ? `<div class="sgcut" style="background-image:url('${cssu(x.cut)}')" title="컷인 그림"></div>` : ''}`;
+    const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
     const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
       '효과',
       selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
@@ -438,7 +441,7 @@
       '오의 정보',
       `<label class="chk small"><input type="checkbox" ${x.insight ? 'checked' : ''} data-lc="ougi|${i}|insight"> 간파 판정이 필요해요 <i>켜면 웹툴에서 이 오의를 보는 것만으로는 정보를 못 얻고, 지정특기로 간파 판정에 성공해야 얻어요</i></label>`,
       'full'
-    )}`;
+    )}${decoForm}`;
     return rowCard('ougi', i, x, E, head, body, form);
   }
   function bgRow(s, x, i, E) {
@@ -575,6 +578,23 @@
     N().toast(t ? `《${name}》 판정 — 목표값 ${t.value}${t.d ? ` (《${t.by}》에서 ${t.d}칸)` : ' (가진 특기)'}` : '가진 특기가 없어요');
   }
   /* 누르면 초안을 고치는 단추들 (data-…) */
+  /* 오의 컷인 그림 올리기: 파일을 골라 올리고 그 줄의 cut 에 주소를 적는다 */
+  function uploadCut(view, id, index) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async () => {
+      if (!input.files[0]) return;
+      try {
+        draftOf(view, id).ougi[index].cut = await N().upload(input.files[0], 'ougi', 'sg');
+        paint();
+        markDirty(view, id);
+      } catch (e) {
+        N().toast('올리기 실패: ' + e.message);
+      }
+    };
+    input.click();
+  }
   const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel', 'move'];
   function onClick(e, view) {
     const id0 = U.sel[view];
@@ -604,6 +624,7 @@
     }
     if (D.pick != null) return pickBox(view, id0, D.pick);
     if (D.modpick != null) return pickMod(view, id0, D.modpick);
+    if (D.ougicut != null) return uploadCut(view, id0, +D.ougicut);
     if (D.edit != null) {
       U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
       return paint();
