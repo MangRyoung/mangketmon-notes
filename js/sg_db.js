@@ -1,5 +1,5 @@
 /* ---------- 시노비가미 DB (12-01 망령 「인법 배경목록 같은건 DB로 · 저장 공간은 시노비 쪽으로 따로」) ----------
-   인법 · 배경 · 개조/요마무기 · 유파 · 변조 목록. 자료는 저장소에 두지 않는다 — 공유 DB(제작기 문서 표의 kind 'sgdb')에만 있고,
+   인법 · 배경 · 개조(기믹) · 유파 · 변조 · 닌구(요마무기 포함) · 페르소나 · 에너미 목록. 자료는 저장소에 두지 않는다 — 공유 DB(제작기 문서 표의 kind 'sgdb')에만 있고,
    GM 이 자기 시트 사본(JSON · CSV)에서 「가져오기」로 넣는다. 받은 것은 이 브라우저의 IndexedDB 'shinobi' 에 사본으로 둔다(localStorage 안 씀).
    문서 꼴: sgdb/meta {v, at, n:{ninpo:6,…}} · sgdb/<목록>_<번호> {rows:[…]} (한 장 120줄)
    특기표 · 판정 목표값 계산(dist · target)도 여기 — 시트와 웹툴 플롯 화면이 같이 쓴다. */
@@ -7,21 +7,23 @@
 window.NT_SG_DB = (() => {
   const KIND = 'sgdb';
   const PAGE = 120;
-  const LISTS = ['ninpo', 'bg', 'mod', 'school', 'hencho'];
+  /* 12-01 20:33 망령 「다 새로 만들어서 넣어」: 닌구(tool — 닌자도구 · 특수 닌자도구 · 요마무기) · 페르소나(persona) · 에너미(enemy) 목록을 더했다 */
+  const LISTS = ['ninpo', 'bg', 'mod', 'school', 'hencho', 'tool', 'persona', 'enemy'];
   const FIELDS = ['기술', '체술', '인술', '모술', '전술', '요술'];
   /* 특기표 — 줄 = 2~12, 칸 = 분야 순서 */
+  /* 12-01 20:40 망령 「새 시트로 통째로 교체」: 특기 이름을 개정판 번역(「시노비가미 데이터 모음」 시트 · 규칙 자료)으로 — 66칸 가운데 열넷이 바뀌었다(자리는 그대로). 그 전에 만든 시트는 그날 새 이름으로 옮겨 적었다 */
   const SKILLS = [
-    ['기계조작', '기승술', '생존술', '의술', '병량술', '이형화'],
-    ['불의 술', '포술', '잠복술', '독술', '조련술', '소환술'],
+    ['기기술', '기승술', '생존술', '의술', '병량술', '이형화'],
+    ['불의 술', '포술', '잠복술', '독술', '동물사역', '소환술'],
     ['물의 술', '수리검술', '도주술', '함정술', '야전술', '사령술'],
     ['침술', '손놀림', '도청술', '조사술', '지형활용', '결계술'],
-    ['격납술', '신체조작', '복화술', '사기술', '의기', '봉인술'],
-    ['의상술', '보법', '은신술', '대인술', '용병술', '언령술'],
+    ['암기', '신체조작', '복화술', '사기술', '의지', '봉인술'],
+    ['의상술', '보법', '은형술', '대인술', '용병술', '언령술'],
     ['포승술', '주법', '변장술', '예능', '기억술', '환술'],
-    ['등반술', '비행술', '조향술', '미인계', '견적술', '동술'],
-    ['고문술', '격투술', '분신술', '꼭두각시술', '암호술', '천리안'],
-    ['장치파괴술', '검술', '은폐술', '선동술', '전달술', '빙의술'],
-    ['굴착술', '괴력', '제6감', '경제력', '인맥', '저주술']
+    ['등반술', '비행술', '향술', '미인계', '색적술', '동술'],
+    ['고문술', '격투술', '분신술', '괴뢰술', '암호술', '천리안'],
+    ['손괴술', '도검술', '은폐술', '유언비어', '전달술', '빙의술'],
+    ['굴삭술', '괴력', '제육감', '경제력', '인맥', '주술']
   ];
   const POS = {};
   SKILLS.forEach((row, r) => row.forEach((name, c) => (POS[name] = [r, c])));
@@ -29,7 +31,7 @@ window.NT_SG_DB = (() => {
      auto = 웹툴 자동화가 읽는 값, cure = 회복 판정 특기, when = 회복 판정을 하는 때(cycle 사이클 끝 · scene 장면 끝에 그냥 풀림), stack = 겹쳐 걸림.
      여기 글은 한 줄 요약 — 룰 원문은 GM 이 넣은 공유 DB 쪽에 있다 */
   const HENCHO_SEED = [
-    { n: '고장', icon: '🔧', table: '변조표', no: 1, auto: 'tool_lock', cure: '기계조작', when: 'cycle', stack: false, fx: '닌자도구를 쓸 수 없다.' },
+    { n: '고장', icon: '🔧', table: '변조표', no: 1, auto: 'tool_lock', cure: '기기술', when: 'cycle', stack: false, fx: '닌자도구를 쓸 수 없다.' },
     {
       n: '마비',
       icon: '⚡',
@@ -80,7 +82,7 @@ window.NT_SG_DB = (() => {
       table: '변조표',
       no: 6,
       auto: 'ninpo_lock',
-      cure: '저주술',
+      cure: '주술',
       when: 'cycle',
       stack: true,
       fx: '인법 하나를 무작위로 못 쓴다.'
@@ -91,7 +93,7 @@ window.NT_SG_DB = (() => {
       table: '전국변조표',
       no: 1,
       auto: 'battle_toll',
-      cure: '의기',
+      cure: '의지',
       when: 'cycle',
       stack: false,
       fx: '전투 시작에 생명력 1 을 내지 않으면 탈락.'
@@ -168,7 +170,19 @@ window.NT_SG_DB = (() => {
     ['hit_up', '명중 +1 · 그 밖의 판정 -1']
   ];
   const HENCHO_TABLES = ['변조표', '전국변조표'];
-  const DB = { ninpo: [], bg: [], mod: [], school: [], hencho: HENCHO_SEED.slice(), at: '', ready: false, loading: null };
+  const DB = {
+    ninpo: [],
+    bg: [],
+    mod: [],
+    school: [],
+    hencho: HENCHO_SEED.slice(),
+    tool: [],
+    persona: [],
+    enemy: [],
+    at: '',
+    ready: false,
+    loading: null
+  };
   const store = () => window.NT_STORE;
 
   /* ----- 이 브라우저 사본 (IndexedDB 'shinobi') ----- */
@@ -264,7 +278,7 @@ window.NT_SG_DB = (() => {
     await kvSet('db', copy);
   }
 
-  /* ----- 가져오기: 감우가 만든 JSON(sgdb.json) 또는 시트의 「…데이터모음」 CSV ----- */
+  /* ----- 가져오기: 감우가 만든 JSON(sgdb.json) · 구글 시트 「시노비가미 데이터 모음」 ----- */
   function parseCsv(text) {
     const rows = [];
     let row = [];
@@ -295,68 +309,158 @@ window.NT_SG_DB = (() => {
     }
     return rows;
   }
-  /* CSV 머리글 → 목록 칸 이름. 머리글에 이 낱말이 있으면 그 목록으로 읽는다 */
-  const CSV_MAP = {
-    ninpo: {
-      key: '인법명',
-      cols: {
-        인법명: 'n',
-        타입: 'type',
-        룰북: 'book',
-        간격: 'range',
-        코스트: 'cost',
-        상위유파: 'school',
-        하위유파: 'sub',
-        지정특기: 'skill',
-        효과: 'fx',
-        플레이버: 'flavor',
-        기타사항: 'etc',
-        원문: 'orig',
-        '계급제한 유무': 'rank',
-        '퇴마편 유무': 'toma',
-        별칭: 'alias',
-        습득제한: 'limit'
-      }
-    },
-    bg: {
-      key: '배경명',
-      cols: { 배경명: 'n', 타입: 'type', 룰북: 'book', 공적점: 'pt', 원문: 'orig', 습득제한: 'limit', 효과: 'fx', 플레이버: 'flavor', 별칭: 'alias' }
-    },
-    mod: {
-      key: '공적점or습득제한',
-      cols: { 이름: 'n', 타입: 'type', 룰북: 'book', 공적점or습득제한: 'limit', 효과: 'fx', 플레이버: 'flavor', 원문: 'orig' }
+  /* ----- 가져오기: 구글 시트 「시노비가미 데이터 모음」 (12-01 20:29 망령 「여기 DB에 넣을만한 참고 자료 더 많이 있어」 · 20:40 「새 시트로 통째로 교체」) -----
+     시트마다 「종류」 칸이 첫 칸이고, 중간에 「○○ 유파북」 같은 한 칸짜리 구분 줄과 머리글 줄이 다시 나온다(dataRows 가 걸러 책 이름 · 머리글과 함께 준다).
+     DATA_SHEETS = [시트 gid, 읽는 함수] — 시트를 통째로 복사해도 gid 는 그대로다. 유파 표는 시트에 없어 따로 넣는다(JSON) */
+  const blank = value => (['없음', '-', 'x'].includes(value) ? '' : value);
+  function dataRows(text) {
+    const out = [];
+    let book = '기본 룰북';
+    let head = [];
+    for (const raw of parseCsv(text)) {
+      const row = raw.map(cell => cell.trim());
+      const filled = row.filter(Boolean);
+      if (!filled.length) continue;
+      if (row[0] === '종류') head = row;
+      else if (filled.length === 1) book = filled[0];
+      else out.push({ book, head, row });
     }
-  };
-  function fromCsv(text) {
-    const rows = parseCsv(text);
-    const head = (rows[0] || []).map(x => x.trim());
-    const name = Object.keys(CSV_MAP).find(k => head.includes(CSV_MAP[k].key));
-    if (!name) throw new Error('머리글을 못 알아봤어요 (인법명 · 배경명 · 공적점or습득제한 칸이 있어야 해요)');
-    const cols = CSV_MAP[name].cols;
-    const idx = {};
-    head.forEach((h, i) => {
-      if (cols[h] && idx[cols[h]] == null) idx[cols[h]] = i;
-    });
-    const out = rows
-      .slice(1)
-      .map(r => {
-        const o = {};
-        for (const k in idx) o[k] = (r[idx[k]] || '').trim();
-        return o;
-      })
-      .filter(o => o.n && o.type);
-    return { [name]: out };
+    return out;
   }
-  /* 파일 글 → {ninpo?, bg?, mod?, school?, hencho?} */
-  function readImport(text) {
-    const t = text.trim();
-    if (t.startsWith('{')) {
-      const j = JSON.parse(t);
-      const out = {};
-      for (const k of LISTS) if (Array.isArray(j[k])) out[k] = j[k];
-      return out;
+  /* 「종류」 칸(유파 줄바꿈 하위유파) → [유파, 하위유파] */
+  const KIND_SCHOOL = { 범용인법: '범용', '범용 인법': '범용', '혈맹 인법': '혈맹', '요마 인법': '요마', '헤이안 인법': '헤이안' };
+  const KIND_RENAME = { 고류인법: '고류 유파', '하위 유파 전용 범용': '하위 유파 전용' };
+  function kindSchool(kind) {
+    if (KIND_SCHOOL[kind]) return [KIND_SCHOOL[kind], '-'];
+    const [school, sub] = kind.split('\n');
+    return [KIND_RENAME[school] || school, KIND_RENAME[sub] || sub || '-'];
+  }
+  const NINPO_TYPES = ['공격', '서포트', '장비'];
+  const RANK_IN_FX = /이 인법은 ((?:하급|중급|상급)닌자(?: 지휘관)?|두령) 이상이라면 습득할 수 있다/;
+  /* 이름 끝의 「(퇴)」 = 퇴마편 꼬리표, 「※」 = 시트의 표시 — 이름에서는 떼고 칸으로 옮긴다 */
+  function ninpoRow(row, bookNames) {
+    const [school, sub] = kindSchool(row[0]);
+    const fx = row[6] || '';
+    const rank = fx.match(RANK_IN_FX);
+    return {
+      n: row[1]
+        .replace(/\s*\(퇴\)\s*$/, '')
+        .replace('※', '')
+        .trim(),
+      type: row[2],
+      skill: row[3] || '',
+      range: blank(row[4] || ''),
+      cost: blank(row[5] || ''),
+      fx,
+      flavor: row[7] || '',
+      school,
+      sub,
+      rank: rank ? rank[1] + ' 이상' : '-',
+      toma: /\(퇴\)/.test(row[1]) ? 'a' : '',
+      etc: row[1].includes('※') ? '※' : '-',
+      book: bookNames.has(row[1]) ? '유파북' : '기본 룰북'
+    };
+  }
+  function readNinpoSheet(text, bookText) {
+    const bookNames = new Set(dataRows(bookText || '').map(d => d.row[1]));
+    const seen = new Set();
+    const out = [];
+    for (const { row } of dataRows(text)) {
+      if (!NINPO_TYPES.includes(row[2])) continue;
+      const made = ninpoRow(row, bookNames);
+      const key = [made.n, made.school, made.sub].join('|');
+      if (!seen.has(key)) out.push(made);
+      seen.add(key);
     }
-    return fromCsv(t);
+    return out;
+  }
+  /* 공적점: 장점은 쓰는 점수라 음수로 둔다(시트 점검이 합을 낸다) */
+  const readBgSheet = text =>
+    dataRows(text)
+      .filter(d => ['장점', '단점'].includes(d.row[0]))
+      .map(({ book, row }) => ({
+        n: row[1],
+        type: row[0],
+        pt: row[0] === '장점' && /^\d+$/.test(row[2]) ? '-' + row[2] : row[2] || '',
+        limit: row[3] || '',
+        fx: row[4] || '',
+        flavor: row[5] || '',
+        book
+      }));
+  /* 기믹: 시트의 「결점」은 화면 · 시트 칸이 쓰는 「약점」으로 둔다 */
+  const readModSheet = text =>
+    dataRows(text).map(({ book, row }) => ({
+      n: row[1],
+      type: row[0] === '결점' ? '약점' : row[0],
+      limit: blank(row[2] || ''),
+      fx: row[3] || '',
+      flavor: row[4] || '',
+      book
+    }));
+  /* 닌구 시트는 머리글이 세 가지 — 「강도 · 재료 · 효과」 꼴인 줄은 다섯째 칸이 효과다 */
+  function toolRow({ book, head, row }) {
+    const [buy, type] = row[0].includes('\n') ? row[0].split('\n') : ['', row[0]];
+    const hasNeed = head[3] === '재료' || !!row[4];
+    return {
+      n: row[1],
+      type,
+      buy,
+      pt: row[2] || '',
+      ptLabel: hasNeed ? '강도' : head[2] || '',
+      need: hasNeed ? row[3] || '' : '',
+      fx: hasNeed ? row[4] || '' : row[3] || '',
+      flavor: blank(row[5] || ''),
+      book
+    };
+  }
+  const readToolSheet = text => dataRows(text).map(toolRow);
+  const readPersonaSheet = text => dataRows(text).map(({ book, row }) => ({ n: row[1], type: row[0], fx: row[2] || '', flavor: row[3] || '', book }));
+  const readEnemySheet = text =>
+    dataRows(text).map(({ row }) => ({
+      n: row[1],
+      type: row[0],
+      threat: row[2] || '',
+      life: row[3] || '',
+      tools: row[4] || '',
+      body: row[5] || '',
+      etc: blank(row[6] || ''),
+      note: row[7] || '',
+      rel: row[8] || ''
+    }));
+  const DATA_BOOK_GID = 873634117;
+  const DATA_SHEETS = [
+    ['ninpo', 941146508, readNinpoSheet],
+    ['bg', 1921210558, readBgSheet],
+    ['mod', 429832604, readModSheet],
+    ['tool', 757243485, readToolSheet],
+    ['persona', 1098469459, readPersonaSheet],
+    ['enemy', 78969071, readEnemySheet]
+  ];
+  async function sheetCsv(sheetId, gid) {
+    const r = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`);
+    if (!r.ok) throw new Error('시트를 못 읽었어요 (' + r.status + ')');
+    return r.text();
+  }
+  /* 시트 여섯 장을 읽어 목록마다 통째로 바꿔 넣는다 → [[목록, 줄 수]] */
+  async function importDataSheet(sheetId, onStep) {
+    const bookText = await sheetCsv(sheetId, DATA_BOOK_GID);
+    const done = [];
+    for (const [name, gid, read] of DATA_SHEETS) {
+      const rows = read(await sheetCsv(sheetId, gid), bookText);
+      if (!rows.length) throw new Error(name + ' 시트에서 읽은 줄이 없어요');
+      if (onStep) onStep(name, rows.length);
+      await saveList(name, rows);
+      done.push([name, rows.length]);
+    }
+    await stamp();
+    return done;
+  }
+  /* 파일 글(감우가 만든 JSON) → {ninpo?, bg?, …} — 12-01 20:40 새 시트로 바꾸며 옛 「데이터모음」 CSV 읽기는 뺐다(번역이 섞인다) */
+  function readImport(text) {
+    const j = JSON.parse(text.trim());
+    const out = {};
+    for (const k of LISTS) if (Array.isArray(j[k])) out[k] = j[k];
+    return out;
   }
   async function importText(text, onStep) {
     const got = readImport(text);
@@ -412,10 +516,10 @@ window.NT_SG_DB = (() => {
   /* ----- 선결 조건 (12-01 망령 「DB 선결 조건 체크는 되있는거야? 인법/유파 전부 다」) -----
      인법: 유파 · 하위유파 · 계급 제한을 시트와 견준다. 유파: 조건 글을 COND 표로 읽는다 — 새 꼴이 생기면 표에 줄을 더한다 */
   const RANK_ORDER = ['쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
-  const RANK_NEED = { '중닌 이상': 3, '중닌두 이상': 4, '상닌 이상': 5, '상닌두 이상': 6, '두령 이상': 7 };
-  /* 하위유파 칸의 값 가운데 「그 유파면 누구나」인 것 · 유파 표와 이름이 다르게 적힌 것 */
-  const SUB_ANY = ['-', '상위', '비전'];
-  const SUB_KEY = { 쟈코카이병원: '쟈코카이' };
+  const RANK_NEED = { '중급닌자 이상': 3, '중급닌자 지휘관 이상': 4, '상급닌자 이상': 5, '상급닌자 지휘관 이상': 6, '두령 이상': 7 };
+  /* 하위유파 칸의 값 가운데 「그 유파면 누구나」인 것. SUB_LOWER = 그 유파의 하위 유파면 어디든 되는 것 */
+  const SUB_ANY = ['-', '유파', '비전'];
+  const SUB_LOWER = '하위 유파 전용';
   const tight = v => String(v || '').replace(/\s/g, '');
   const schoolOf = sheet =>
     DB.school.find(x => x.n === sheet.school) || DB.school.find(x => sheet.school && tight(x.n).includes(tight(sheet.school))) || null;
@@ -426,10 +530,11 @@ window.NT_SG_DB = (() => {
     if (x.school === '요마') {
       if (sheet.kind !== '요마') out.push('요마 인법');
     } else if (x.school && x.school !== '범용') {
-      const key = x.school === '고류유파' ? '고류' : tight(x.school);
-      if (!mine.includes(key)) out.push(x.school + ' 인법');
+      if (!mine.includes(tight(x.school))) out.push(x.school + ' 인법');
     }
-    if (x.sub && !SUB_ANY.includes(x.sub) && !mine.includes(SUB_KEY[x.sub] || tight(x.sub))) out.push(x.sub + ' 전용');
+    if (x.sub === SUB_LOWER) {
+      if ((schoolOf(sheet) || {}).tier !== '하위 유파') out.push(x.school + ' ' + SUB_LOWER);
+    } else if (x.sub && !SUB_ANY.includes(x.sub) && !mine.includes(tight(x.sub))) out.push(x.sub + ' 전용');
     const need = RANK_NEED[x.rank];
     if (need != null && RANK_ORDER.indexOf(sheet.rank) < need) out.push(x.rank);
     return out;
@@ -448,6 +553,14 @@ window.NT_SG_DB = (() => {
     두령: { skills: 8, ninpo: 8, ougi: 3, merit: 100, bg: 6 }
   };
   const FREE_NINPO = '접근전공격';
+  /* 12-01 규칙 자료 H 명세 「닌자도구 최대 수 6개(특수 닌자도구 포함)」: 기본 셋 + 특수 닌자도구의 개수 합. 요마무기 · 특전은 닌자도구가 아니라 세지 않는다 */
+  const TOOL_MAX = 6;
+  const NOT_TOOL = ['요마무기', '특전'];
+  function toolCount(sheet) {
+    const base = Object.values(sheet.tools || {}).reduce((sum, c) => sum + (+c || 0), 0);
+    const extra = (sheet.toolsX || []).filter(t => !NOT_TOOL.includes((find('tool', t.n) || {}).type)).reduce((sum, t) => sum + (+t.c || 0), 0);
+    return base + extra;
+  }
   /* 시트의 수와 계급 한도 → [{label, have, max}] + merit (계급이 표에 없으면 null) */
   function rankChecks(sheet) {
     const limit = RANK_LIMIT[sheet.rank];
@@ -460,7 +573,8 @@ window.NT_SG_DB = (() => {
         { label: '인법(접근전공격 빼고)', have: ninpo, max: limit.ninpo },
         { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi },
         { label: '배경 장점', have: (sheet.bg || []).filter(b => b.type === '장점').length, max: limit.bg, upTo: true },
-        { label: '배경 단점', have: (sheet.bg || []).filter(b => b.type === '단점').length, max: limit.bg, upTo: true }
+        { label: '배경 단점', have: (sheet.bg || []).filter(b => b.type === '단점').length, max: limit.bg, upTo: true },
+        { label: '닌자도구', have: toolCount(sheet), max: TOOL_MAX, upTo: true }
       ].filter(r => r.max != null)
     };
   }
@@ -495,9 +609,9 @@ window.NT_SG_DB = (() => {
   function modsFor(fx, type) {
     return DB.mod.filter(m => {
       if (m.type !== type) return false;
-      const limit = String(m.limit || '');
+      const limit = tight(m.limit);
       if (/이외/.test(limit)) return !limit.split('이외')[0].includes(fx);
-      return !fx || limit.includes(fx) || /모든 오의/.test(limit);
+      return !fx || limit.includes(fx) || /모든오의/.test(limit);
     });
   }
   /* ----- 인법 자동화 (12-01 망령 「4판이나 포켓몬처럼 자동화 구문 넣어볼만한거 있으면 넣어봐」) -----
@@ -517,11 +631,11 @@ window.NT_SG_DB = (() => {
   ];
   const AUTO_READ = [
     [/(접근전|사격전|집단전)\s*대미지를?\s*(\d)점/g, m => m[1] + m[2]],
-    [/변조 「(.+?)」/g, m => '변조:' + m[1]],
-    [/회피판정에는?[^.]{0,20}?(-\d)의 수정/g, m => '회피' + m[1]],
-    [/명중판정에[^.]{0,10}?(\+\d)의 수정/g, m => '명중' + m[1]],
+    [/변조 「(.+?)」|「(.+?)」 상태이상/g, m => '변조:' + (m[1] || m[2])],
+    [/회피 ?판정에는?[^.]{0,20}?(-\d)의 수정/g, m => '회피' + m[1]],
+    [/명중 ?판정에[^.]{0,10}?(\+\d)의 수정/g, m => '명중' + m[1]],
     [/^.*?(?:원하는 만큼|전원).*$/g, () => '범위'],
-    [/(\d)명까지|캐릭터 (\d)명을 대상/g, m => (+(m[1] || m[2]) > 1 ? '범위' + (m[1] || m[2]) : '')],
+    [/(\d)명까지|캐릭터 (\d)명을 (?:대상|목표)/g, m => (+(m[1] || m[2]) > 1 ? '범위' + (m[1] || m[2]) : '')],
     [/스페셜치는 (\d\d?)[이가] 된다/g, m => '스페셜' + m[1]]
   ];
   const AUTO_SKIP = /만약|경우|있으면|라면|마다|단,|대신/;
@@ -556,14 +670,11 @@ window.NT_SG_DB = (() => {
   const fieldSkills = field => SKILLS.map(row => row[FIELDS.indexOf(field)]);
   /* 유파 조건 글 한 토막 → 맞음(true) · 안 맞음(false) · 못 읽음(null) */
   const COND = [
-    [/^특별히 없음$/, () => true],
-    [/인법 【(.+?)】[를을] 습득/, (m, sheet) => (sheet.ninpo || []).some(n => n.n === m[1])],
+    [/^없음$/, () => true],
+    [/【(.+?)】 인법을 습득/, (m, sheet) => (sheet.ninpo || []).some(n => n.n === m[1])],
     [/성별이 여성/, (m, sheet) => /여/.test(sheet.sex || '')],
-    [/특기분야를 「(.+?)」/, (m, sheet) => sheet.field === m[1]],
-    [
-      /「(기술|체술|인술|모술|전술|요술)」 ?(?:특기 하나|중 무언가 하나)/,
-      (m, sheet) => fieldSkills(m[1]).some(k => (sheet.skills || []).includes(k))
-    ],
+    [/전문 분야가 「(.+?)」/, (m, sheet) => sheet.field === m[1]],
+    [/(기술|체술|인술|모술|전술|요술) 특기(?: 분야에서|를) 아무거나/, (m, sheet) => fieldSkills(m[1]).some(k => (sheet.skills || []).includes(k))],
     [/《.+?》/, (m, sheet, text) => quoted(text).some(k => (sheet.skills || []).includes(k))]
   ];
   function condPart(text, sheet) {
@@ -577,10 +688,12 @@ window.NT_SG_DB = (() => {
   function schoolChecks(sheet) {
     const d = schoolOf(sheet);
     if (!d) return null;
-    return String(d.cond || '특별히 없음')
+    return String(d.cond || '없음')
       .replace(/,\s*혹은/g, ' 혹은')
-      .split(/,\s*/)
-      .map(text => ({ text: text.trim(), ok: condPart(text.trim(), sheet) }));
+      .split(/\.\s*/)
+      .map(text => text.trim())
+      .filter(Boolean)
+      .map(text => ({ text, ok: condPart(text, sheet) }));
   }
 
   return {
@@ -600,6 +713,7 @@ window.NT_SG_DB = (() => {
     saveList,
     stamp,
     importText,
+    importDataSheet,
     readImport,
     dist,
     target,

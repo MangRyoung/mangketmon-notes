@@ -260,22 +260,21 @@
     if (!X().DB.school.length) return `<input type="text" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름">`;
     return `<button type="button" class="btn sgpickbtn" data-schoolpick>${esc(s.school || '유파 고르기')}</button>`;
   }
-  const SCHOOL_FACTIONS = ['하스바 닌군', '쿠라마 신류', '하구레모노', '히라사카 기관', '사립 오토기학원', '오니의 혈통'];
   function pickSchool(view, id) {
     const line = (label, text) => (text ? `${label} — ${text}` : '');
-    /* 17:36 망령 「유파 고르기도 필터 좀 넣어」 · 18:54 「유파는 필터에 대표적으로 팩션으로 나누면 되잖아」: 여섯 대표 유파(SCHOOL_FACTIONS — 이름 앞머리로 가른다) · 상위/하위 · 습득 조건이 있는지로 거른다
-       (faction · tier · gate 는 이 창에서만 쓰는 칸. 특기분야는 대표 유파와 일대일이라 필터에서 뺐다 — 줄에는 그대로 보인다) */
+    /* 17:36 망령 「유파 고르기도 필터 좀 넣어」 · 18:54 「유파는 필터에 대표적으로 팩션으로 나누면 되잖아」: 대표 유파(유파 표의 faction 칸 — 12-01 20:40 새 시트로 바꾸며 이름 앞머리 대신 칸으로) · 6대/하위/고류(tier 칸) · 습득 조건이 있는지로 거른다
+       (gate 는 이 창에서만 쓰는 칸. 특기분야는 대표 유파와 일대일이라 필터에서 뺐다 — 줄에는 그대로 보인다) */
     const all = X().DB.school.map(d =>
       Object.assign({}, d, {
         fx: [line('법식', d.rule), line('숙적', d.foe), line('조건', d.cond)].filter(Boolean).join('\n'),
-        faction: SCHOOL_FACTIONS.find(f => d.n.startsWith(f)) || '그 밖',
-        tier: / 상위$/.test(d.n) ? '상위 유파' : '하위 유파',
-        gate: d.cond && d.cond !== '특별히 없음' ? '조건 있음' : '조건 없음'
+        faction: d.faction || '그 밖',
+        tier: d.tier || '그 밖',
+        gate: d.cond && d.cond !== '없음' ? '조건 있음' : '조건 없음'
       })
     );
     const filters = [
       ['faction', '대표 유파'],
-      ['tier', '상위 · 하위'],
+      ['tier', '6대 · 하위 · 고류'],
       ['gate', '습득 조건']
     ];
     const P = { name: '유파', types: [], filters, metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
@@ -363,10 +362,10 @@
       .map((t, i) =>
         E
           ? `<span class="sgtool"><input type="text" data-li="toolsX|${i}|n" value="${esc(t.n || '')}" placeholder="특수닌구"><input type="number" class="n" data-li="toolsX|${i}|c" value="${+t.c || 0}"><button type="button" class="btn xs ghost danger" data-del="toolsX|${i}">×</button></span>`
-          : `<span class="sgtool"><b>${esc(t.n || '')}</b><i>${+t.c || 0}</i></span>`
+          : `<span class="sgtool" title="${esc((X().find('tool', t.n) || {}).fx || '')}"><b>${esc(t.n || '')}</b><i>${+t.c || 0}</i></span>`
       )
       .join('');
-    return `${secHead(s, 'tools', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="toolsX">＋ 특수닌구</button>' : '')}<div class="row sgtoolrow">${base}${extra}</div>`;
+    return `${secHead(s, 'tools', E, E ? '<span class="sp"></span><button type="button" class="btn xs" data-pick="tool">DB 에서 고르기</button><button type="button" class="btn xs ghost" data-add="toolsX">＋ 직접 적기</button>' : '')}<div class="row sgtoolrow">${base}${extra}</div>`;
   }
   const targetChip = (s, skill) => {
     const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
@@ -634,7 +633,7 @@
     s.rule = d.rule || s.rule;
     s.foe = d.foe || s.foe;
     if (!s.field) s.field = d.field || '';
-    N().toast(`「${d.n}」 값을 채웠어요${d.cond && d.cond !== '특별히 없음' ? ' — 조건: ' + d.cond : ''}`);
+    N().toast(`「${d.n}」 값을 채웠어요${d.cond && d.cond !== '없음' ? ' — 조건: ' + d.cond : ''}`);
   }
   function showTarget(s, name) {
     const t = X().target(name, s.skills, gapsOf(s), s.wrap);
@@ -975,6 +974,18 @@
       has: (s, x) => (s.bg || []).some(r => r.n === x.n),
       add: (s, x, pub) => (s.bg = (s.bg || []).concat({ n: x.n, type: x.type, pt: x.pt, fx: x.fx, pub }))
     },
+    /* 12-01 20:33 망령 「다 새로 만들어서 넣어」: 특수 닌자도구 · 요마무기를 DB(tool)에서 골라 닌구 칸(toolsX)에 넣는다 */
+    tool: {
+      name: '닌구',
+      types: ['특수 닌자도구', '요마무기', '특전'],
+      filters: [
+        ['buy', '구매'],
+        ['book', '룰북']
+      ],
+      metas: x => [x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.buy, x.book],
+      has: (s, x) => (s.toolsX || []).some(r => r.n === x.n),
+      add: (s, x) => (s.toolsX = (s.toolsX || []).concat({ n: x.n, c: 1 }))
+    },
     hencho: {
       name: '변조',
       types: [],
@@ -1125,8 +1136,11 @@
   const DBTABS = [
     ['ninpo', '인법'],
     ['bg', '배경'],
-    ['mod', '개조 · 요마무기'],
+    ['mod', '오의 개조'],
     ['school', '유파'],
+    ['tool', '닌구 · 요마무기'],
+    ['persona', '페르소나'],
+    ['enemy', '에너미'],
     ['hencho', '변조']
   ];
   const DBLINE = {
@@ -1134,7 +1148,10 @@
       `${x.type} · 《${x.skill}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
     bg: x => `${x.type} · 공적점 ${x.pt} · ${x.limit} · ${x.book}`,
     mod: x => `${x.type} · ${x.limit} · ${x.book}`,
-    school: x => `특기분야 ${x.field} · 숙적 ${x.foe} · 조건 ${x.cond}`
+    school: x => `${x.tier || ''} · 특기분야 ${x.field || '—'} · 숙적 ${x.foe || '—'} · 조건 ${x.cond || '—'}`,
+    tool: x => [x.type, x.buy, x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.book].filter(Boolean).join(' · '),
+    persona: x => `${x.type} · ${x.book}`,
+    enemy: x => `${x.type} · 위협도 ${x.threat} · 생명력 ${x.life} · ${x.tools}`
   };
   function henchoEdit(G) {
     const autos = X().HENCHO_AUTO;
@@ -1169,7 +1186,7 @@
             .slice(0, 150)
             .map(
               x =>
-                `<div class="sgrow"><div class="sgrh"><b>${esc(x.n)}</b>${x.orig ? `<small class="dim">${esc(x.orig)}</small>` : ''}<span class="small dim">${esc(DBLINE[tab](x))}</span></div>${x.fx || x.rule ? `<div class="small pre">${esc(x.fx || '법식 — ' + x.rule)}</div>` : ''}${x.flavor ? `<div class="small dim">${esc(x.flavor)}</div>` : ''}</div>`
+                `<div class="sgrow"><div class="sgrh"><b>${esc(x.n)}</b>${x.orig ? `<small class="dim">${esc(x.orig)}</small>` : ''}<span class="small dim">${esc(DBLINE[tab](x))}</span></div>${x.fx || x.rule || x.body ? `<div class="small pre">${esc(x.fx || x.body || '법식 — ' + x.rule)}</div>` : ''}${x.etc && tab === 'enemy' ? `<div class="small pre">${esc(x.etc)}</div>` : ''}${x.flavor ? `<div class="small dim">${esc(x.flavor)}</div>` : ''}</div>`
             )
             .join('') +
           (hit.length > 150
@@ -1177,7 +1194,7 @@
             : hit.length
               ? ''
               : '<div class="empty">비어 있어요.</div>');
-    el.innerHTML = `<div class="toolbar"><h2>시노비 DB</h2><span class="note">${DBTABS.map(([k, l]) => `${l} ${X().DB[k].length}`).join(' · ')}</span><span class="sp"></span>${G ? '<button type="button" class="btn sm" data-dbimp title="감우가 만든 sgdb.json 이나 시트의 「데이터모음」 CSV 를 골라요">⇪ 파일에서 가져오기</button><button type="button" class="btn sm ghost" data-dbsheet title="링크로 볼 수 있는 구글 시트에서 바로">⇪ 시트 주소로</button><input type="file" id="sgdbFile" accept=".json,.csv,text/csv,application/json" multiple hidden>' : ''}<button type="button" class="btn sm ghost" data-dbre>↻ 다시 받기</button></div>
+    el.innerHTML = `<div class="toolbar"><h2>시노비 DB</h2><span class="note">${DBTABS.map(([k, l]) => `${l} ${X().DB[k].length}`).join(' · ')}</span><span class="sp"></span>${G ? '<button type="button" class="btn sm" data-dbimp title="감우가 만든 sgdb.json 을 골라요">⇪ 파일에서 가져오기</button><button type="button" class="btn sm ghost" data-dbsheet title="구글 시트 「시노비가미 데이터 모음」에서 바로 — 목록을 통째로 바꿔요">⇪ 시트 주소로</button><input type="file" id="sgdbFile" accept=".json,application/json" multiple hidden>' : ''}<button type="button" class="btn sm ghost" data-dbre>↻ 다시 받기</button></div>
     <div class="row" style="margin-bottom:8px">${DBTABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-dbtab="${k}">${l}</button>`).join('')}<span class="sp"></span>${tab === 'hencho' ? '' : `<select data-dbtype><option value="">전체</option>${types.map(t => `<option ${t === U.dbType ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input type="search" data-dbq value="${esc(U.dbQ)}" placeholder="찾기">`}</div>
     <div class="sgdb" data-keep>${body}</div>`;
     bindDb(el);
@@ -1197,24 +1214,20 @@
     }
     N().render();
   }
-  /* 링크로 볼 수 있는 구글 시트의 「데이터모음」 셋을 CSV 로 받아 넣는다 */
+  /* 링크로 볼 수 있는 구글 시트 「시노비가미 데이터 모음」을 받아 인법 · 배경 · 개조 · 닌구 · 페르소나 · 에너미 목록을 통째로 바꿔 넣는다 */
   async function importSheet() {
     const url = await N().promptBox(
-      '구글 시트 주소 (링크가 있는 사람은 볼 수 있게 열려 있어야 해요)',
+      '「시노비가미 데이터 모음」 시트 주소 (링크가 있는 사람은 볼 수 있게 열려 있어야 해요)',
       '',
       'https://docs.google.com/spreadsheets/d/…'
     );
     const m = url && url.match(/\/d\/([\w-]+)/);
     if (!m) return;
-    for (const name of ['데이터모음', '배경데이터모음', '개조및요마무기데이터모음']) {
-      try {
-        const r = await fetch(`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}`);
-        if (!r.ok) throw new Error('시트를 못 읽었어요 (' + r.status + ')');
-        const done = await X().importText(await r.text());
-        N().toast(`${name} — ${done.map(([k, n]) => `${k} ${n}`).join(' · ')}`);
-      } catch (e) {
-        N().toast(`${name} 실패: ${e.message}`);
-      }
+    try {
+      const done = await X().importDataSheet(m[1], (k, n) => N().toast(`${k} ${n}줄 올리는 중…`));
+      N().toast(`${done.map(([k, n]) => `${k} ${n}`).join(' · ')} 넣었어요`);
+    } catch (e) {
+      N().toast(`가져오기 실패: ${e.message}`);
     }
     N().render();
   }
