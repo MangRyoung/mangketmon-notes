@@ -235,3 +235,4 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgbtable>span.off{opacity:.4}
 .sgbtable>span>i{font-style:normal;opacity:.7}
 .sgbs>h4>small{font-weight:400;opacity:.7;letter-spacing:0}
+.sgbrief>.sgbs{margin:10px 0 2px}
