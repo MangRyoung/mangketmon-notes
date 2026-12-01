@@ -8,7 +8,7 @@ window.NT_SG_DB = (() => {
   const KIND = 'sgdb';
   const PAGE = 120;
   /* 12-01 20:33 망령 「다 새로 만들어서 넣어」: 닌구(tool — 닌자도구 · 특수 닌자도구 · 요마무기) · 페르소나(persona) · 에너미(enemy) 목록을 더했다 */
-  const LISTS = ['ninpo', 'bg', 'mod', 'school', 'hencho', 'tool', 'persona', 'enemy'];
+  const LISTS = ['ninpo', 'bg', 'mod', 'school', 'hencho', 'tool', 'persona', 'enemy', 'gloss'];
   const FIELDS = ['기술', '체술', '인술', '모술', '전술', '요술'];
   /* 특기표 — 줄 = 2~12, 칸 = 분야 순서 */
   /* 12-01 20:40 망령 「새 시트로 통째로 교체」: 특기 이름을 개정판 번역(「시노비가미 데이터 모음」 시트 · 규칙 자료)으로 — 66칸 가운데 열넷이 바뀌었다(자리는 그대로). 그 전에 만든 시트는 그날 새 이름으로 옮겨 적었다 */
@@ -189,10 +189,13 @@ window.NT_SG_DB = (() => {
     tool: [],
     persona: [],
     enemy: [],
+    gloss: [],
     at: '',
     ready: false,
     loading: null
   };
+  /* 12-01 22:10 망령이 준 특기 · 분야 · 신념 풀이: 목록 gloss {n, type: '특기' | '분야' | '신념', fx} — 특기표 칸과 신념 칸에 풍선으로 띄운다 (없으면 '') */
+  const glossOf = (type, name) => (DB.gloss.find(x => x.type === type && x.n === name) || {}).fx || '';
   const store = () => window.NT_STORE;
 
   /* ----- 이 브라우저 사본 (IndexedDB 'shinobi') ----- */
@@ -775,6 +778,7 @@ window.NT_SG_DB = (() => {
     HENCHO_AUTO,
     HENCHO_TABLES,
     HENCHO_SEED,
+    glossOf,
     load,
     saveList,
     stamp,

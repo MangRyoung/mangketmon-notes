@@ -306,7 +306,7 @@
       }
     });
   }
-  /* 12-01 17:31 망령 「신념은 리스트업 시켜둬」: 신념 여섯(감우 기억값 — 망령 확인 필요). 이미 다른 글이 적혀 있으면 그것도 목록에 남는다(pick 이 그대로 둔다) */
+  /* 12-01 17:31 망령 「신념은 리스트업 시켜둬」: 신념 여섯(12-01 22:06 망령이 준 표와 같음 — 풀이는 DB 의 gloss). 이미 다른 글이 적혀 있으면 그것도 목록에 남는다(pick 이 그대로 둔다) */
   const BELIEFS = ['', '흉', '율', '아', '정', '충', '화'];
   /* 12-01 망령 「포켓몬 처럼 카드랄까 닌자 두루마리 같은 느낌으로 꾸며도 되잖아」: 머리칸은 두루마리 한 폭 — 위아래 축(sgrod) 사이 종이에 초상 액자 · 붓글씨 이름 · 계급 낙관.
      고칠 때의 칸은 상자가 아니라 밑줄만 (css/sg.css .sgscroll) */
@@ -316,7 +316,8 @@
     const top = E
       ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('토큰 크기', pick(s, 'size', E, TOKEN_SIZES))}</div>`
       : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
-    const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>`;
+    const beliefNote = s.belief ? X().glossOf('신념', s.belief) : '';
+    const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>${beliefNote ? `<div class="small dim">신념 「${esc(s.belief)}」 — ${esc(beliefNote)}</div>` : ''}`;
     const master = npc && s.kind === '종자' ? lab('주인 (이름)', text(s, 'master', E, '이 종자를 부리는 캐릭터의 이름')) : '';
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}${master}</div>`;
     const cond = condHtml(s);
@@ -352,7 +353,7 @@
     const head = X()
       .FIELDS.map(
         (f, c) =>
-          `${gapCell(c)}<button type="button" class="sgfh ${s.field === f ? 'on' : ''}" ${E ? `data-field="${f}"` : 'disabled'} title="특기분야로 정하기">${f}</button>`
+          `${gapCell(c)}<button type="button" class="sgfh ${s.field === f ? 'on' : ''}" ${E ? `data-field="${f}"` : 'disabled'} title="${esc([X().glossOf('분야', f), E ? '눌러서 특기분야로 정하기' : ''].filter(Boolean).join(' — '))}">${f}</button>`
       )
       .join('');
     const rows = X()
@@ -360,7 +361,7 @@
         const cells = row
           .map((name, c) => {
             const t = tv(name);
-            return `<span class="sggapcol ${gaps[c] ? 'on' : ''}"></span><button type="button" class="sgsk ${own.has(name) ? 'on' : ''}" data-skill="${esc(name)}">${esc(name)}${t ? `<i>${t.value}</i>` : ''}</button>`;
+            return `<span class="sggapcol ${gaps[c] ? 'on' : ''}"></span><button type="button" class="sgsk ${own.has(name) ? 'on' : ''}" data-skill="${esc(name)}" title="${esc(X().glossOf('특기', name))}">${esc(name)}${t ? `<i>${t.value}</i>` : ''}</button>`;
           })
           .join('');
         return `<span class="sgrn">${r + 2}</span>${cells}`;
@@ -853,7 +854,7 @@
     const own = new Set(s.skills || []);
     const lost = f => (s.life || {})[f] === false;
     const head = X()
-      .FIELDS.map(f => `<b class="${lost(f) ? 'off' : ''}">${f}</b>`)
+      .FIELDS.map(f => `<b class="${lost(f) ? 'off' : ''}" title="${esc(X().glossOf('분야', f))}">${f}</b>`)
       .join('');
     const rows = X()
       .SKILLS.map(
@@ -861,7 +862,7 @@
           `<span class="n">${r + 2}</span>${row
             .map((k, c) => {
               const t = X().target(k, s.skills, gapsOf(s), s.wrap);
-              return `<span class="${own.has(k) ? 'own' : ''} ${lost(X().FIELDS[c]) ? 'off' : ''}">${esc(k)}${t ? `<i>${t.value}</i>` : ''}</span>`;
+              return `<span class="${own.has(k) ? 'own' : ''} ${lost(X().FIELDS[c]) ? 'off' : ''}" title="${esc(X().glossOf('특기', k))}">${esc(k)}${t ? `<i>${t.value}</i>` : ''}</span>`;
             })
             .join('')}`
       )
@@ -1193,6 +1194,7 @@
     ['tool', '닌구 · 요마무기'],
     ['persona', '페르소나'],
     ['enemy', '에너미'],
+    ['gloss', '풀이'],
     ['hencho', '상태이상']
   ];
   const DBLINE = {
@@ -1203,7 +1205,8 @@
     school: x => `${x.tier || ''} · 특기분야 ${x.field || '—'} · 숙적 ${x.foe || '—'} · 조건 ${x.cond || '—'}`,
     tool: x => [x.buy, x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.book].filter(Boolean).join(' · '),
     persona: x => x.book || '',
-    enemy: x => `위협도 ${x.threat} · 생명력 ${x.life} · ${x.tools}`
+    enemy: x => `위협도 ${x.threat} · 생명력 ${x.life} · ${x.tools}`,
+    gloss: () => ''
   };
   function henchoEdit(G) {
     const autos = X().HENCHO_AUTO;
@@ -1318,6 +1321,14 @@
         ['body', '인법 및 특기', 'area'],
         ['etc', '기타', 'area'],
         ['note', '해설', 'area']
+      ]
+    },
+    gloss: {
+      filters: [],
+      fields: [
+        ['n', '이름 (특기 · 분야 · 신념)'],
+        ['type', '종류', ['특기', '분야', '신념']],
+        ['fx', '풀이', 'area']
       ]
     }
   };
