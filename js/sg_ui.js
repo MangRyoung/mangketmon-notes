@@ -267,7 +267,7 @@
     openPicker({
       P,
       all,
-      sheet: () => draftOf(view, id),
+      sheet: () => sheetOf(view, id),
       add: x => {
         const sheet = draftOf(view, id);
         sheet.school = x.n;
