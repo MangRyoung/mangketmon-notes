@@ -211,7 +211,16 @@
   function countsHtml(s) {
     const byType = t => (s.ninpo || []).filter(n => n.type === t).length;
     const pts = (s.bg || []).reduce((sum, b) => sum + (parseInt(b.pt, 10) || 0), 0);
-    return `<div class="small dim sgcounts">특기 ${(s.skills || []).length} · 인법 ${(s.ninpo || []).length} (공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')}) · 오의 ${(s.ougi || []).length} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
+    const rank = X().rankChecks(s);
+    const chips = rank
+      ? rank.rows
+          .map(
+            r =>
+              `<span class="sgcond ${r.have === r.max ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${r.have === r.max ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`
+          )
+          .join('') + `<span class="sgcond">계급 공적점 ${rank.merit}</span>`
+      : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
+    return `<div class="row sgcounts" style="gap:4px;margin-top:4px">${chips}<span class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</span></div>`;
   }
   function headHtml(s, E, npc) {
     const schools = X()

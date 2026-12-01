@@ -434,6 +434,28 @@ window.NT_SG_DB = (() => {
     if (need != null && RANK_ORDER.indexOf(sheet.rank) < need) out.push(x.rank);
     return out;
   }
+  /* 12-01 망령 「중닌 특기 6 인법 접공+4개 오의 1개 · 중닌두가 공적점 10점에 인법 하나 추가 · 상닌이 공적점 20에 특기 7에 인법 접공+6개에 오의 2개」
+     계급별 한도 — 인법 수는 접근전공격을 뺀 수. 표에 없는 계급은 따지지 않는다(받으면 줄을 더한다) */
+  const RANK_LIMIT = {
+    중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0 },
+    '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10 },
+    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20 }
+  };
+  const FREE_NINPO = '접근전공격';
+  /* 시트의 수와 계급 한도 → [{label, have, max}] + merit (계급이 표에 없으면 null) */
+  function rankChecks(sheet) {
+    const limit = RANK_LIMIT[sheet.rank];
+    if (!limit) return null;
+    const ninpo = (sheet.ninpo || []).filter(n => tight(n.n) !== FREE_NINPO).length;
+    return {
+      merit: limit.merit,
+      rows: [
+        { label: '특기', have: (sheet.skills || []).length, max: limit.skills },
+        { label: '인법(접근전공격 빼고)', have: ninpo, max: limit.ninpo },
+        { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi }
+      ]
+    };
+  }
   const quoted = text => [...text.matchAll(/《(.+?)》/g)].map(m => m[1]);
   const fieldSkills = field => SKILLS.map(row => row[FIELDS.indexOf(field)]);
   /* 유파 조건 글 한 토막 → 맞음(true) · 안 맞음(false) · 못 읽음(null) */
@@ -485,6 +507,7 @@ window.NT_SG_DB = (() => {
     find,
     schoolOf,
     ninpoBlocks,
-    schoolChecks
+    schoolChecks,
+    rankChecks
   };
 })();
