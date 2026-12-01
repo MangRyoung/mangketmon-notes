@@ -323,19 +323,60 @@
     return `<select data-li="${list}|${i}|skill"><option value="">없음 · 자유</option>${groups}${val && !X().POS[val] ? `<option selected>${esc(val)}</option>` : ''}</select>`;
   }
   const meta = text => (text ? `<span class="sgmeta">${esc(text)}</span>` : '');
+  /* 12-01 망령 「그냥 클릭해서 변경창에 들어가거나 드래그로 순서조절 정도는 되어야지」: 카드 머리를 누르면 펼쳐지고, 손잡이(⠿)를 끌어 순서를 바꾼다. 손가락 화면에서는 ▲▼ */
   function rowCard(list, i, x, E, head, body, form) {
     const open = E && U.open.has(`${list}|${i}`);
+    const grip = E ? `<span class="sggrip" draggable="true" data-grip="${list}|${i}" title="끌어서 순서 바꾸기">⠿</span>` : '';
     const tools = E
-      ? `<span class="sp"></span>${eye(x.pub, `data-pubt="${list}|${i}"`, true)}<button type="button" class="btn xs ${open ? '' : 'ghost'}" data-edit="${list}|${i}">${open ? '접기' : '고치기'}</button><button type="button" class="btn xs ghost danger" data-del="${list}|${i}" aria-label="지우기">×</button>`
+      ? `<span class="sp"></span><span class="sgmove"><button type="button" class="btn xs ghost" data-move="${list}|${i}|-1" aria-label="위로">▲</button><button type="button" class="btn xs ghost" data-move="${list}|${i}|1" aria-label="아래로">▼</button></span>${eye(x.pub, `data-pubt="${list}|${i}"`, true)}<button type="button" class="btn xs ${open ? '' : 'ghost'}" data-edit="${list}|${i}">${open ? '접기' : '고치기'}</button><button type="button" class="btn xs ghost danger" data-del="${list}|${i}" aria-label="지우기">×</button>`
       : '';
-    return `<div class="sgrow ${open ? 'open' : ''}"><div class="sgrh"><b class="sgname">${esc(x.n || '(이름 없음)')}</b>${head}${tools}</div>${body}${open ? `<div class="sgform">${form}</div>` : ''}</div>`;
+    return `<div class="sgrow ${open ? 'open' : ''} ${E ? 'can' : ''}" ${E ? `data-row="${list}|${i}"` : ''}><div class="sgrh">${grip}<b class="sgname">${esc(x.n || '(이름 없음)')}</b>${head}${tools}</div>${body}${open ? `<div class="sgform">${form}</div>` : ''}</div>`;
+  }
+  function moveRow(s, list, from, to) {
+    const rows = s[list] || [];
+    if (from === to || to < 0 || to >= rows.length) return false;
+    rows.splice(to, 0, rows.splice(from, 1)[0]);
+    [...U.open].filter(k => k.startsWith(list + '|')).forEach(k => U.open.delete(k));
+    return true;
+  }
+  /* 끌어 놓기: 손잡이에서 잡아 같은 목록의 다른 줄 위에 놓는다 */
+  let DRAG = null;
+  function onDrag(e, view) {
+    const row = e.target.closest && e.target.closest('.sgrow[data-row]');
+    if (e.type === 'dragstart') {
+      const grip = e.target.closest('[data-grip]');
+      if (!grip) return;
+      DRAG = grip.dataset.grip;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', DRAG);
+      const card = grip.closest('.sgrow');
+      e.dataTransfer.setDragImage(card, 12, 12);
+      return;
+    }
+    if (e.type === 'dragend') {
+      DRAG = null;
+      $$('.sgrow.over', ROOT || document).forEach(r => r.classList.remove('over'));
+      return;
+    }
+    if (!DRAG || !row || row.dataset.row.split('|')[0] !== DRAG.split('|')[0]) return;
+    e.preventDefault();
+    if (e.type === 'dragover') {
+      $$('.sgrow.over', row.parentNode).forEach(r => r !== row && r.classList.remove('over'));
+      return row.classList.add('over');
+    }
+    const [list, from] = DRAG.split('|');
+    const id = U.sel[view];
+    DRAG = null;
+    if (!moveRow(draftOf(view, id), list, +from, +row.dataset.row.split('|')[1])) return;
+    paint();
+    markDirty(view, id);
   }
   const fxText = text => (text ? `<div class="sgfx pre">${esc(text)}</div>` : '');
   function ninpoRow(s, x, i, E) {
     const auto = X().ninpoAutoText(x);
     const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${meta(`《${x.skill || '없음'}》`)}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
-    const body = `${fxText(x.fx)}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
-    const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 변조:마비'), 'full')}`;
+    const body = `${fxText(x.fx)}${x.memo ? `<div class="small dim pre sgflavor">${esc(x.memo)}</div>` : ''}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
+    const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 채팅과 연출에 함께 나와요</i>', areaOf('ninpo', i, 'memo', x.memo), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 변조:마비'), 'full')}`;
     return rowCard('ninpo', i, x, E, head, body, form);
   }
   /* 12-01 망령 「오의는 리스트 중에서 고를 수 있게 · 장점/단점 커스텀 · 각각의 효과도 보여줘야」: 강점 · 약점은 칩으로, 칩마다 개조 DB 의 효과 글 */
@@ -360,7 +401,7 @@
     const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
       '효과',
       selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
-    )}${field('지정특기', skillSelect('ougi', i, x.skill))}${field('설명 · 연출 대사 <i>웹툴 오의 컷인에 나와요</i>', areaOf('ougi', i, 'desc', x.desc), 'full')}`;
+    )}${field('지정특기', skillSelect('ougi', i, x.skill))}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 컷인 · 채팅 · 연출에 함께 나와요</i>', areaOf('ougi', i, 'desc', x.desc), 'full')}`;
     return rowCard('ougi', i, x, E, head, body, form);
   }
   function bgRow(s, x, i, E) {
@@ -461,6 +502,7 @@
     el.addEventListener('click', e => onClick(e, view));
     el.addEventListener('input', e => onInput(e, view));
     el.addEventListener('change', e => onChange(e, view));
+    for (const type of ['dragstart', 'dragover', 'drop', 'dragend']) el.addEventListener(type, e => onDrag(e, view));
     if (!X().DB.ready)
       X()
         .load()
@@ -469,7 +511,7 @@
 
   /* ----- 고치기 ----- */
   const NEW_ROW = {
-    ninpo: { n: '', type: '공격', skill: '', range: '', cost: '', fx: '' },
+    ninpo: { n: '', type: '공격', skill: '', range: '', cost: '', fx: '', memo: '' },
     ougi: { n: '', skill: '', fx: '', str: '', weak: '', desc: '' },
     bg: { n: '', type: '장점', pt: '', fx: '' },
     prize: { n: '', fx: '' }
@@ -496,10 +538,16 @@
     N().toast(t ? `《${name}》 판정 — 목표값 ${t.value}${t.d ? ` (《${t.by}》에서 ${t.d}칸)` : ' (가진 특기)'}` : '가진 특기가 없어요');
   }
   /* 누르면 초안을 고치는 단추들 (data-…) */
-  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel'];
+  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel', 'move'];
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
+    const head = !b && !e.target.closest('input, select, textarea, label, [data-grip]') && e.target.closest('.sgrow[data-row] > .sgrh');
+    if (head && id0 && canFull(view, id0)) {
+      const rowKey = head.parentNode.dataset.row;
+      U.open[U.open.has(rowKey) ? 'delete' : 'add'](rowKey);
+      return paint();
+    }
     if (!b) return;
     const D = b.dataset;
     if (D.sel != null) {
@@ -545,6 +593,9 @@
       const [list, i] = D.del.split('|');
       s[list].splice(+i, 1);
       [...U.open].filter(k => k.startsWith(list + '|')).forEach(k => U.open.delete(k));
+    } else if (D.move != null) {
+      const [list, i, step] = D.move.split('|');
+      if (!moveRow(s, list, +i, +i + +step)) return;
     } else if (D.moddel != null) {
       const [index, field, k] = D.moddel.split('|');
       s.ougi[+index][field] = modList(s.ougi[+index][field])

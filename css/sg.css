@@ -64,6 +64,11 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgrow{border:1px solid var(--line);border-left:3px solid var(--line2);background:#0d0d0d;padding:8px 12px;margin-bottom:8px;min-width:0}
 .sgrow.open{border-color:var(--line2);border-left-color:var(--red)}
 .sgrh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sgrow.can>.sgrh{cursor:pointer}
+.sgrow.over{outline:2px dashed var(--red);outline-offset:1px}
+.sggrip{cursor:grab;color:var(--mute);padding:0 4px;font-size:16px;line-height:1;user-select:none}
+.sgmove{display:none;gap:2px}
+@media (hover:none){.sgmove{display:inline-flex}.sggrip{display:none}}
 .sgname{font-size:15px;margin-right:2px}
 .sgmeta{font-size:11px;padding:1px 7px;border-radius:999px;background:#1b1b1b;color:var(--fg2);white-space:nowrap}
 .sgt-공격{border-color:var(--red);color:var(--red2)}
