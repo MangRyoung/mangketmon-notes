@@ -812,12 +812,17 @@ window.NT = (() => {
   });
   const BULKF = {};
   /* 11-03 감우: 여러 장 저장도 한 장 저장처럼 칸 합치기(fresh3)를 거친다 — 순서 바꾸기 · 한꺼번에 공개 · 관계도 배치가 로컬 사본 전체를 다시 써서 남이 고친 칸을 되돌리던 것. opt.force(가져오기)면 그대로 */
+  /* 12-02 (Supabase 로그 12-01 14시): GM 이 아닌 화면이 「GM 만 할 수 있습니다」로 거절된 여러 장 저장을 2초마다 251번 되풀이했다 —
+    권한으로 거절되면 GM_DENY_MS 동안은 서버에 다시 묻지 않는다(자동으로 도는 맞추기가 같은 저장을 계속 시도하는 고리를 끊는다) */
+  const GM_DENY_MS = 60000;
+  let gmDeniedAt = 0;
   async function putMany(rows, opt) {
     if (!ST.camp) return 0;
     if (ST.plView) {
       toast(PLV_BLOCK);
       return 0;
     }
+    if (Date.now() - gmDeniedAt < GM_DENY_MS) return 0;
     for (const r of rows) mark(r.kind, r.id);
     try {
       if (!(opt && opt.force)) {
@@ -839,6 +844,7 @@ window.NT = (() => {
       render();
       return n;
     } catch (e) {
+      if (/GM 만/.test(String(e.message || ''))) gmDeniedAt = Date.now();
       toast('저장 실패: ' + e.message);
       return 0;
     }
@@ -935,19 +941,27 @@ window.NT = (() => {
     cacheSave();
   }
   /* 다시 맞추기: 바뀐 것만 + 지워진 것 */
-  async function resync() {
+  /* 12-02 망령 「줄일 방도가 어떻게 없나」(Supabase 전송량): 창이 다시 보일 때 · 실시간이 붙을 때마다 id 목록 전부 + 바뀐 것을 받았다(하루 6,400쌍) —
+    지워진 것 찾기용 id 목록(nt_ids)은 IDS_GAP_MS 에 한 번만, 그 사이에는 바뀐 것만 받는다. 「전부」 신호(t:'all')처럼 꼭 필요할 때는 force */
+  const IDS_GAP_MS = 600000;
+  let idsAt = 0;
+  async function resync(force) {
     if (!ST.camp) return;
     try {
-      const ids = await DBS().ids(ST.camp, ST.secret);
+      const sweep = force === true || Date.now() - idsAt >= IDS_GAP_MS;
+      const ids = sweep ? await DBS().ids(ST.camp, ST.secret) : null;
+      if (sweep) idsAt = Date.now();
       let rows = await DBS().all(ST.camp, ST.secret, ST.since);
       apply(rows);
-      if (ids.some(x => !(D[x.kind] && D[x.kind][x.id]))) {
+      if (ids && ids.some(x => !(D[x.kind] && D[x.kind][x.id]))) {
         rows = await DBS().all(ST.camp, ST.secret, null);
         apply(rows);
       }
-      const have = new Set(ids.map(x => x.kind + '/' + x.id).concat(rows.map(x => x.kind + '/' + x.id)));
-      for (const k in D) for (const id in D[k]) if (!have.has(k + '/' + id)) delete D[k][id];
-      render();
+      if (ids) {
+        const have = new Set(ids.map(x => x.kind + '/' + x.id).concat(rows.map(x => x.kind + '/' + x.id)));
+        for (const k in D) for (const id in D[k]) if (!have.has(k + '/' + id)) delete D[k][id];
+      }
+      if (rows.length || ids) render();
     } catch (e) {
       console.warn('resync', e);
     }
@@ -986,7 +1000,7 @@ window.NT = (() => {
       },
       async onPing(p) {
         if (!p) return;
-        if (p.t === 'all') return resync();
+        if (p.t === 'all') return resync(true);
         if (p.t === 'claim') {
           /* 11-03: 자리 앉기 요청 · 승인 */ await refreshCamp();
           if (realGm() && p.seat) toast(`🪑 ${p.name || p.uid || 'PL'} 님이 「${seatName(p.seat) || p.seat}」 자리를 요청했어요 — 설정 탭에서 승인`);
@@ -1964,8 +1978,15 @@ window.NT = (() => {
     if (q.camp) open(q.camp, q.view);
     else render();
   });
+  /* 12-02 전송량: 잠깐(AWAY_MIN_MS 미만) 가렸다 돌아온 창은 실시간이 붙어 있으니 다시 맞추지 않는다 */
+  const AWAY_MIN_MS = 30000;
+  let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && ST.camp) resync();
+    if (document.visibilityState !== 'visible') {
+      hiddenAt = Date.now();
+      return;
+    }
+    if (ST.camp && (!hiddenAt || Date.now() - hiddenAt >= AWAY_MIN_MS)) resync();
   });
 
   return {
