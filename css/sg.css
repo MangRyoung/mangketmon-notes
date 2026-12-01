@@ -77,6 +77,13 @@
 .sgmod b{white-space:nowrap;color:var(--ok)}
 .sgmod.weak b{color:var(--yel)}
 .sgmod>.small{flex:1;min-width:180px}
+.sgbrief{display:flex;flex-direction:column;gap:0;max-height:70vh;overflow:auto}
+.sgbh{display:flex;gap:12px;align-items:center;padding-bottom:8px;margin-bottom:4px;border-bottom:2px solid var(--red)}
+.sgbh .por{width:64px;height:64px;flex:none;border-radius:50%;background:#000 center/cover no-repeat;border:1px solid var(--line2)}
+.sgbh h3{margin:0;font-size:20px}
+.sgbr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.sgbr>b{font-family:var(--lab);color:var(--fg2);font-size:12px;padding-top:2px}
+.sgbr p{margin:0 0 3px;font-size:13px;line-height:1.55}
 .sgpchips{gap:4px;margin-bottom:6px}
 .sgpsel{gap:6px}
 .sgpsel select{max-width:150px}

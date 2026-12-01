@@ -226,7 +226,7 @@
       .join('');
     return `<div class="sghead"><div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>
     <div class="sgfields">${lab('이름', text(s, 'name', E))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('유파', E ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>` : `<span class="sgv">${esc(s.school || '—')}</span>`)}${lab('계급', pick(s, 'rank', E, RANKS))}${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div></div>
-    <div class="row sgtools">${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}${condHtml(s)}</div>${E ? countsHtml(s) : ''}`;
+    <div class="row sgtools"><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}${condHtml(s)}</div>${E ? countsHtml(s) : ''}`;
   }
   function lifeHtml(s, E) {
     const boxes = X()
@@ -500,6 +500,7 @@
     }
     if (D.new != null) return create(view);
     if (!id0) return;
+    if (D.brief != null) return openBrief(view, id0);
     if (D.skill != null && !canFull(view, id0)) return showTarget(sheetOf(view, id0), D.skill);
     if (!canFull(view, id0)) return;
     if (D.save != null) return save(view, id0);
@@ -593,6 +594,78 @@
     else return;
     paint();
     markDirty(view, id);
+  }
+
+  /* ----- 한 장 요약 ----- */
+  /* 12-01 망령 「캐릭터 한장 요약 기능도 만들고」: 지금 보는 사람에게 보이는 칸만으로 한 장을 만든다(비공개 칸은 PL 요약에 안 나온다).
+     줄 = [머리, 값들] 의 표 하나로 두고, 화면(briefHtml)과 복사용 글(briefText)이 같은 표를 읽는다 */
+  function briefRows(s) {
+    const target = skill => {
+      const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
+      return t ? ` (목표 ${t.value})` : '';
+    };
+    const lost = X().FIELDS.filter(f => (s.life || {})[f] === false);
+    const tools = TOOLS.map(t => [t, +(s.tools || {})[t] || 0])
+      .concat((s.toolsX || []).map(t => [t.n, +t.c || 0]))
+      .filter(t => t[1] > 0)
+      .map(t => `${t[0]} ${t[1]}`);
+    const mods = o => [o.str && `강점 ${o.str}`, o.weak && `약점 ${o.weak}`].filter(Boolean).join(' · ');
+    return [
+      [
+        '생명력',
+        [`${6 - lost.length + (+s.exLife || 0) - (+s.exLost || 0)} / ${6 + (+s.exLife || 0)}${lost.length ? ` — 잃음: ${lost.join(' · ')}` : ''}`]
+      ],
+      ['변조', s.hencho || []],
+      ['특기', 'skills' in s ? [(s.skills || []).join(' · ') || '없음'] : []],
+      ['닌구', tools],
+      [
+        '인법',
+        (s.ninpo || []).map(
+          x => `${x.n} [${x.type}] 《${x.skill || '없음'}》${target(x.skill)} 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} — ${x.fx || ''}`
+        )
+      ],
+      ['오의', (s.ougi || []).map(x => `${x.n} [${x.fx || ''}] 《${x.skill || '없음'}》${target(x.skill)}${mods(x) ? ' · ' + mods(x) : ''}`)],
+      ['배경', (s.bg || []).map(x => `${x.n} [${x.type}] — ${x.fx || ''}`)],
+      ['프라이즈', (s.prize || []).map(x => `${x.n} — ${x.fx || ''}`)],
+      [
+        '인물',
+        (s.persons || []).map(
+          p =>
+            `${p.n}${p.emo ? ` (${p.emo})` : ''}${[p.loc && '거처', p.secret && '비밀', p.ougi && '오의'].filter(Boolean).length ? ' · ' + [p.loc && '거처', p.secret && '비밀', p.ougi && '오의'].filter(Boolean).join(' · ') : ''}`
+        )
+      ],
+      ['사명', s.mission ? [s.mission] : []],
+      ['비밀', s.secret ? [s.secret] : []]
+    ].filter(row => row[1].length);
+  }
+  const briefTitle = s =>
+    [s.school && `${s.school}${s.sub ? ' ' + s.sub : ''}`, s.rank, s.cover && `신분 ${s.cover}`, s.belief && `신념 ${s.belief}`]
+      .filter(Boolean)
+      .join(' · ');
+  const briefText = s =>
+    [`■ ${s.name || '(이름 없음)'} — ${briefTitle(s)}`]
+      .concat(briefRows(s).map(([head, values]) => `【${head}】 ${values.length > 1 ? '\n· ' + values.join('\n· ') : values[0]}`))
+      .join('\n');
+  function briefHtml(s) {
+    const rows = briefRows(s)
+      .map(([head, values]) => `<div class="sgbr"><b>${head}</b><div>${values.map(v => `<p class="pre">${esc(v)}</p>`).join('')}</div></div>`)
+      .join('');
+    return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="small dim">${esc(briefTitle(s))}</div></div></div>${rows}</div>`;
+  }
+  function openBrief(view, id) {
+    const s = sheetOf(view, id);
+    const md = N().openModal(
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span><button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div>${briefHtml(s)}`,
+      'wide'
+    );
+    $('[data-copy]', md).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(briefText(s));
+        N().toast('요약을 복사했어요');
+      } catch (e) {
+        N().toast('복사하지 못했어요: ' + e.message);
+      }
+    };
   }
 
   /* ----- DB 에서 고르기 (인법 · 배경 · 변조 · 오의 개조) ----- */
