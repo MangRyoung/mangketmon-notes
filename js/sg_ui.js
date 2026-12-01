@@ -762,7 +762,7 @@
 
   /* ----- 한 장 요약 ----- */
   /* 12-01 망령 「캐릭터 한장 요약 기능도 만들고」: 지금 보는 사람에게 보이는 칸만으로 한 장을 만든다(비공개 칸은 PL 요약에 안 나온다).
-     줄 = [머리, 값들] 의 표 하나로 두고, 화면(briefHtml)과 복사용 글(briefText)이 같은 표를 읽는다 */
+     줄 = [머리, 값들] 의 표 하나(briefRows) — 복사용 글(briefText)이 읽는다. 화면은 19:46 부터 카드 모양(briefHtml) */
   function briefRows(s) {
     const target = skill => {
       const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
@@ -810,11 +810,79 @@
     [`■ ${s.name || '(이름 없음)'} — ${briefTitle(s)}`]
       .concat(briefRows(s).map(([head, values]) => `【${head}】 ${values.length > 1 ? '\n· ' + values.join('\n· ') : values[0]}`))
       .join('\n');
-  function briefHtml(s) {
-    const rows = briefRows(s)
-      .map(([head, values]) => `<div class="sgbr"><b>${head}</b><div>${values.map(v => `<p class="pre">${esc(v)}</p>`).join('')}</div></div>`)
+  /* 12-01 19:46 망령 「시트 한장요약은 꼬라지가 왜 이래?」: 화면은 글 표가 아니라 카드로 — 머리(초상 · 이름 · 유파 · 계급 칩) / 왼쪽 생명력 칸 · 변조 · 특기(분야별) · 닌구 · 인물 · 사명 · 비밀 /
+     오른쪽 인법 카드(분류 빛깔 띠 · 지정특기 · 목표값 · 간격 · 코스트 · 효과) · 오의 카드(꾸밈 빛깔 · 문양) · 배경 · 프라이즈. 복사용 글(briefText)은 그대로 briefRows 표를 읽는다 */
+  const briefChip = (text, cls) => `<span class="sgbc ${cls || ''}">${esc(text)}</span>`;
+  const briefSec = (title, body) => (body ? `<section class="sgbs"><h4>${title}</h4>${body}</section>` : '');
+  function briefLifeHtml(s) {
+    const pips = X()
+      .FIELDS.map(f => `<i class="${(s.life || {})[f] === false ? 'off' : ''}">${f}</i>`)
       .join('');
-    return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="small dim">${esc(briefTitle(s))}</div></div></div>${rows}</div>`;
+    const extra = Array.from({ length: +s.exLife || 0 }, (unused, k) => `<i class="ex ${k < (+s.exLost || 0) ? 'off' : ''}">추가</i>`).join('');
+    return `<div class="sgbpips">${pips}${extra}</div>`;
+  }
+  function briefSkillsHtml(s) {
+    if (!('skills' in s)) return '';
+    const byField = X()
+      .FIELDS.map((f, index) => [f, (s.skills || []).filter(k => X().POS[k] && X().POS[k][1] === index)])
+      .filter(row => row[1].length);
+    return (
+      byField.map(([f, list]) => `<div class="sgbline"><small>${f}</small>${list.map(k => briefChip(k)).join('')}</div>`).join('') ||
+      briefChip('없음', 'dim')
+    );
+  }
+  function briefArtHtml(s, x, kind) {
+    const t = x.skill && X().POS[x.skill] ? X().target(x.skill, s.skills, gapsOf(s), s.wrap) : null;
+    const tint = kind === '오의' ? X().ougiTint(x) : '';
+    const metas = [
+      x.skill ? `《${x.skill}》` : '',
+      kind === '오의' ? '' : `간격 ${x.range || '없음'}`,
+      kind === '오의' ? '' : `코스트 ${x.cost || '없음'}`,
+      x.str ? `강점 ${x.str}` : '',
+      x.weak ? `약점 ${x.weak}` : ''
+    ]
+      .filter(Boolean)
+      .map(m => `<span class="sgbm">${esc(m)}</span>`)
+      .join('');
+    const tag = kind === '오의' ? x.fx || '오의' : x.type || '';
+    return `<div class="sgbn k-${esc(kind === '오의' ? '오의' : x.type || '')}" ${tint ? `style="--oc:${esc(tint)}"` : ''}><div class="sgbnh">${x.mark ? `<i class="sgbmark">${esc(x.mark)}</i>` : ''}<b>${esc(x.n || '')}</b>${tag ? `<span class="tag sgt-${esc(kind === '오의' ? '오의' : x.type || '')}">${esc(tag)}</span>` : ''}${t ? `<span class="sgbgoal">목표 ${t.value}</span>` : ''}${metas}</div>${kind !== '오의' && x.fx ? `<p>${esc(x.fx)}</p>` : ''}${x.desc || x.memo ? `<p class="dim">「${esc(x.desc || x.memo)}」</p>` : ''}</div>`;
+  }
+  function briefHtml(s) {
+    const tools = TOOLS.map(t => [t, +(s.tools || {})[t] || 0])
+      .concat((s.toolsX || []).map(t => [t.n, +t.c || 0]))
+      .filter(t => t[1] > 0)
+      .map(t => briefChip(`${t[0]} ×${t[1]}`))
+      .join('');
+    const persons = (s.persons || [])
+      .map(p => briefChip([p.n, p.emo, p.loc && '거처', p.secret && '비밀', p.ougi && '오의'].filter(Boolean).join(' · '), p.emo ? 'emo' : ''))
+      .join('');
+    const plain = list =>
+      list
+        .map(
+          x =>
+            `<div class="sgbn"><div class="sgbnh"><b>${esc(x.n || '')}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}</div>${x.fx ? `<p>${esc(x.fx)}</p>` : ''}</div>`
+        )
+        .join('');
+    const left = [
+      briefSec('생명력', briefLifeHtml(s)),
+      briefSec('변조', (s.hencho || []).map(h => briefChip(h, 'bad')).join('')),
+      briefSec('특기', briefSkillsHtml(s)),
+      briefSec('닌구', tools),
+      briefSec('인물', persons),
+      briefSec('사명', s.mission ? `<p class="pre">${esc(s.mission)}</p>` : ''),
+      briefSec('비밀', s.secret ? `<p class="pre sgbsecret">${esc(s.secret)}</p>` : '')
+    ].join('');
+    const right = [
+      briefSec('인법', (s.ninpo || []).map(x => briefArtHtml(s, x, '인법')).join('')),
+      briefSec('오의', (s.ougi || []).map(x => briefArtHtml(s, x, '오의')).join('')),
+      briefSec('배경', plain(s.bg || [])),
+      briefSec('프라이즈', plain(s.prize || []))
+    ].join('');
+    const chips = [s.school && `${s.school}${s.sub ? ' ' + s.sub : ''}`, s.rank, s.cover && `신분 ${s.cover}`, s.belief && `신념 ${s.belief}`]
+      .filter(Boolean)
+      .map(c => briefChip(c))
+      .join('');
+    return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="sgbline">${chips}</div></div></div><div class="sgbcols"><div>${left}</div><div>${right}</div></div></div>`;
   }
   function openBrief(view, id) {
     const s = sheetOf(view, id);

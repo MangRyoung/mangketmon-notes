@@ -96,9 +96,6 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgbh{display:flex;gap:12px;align-items:center;padding-bottom:8px;margin-bottom:4px;border-bottom:2px solid var(--red)}
 .sgbh .por{width:64px;height:64px;flex:none;border-radius:50%;background:#000 center/cover no-repeat;border:1px solid var(--line2)}
 .sgbh h3{margin:0;font-size:20px}
-.sgbr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
-.sgbr>b{font-family:var(--lab);color:var(--fg2);font-size:12px;padding-top:2px}
-.sgbr p{margin:0 0 3px;font-size:13px;line-height:1.55}
 .sgpchips{gap:4px;margin-bottom:6px}
 .sgpsel{gap:6px}
 .sgpsel select{max-width:150px}
@@ -171,3 +168,30 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgplrow>.sgf.w2{grid-column:span 2}
 .sgplrow>.sgf.full,.sgplrow>.row,.sgplhand>*{grid-column:1/-1}
 .sgplphase{margin-top:4px}
+/* 12-01 19:46 망령 「시트 한장요약은 꼬라지가 왜 이래?」: 한 장 요약 — 두 단 카드(좁으면 한 단). 왼쪽 상태 · 오른쪽 인법 · 오의 */
+.sgbh .por{width:84px;height:84px;border-radius:8px;background-position:center top;border:2px solid var(--fg)}
+.sgbh h3{font-family:var(--head);font-size:26px;font-weight:400}
+.sgbline{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:4px}
+.sgbline>small{font-family:var(--lab);font-size:11px;color:var(--mute);width:2.6em;flex:none}
+.sgbc{display:inline-block;padding:1px 9px;border:1px solid var(--line2);font-size:12.5px;line-height:1.6;background:rgba(127,127,127,.08)}
+.sgbc.dim{color:var(--mute)}.sgbc.bad{border-color:var(--red);color:var(--red2)}.sgbc.emo{border-color:var(--yel);}
+.sgbcols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;padding-top:10px}
+.sgbs{margin-bottom:12px}
+.sgbs>h4{margin:0 0 6px;font-family:var(--lab);font-size:12px;font-weight:400;letter-spacing:.08em;color:var(--fg2);border-bottom:1px solid var(--line);padding-bottom:3px}
+.sgbs>p{margin:0;font-size:13px;line-height:1.65}
+.sgbs>.sgbc{margin:0 5px 5px 0}
+.sgbsecret{border-left:3px solid var(--red);padding-left:8px}
+.sgbpips{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.sgbpips i{font-style:normal;text-align:center;padding:5px 0;font-size:12.5px;border:1px solid var(--ok);color:var(--ok);background:rgba(127,127,127,.06)}
+.sgbpips i.off{border-color:var(--line2);color:var(--mute);text-decoration:line-through;opacity:.6}
+.sgbpips i.ex{border-style:dashed}
+.sgbn{--oc:var(--line2);border:1px solid var(--line);border-left:4px solid var(--oc);padding:6px 9px;margin-bottom:6px;background:rgba(127,127,127,.05)}
+.sgbn.k-공격{--oc:var(--red)}.sgbn.k-서포트{--oc:var(--ok)}.sgbn.k-장비{--oc:var(--blue)}.sgbn.k-오의{--oc:var(--red);background:rgba(127,127,127,.1)}
+.sgbnh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sgbnh>b{font-size:14.5px}
+.sgbm{font-size:12px;color:var(--fg2)}
+.sgbgoal{font-size:12px;padding:0 7px;border:1px solid var(--yel);color:var(--yel);border-radius:999px}
+.sgbmark{font-style:normal;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--oc);color:var(--oc);font-size:13px}
+.sgbn>p{margin:4px 0 0;font-size:12.5px;line-height:1.6}
+.sgbn>p.dim{color:var(--mute)}
+@media (max-width:760px){.sgbcols{grid-template-columns:1fr}.sgbpips{grid-template-columns:repeat(3,1fr)}}
