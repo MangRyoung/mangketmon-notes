@@ -130,8 +130,9 @@ label.chk{display:inline-flex;align-items:center;gap:6px}
 .vtsw{display:inline-flex;gap:0;border:1px solid rgba(255,255,255,.25);vertical-align:middle;flex:none;position:relative}
 .vtsw button{font:800 12px/1 'Noto Sans KR',sans-serif;padding:6px 9px;background:transparent;color:inherit;border:0;cursor:pointer}
 .vtsw button.on{background:var(--red);color:#fff}
-.vtsw.compact .vtmenu{display:none;position:absolute;right:-1px;top:100%;flex-direction:column;background:#000;border:1px solid rgba(255,255,255,.25);z-index:30;min-width:56px}
+.vtsw.compact .vtmenu{display:none;position:absolute;right:-1px;top:100%;flex-direction:column;background:#000;border:1px solid rgba(255,255,255,.25);z-index:30;min-width:84px}
 .vtsw.compact.open .vtmenu{display:flex}
+.vtsw.compact .vtmenu button{white-space:nowrap;text-align:left}
 .vtsw .vtcur i{font-style:normal;margin-left:4px;opacity:.7}
 #ntBody{flex:1;display:flex;align-items:stretch;min-height:0}
 #ntMain{flex:1;min-width:0;min-height:0;padding:14px max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px))}

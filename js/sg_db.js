@@ -408,6 +408,62 @@ window.NT_SG_DB = (() => {
   }
   const find = (list, name) => DB[list].find(x => x.n === name) || null;
 
+  /* ----- 선결 조건 (12-01 망령 「DB 선결 조건 체크는 되있는거야? 인법/유파 전부 다」) -----
+     인법: 유파 · 하위유파 · 계급 제한을 시트와 견준다. 유파: 조건 글을 COND 표로 읽는다 — 새 꼴이 생기면 표에 줄을 더한다 */
+  const RANK_ORDER = ['쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
+  const RANK_NEED = { '중닌 이상': 3, '중닌두 이상': 4, '상닌 이상': 5, '상닌두 이상': 6, '두령 이상': 7 };
+  /* 하위유파 칸의 값 가운데 「그 유파면 누구나」인 것 · 유파 표와 이름이 다르게 적힌 것 */
+  const SUB_ANY = ['-', '상위', '비전'];
+  const SUB_KEY = { 쟈코카이병원: '쟈코카이' };
+  const tight = v => String(v || '').replace(/\s/g, '');
+  const schoolOf = sheet =>
+    DB.school.find(x => x.n === sheet.school) || DB.school.find(x => sheet.school && tight(x.n).includes(tight(sheet.school))) || null;
+  /* 이 시트가 인법 x 를 배울 수 없는 까닭들 (빈 배열 = 배울 수 있음) */
+  function ninpoBlocks(x, sheet) {
+    const out = [];
+    const mine = tight(sheet.school + ' ' + (sheet.sub || ''));
+    if (x.school === '요마') {
+      if (sheet.kind !== '요마') out.push('요마 인법');
+    } else if (x.school && x.school !== '범용') {
+      const key = x.school === '고류유파' ? '고류' : tight(x.school);
+      if (!mine.includes(key)) out.push(x.school + ' 인법');
+    }
+    if (x.sub && !SUB_ANY.includes(x.sub) && !mine.includes(SUB_KEY[x.sub] || tight(x.sub))) out.push(x.sub + ' 전용');
+    const need = RANK_NEED[x.rank];
+    if (need != null && RANK_ORDER.indexOf(sheet.rank) < need) out.push(x.rank);
+    return out;
+  }
+  const quoted = text => [...text.matchAll(/《(.+?)》/g)].map(m => m[1]);
+  const fieldSkills = field => SKILLS.map(row => row[FIELDS.indexOf(field)]);
+  /* 유파 조건 글 한 토막 → 맞음(true) · 안 맞음(false) · 못 읽음(null) */
+  const COND = [
+    [/^특별히 없음$/, () => true],
+    [/인법 【(.+?)】[를을] 습득/, (m, sheet) => (sheet.ninpo || []).some(n => n.n === m[1])],
+    [/성별이 여성/, (m, sheet) => /여/.test(sheet.sex || '')],
+    [/특기분야를 「(.+?)」/, (m, sheet) => sheet.field === m[1]],
+    [
+      /「(기술|체술|인술|모술|전술|요술)」 ?(?:특기 하나|중 무언가 하나)/,
+      (m, sheet) => fieldSkills(m[1]).some(k => (sheet.skills || []).includes(k))
+    ],
+    [/《.+?》/, (m, sheet, text) => quoted(text).some(k => (sheet.skills || []).includes(k))]
+  ];
+  function condPart(text, sheet) {
+    for (const [re, test] of COND) {
+      const m = text.match(re);
+      if (m) return test(m, sheet, text);
+    }
+    return null;
+  }
+  /* 유파 조건 → [{text, ok}] (유파가 DB 에 없으면 null) */
+  function schoolChecks(sheet) {
+    const d = schoolOf(sheet);
+    if (!d) return null;
+    return String(d.cond || '특별히 없음')
+      .replace(/,\s*혹은/g, ' 혹은')
+      .split(/,\s*/)
+      .map(text => ({ text: text.trim(), ok: condPart(text.trim(), sheet) }));
+  }
+
   return {
     DB,
     LISTS,
@@ -425,6 +481,9 @@ window.NT_SG_DB = (() => {
     dist,
     target,
     fieldGaps,
-    find
+    find,
+    schoolOf,
+    ninpoBlocks,
+    schoolChecks
   };
 })();
