@@ -24,7 +24,7 @@
     ['mission', '사명', true],
     ['secret', '비밀', false],
     ['story', '설정', false],
-    ['persons', '인물란', false],
+    ['persons', '인물란 · 감정', false],
     ['merit', '공적점', false]
   ];
   /* 줄마다 공개를 정하는 목록 — [열쇠, 이름, 새 줄의 공개 기본값] */
@@ -643,7 +643,24 @@
     };
     input.click();
   }
-  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'puball', 'secvis', 'school', 'moddel', 'move'];
+  const EDIT_KEYS = [
+    'life',
+    'exlost',
+    'ex',
+    'hdel',
+    'field',
+    'gap',
+    'skill',
+    'tool',
+    'add',
+    'del',
+    'pubt',
+    'puball',
+    'secvis',
+    'school',
+    'moddel',
+    'move'
+  ];
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
@@ -771,56 +788,9 @@
 
   /* ----- 한 장 요약 ----- */
   /* 12-01 망령 「캐릭터 한장 요약 기능도 만들고」: 지금 보는 사람에게 보이는 칸만으로 한 장을 만든다(비공개 칸은 PL 요약에 안 나온다).
-     줄 = [머리, 값들] 의 표 하나(briefRows) — 복사용 글(briefText)이 읽는다. 화면은 19:46 부터 카드 모양(briefHtml) */
-  function briefRows(s) {
-    const target = skill => {
-      const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
-      return t ? ` (목표 ${t.value})` : '';
-    };
-    const lost = X().FIELDS.filter(f => (s.life || {})[f] === false);
-    const tools = TOOLS.map(t => [t, +(s.tools || {})[t] || 0])
-      .concat((s.toolsX || []).map(t => [t.n, +t.c || 0]))
-      .filter(t => t[1] > 0)
-      .map(t => `${t[0]} ${t[1]}`);
-    const mods = o => [o.str && `강점 ${o.str}`, o.weak && `약점 ${o.weak}`].filter(Boolean).join(' · ');
-    return [
-      [
-        '생명력',
-        [`${6 - lost.length + (+s.exLife || 0) - (+s.exLost || 0)} / ${6 + (+s.exLife || 0)}${lost.length ? ` — 잃음: ${lost.join(' · ')}` : ''}`]
-      ],
-      ['변조', s.hencho || []],
-      ['특기', 'skills' in s ? [(s.skills || []).join(' · ') || '없음'] : []],
-      ['닌구', tools],
-      [
-        '인법',
-        (s.ninpo || []).map(
-          x => `${x.n} [${x.type}] 《${x.skill || '없음'}》${target(x.skill)} 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} — ${x.fx || ''}`
-        )
-      ],
-      ['오의', (s.ougi || []).map(x => `${x.n} [${x.fx || ''}] 《${x.skill || '없음'}》${target(x.skill)}${mods(x) ? ' · ' + mods(x) : ''}`)],
-      ['배경', (s.bg || []).map(x => `${x.n} [${x.type}] — ${x.fx || ''}`)],
-      ['프라이즈', (s.prize || []).map(x => `${x.n} — ${x.fx || ''}`)],
-      [
-        '인물',
-        (s.persons || []).map(
-          p =>
-            `${p.n}${p.emo ? ` (${p.emo})` : ''}${[p.loc && '거처', p.secret && '비밀', p.ougi && '오의'].filter(Boolean).length ? ' · ' + [p.loc && '거처', p.secret && '비밀', p.ougi && '오의'].filter(Boolean).join(' · ') : ''}`
-        )
-      ],
-      ['사명', s.mission ? [s.mission] : []],
-      ['비밀', s.secret ? [s.secret] : []]
-    ].filter(row => row[1].length);
-  }
-  const briefTitle = s =>
-    [s.school && `${s.school}${s.sub ? ' ' + s.sub : ''}`, s.rank, s.cover && `신분 ${s.cover}`, s.belief && `신념 ${s.belief}`]
-      .filter(Boolean)
-      .join(' · ');
-  const briefText = s =>
-    [`■ ${s.name || '(이름 없음)'} — ${briefTitle(s)}`]
-      .concat(briefRows(s).map(([head, values]) => `【${head}】 ${values.length > 1 ? '\n· ' + values.join('\n· ') : values[0]}`))
-      .join('\n');
+     화면은 19:46 부터 카드 모양(briefHtml). 19:52 망령 「글로 복사는 필요 없고 PNG 내보내기」: 글로 복사를 빼고 PNG 저장 · 디코로(cardshot.js NT_CARD — 던전 요약과 같은 길) */
   /* 12-01 19:46 망령 「시트 한장요약은 꼬라지가 왜 이래?」: 화면은 글 표가 아니라 카드로 — 머리(초상 · 이름 · 유파 · 계급 칩) / 왼쪽 생명력 칸 · 변조 · 특기(분야별) · 닌구 · 인물 · 사명 · 비밀 /
-     오른쪽 인법 카드(분류 빛깔 띠 · 지정특기 · 목표값 · 간격 · 코스트 · 효과) · 오의 카드(꾸밈 빛깔 · 문양) · 배경 · 프라이즈. 복사용 글(briefText)은 그대로 briefRows 표를 읽는다 */
+     오른쪽 인법 카드(분류 빛깔 띠 · 지정특기 · 목표값 · 간격 · 코스트 · 효과) · 오의 카드(꾸밈 빛깔 · 문양) · 배경 · 프라이즈 */
   const briefChip = (text, cls) => `<span class="sgbc ${cls || ''}">${esc(text)}</span>`;
   const briefSec = (title, body) => (body ? `<section class="sgbs"><h4>${title}</h4>${body}</section>` : '');
   function briefLifeHtml(s) {
@@ -877,7 +847,7 @@
       briefSec('변조', (s.hencho || []).map(h => briefChip(h, 'bad')).join('')),
       briefSec('특기', briefSkillsHtml(s)),
       briefSec('닌구', tools),
-      briefSec('인물', persons),
+      briefSec('인물 · 감정', persons),
       briefSec('사명', s.mission ? `<p class="pre">${esc(s.mission)}</p>` : ''),
       briefSec('비밀', s.secret ? `<p class="pre sgbsecret">${esc(s.secret)}</p>` : '')
     ].join('');
@@ -894,14 +864,14 @@
     return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="sgbline">${chips}</div></div></div><div class="sgbcols"><div>${left}</div><div>${right}</div></div></div>`;
   }
   /* 12-01 19:48 망령 「한장 요약엔 공개 설정 된 것만 나오는거랑 전부 다 나오는거 두가지 버전 고를 수 있게」: 온 시트를 가진 사람(본인 · GM)에게는 「전부 / 공개된 것만」 단추 —
-     공개판은 남에게 보이는 사본(pubOf)과 같은 것. 공개 사본만 받은 사람(s.hid 가 있음)은 고를 것이 없다. 복사도 지금 보는 판으로 */
+     공개판은 남에게 보이는 사본(pubOf)과 같은 것. 공개 사본만 받은 사람(s.hid 가 있음)은 고를 것이 없다. PNG · 디코로도 지금 보는 판으로 */
   function openBrief(view, id) {
     const full = sheetOf(view, id);
     const canPick = !full.hid;
     let onlyPublic = false;
     const shown = () => (onlyPublic ? pubOf(full) : full);
     const md = N().openModal(
-      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost sel" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost sel" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-briefpng>PNG 저장</button><button class="btn ghost" data-briefdc title="이어 둔 웹툴 방의 디스코드로 보내요">디코로</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
       'wide'
     );
     md.querySelectorAll('[data-mode]').forEach(
@@ -912,14 +882,17 @@
           $('[data-briefbody]', md).innerHTML = briefHtml(shown());
         })
     );
-    $('[data-copy]', md).onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(briefText(shown()));
-        N().toast('요약을 복사했어요');
-      } catch (e) {
-        N().toast('복사하지 못했어요: ' + e.message);
-      }
-    };
+    const card = () => $('[data-briefbody] .sgbrief', md);
+    const foot = () => `${full.name || ''} · ${onlyPublic ? '공개된 것만' : '전부'}`;
+    $('[data-briefpng]', md).onclick = () => window.NT_CARD.png(card(), `${full.name || '닌자'}_한장요약`, foot());
+    $('[data-briefdc]', md).onclick = e =>
+      window.NT_CARD.dc(e.currentTarget, card(), {
+        id: id,
+        title: full.name || '닌자',
+        sub: '한 장 요약',
+        who: { n: full.name || '', img: full.img || '' },
+        foot: foot()
+      });
   }
 
   /* ----- DB 에서 고르기 (인법 · 배경 · 변조 · 오의 개조) ----- */
