@@ -743,6 +743,10 @@ window.NT_SG_DB = (() => {
     [/【(.+?)】 인법을 습득/, (m, sheet) => (sheet.ninpo || []).some(n => n.n === m[1])],
     [/성별이 여성/, (m, sheet) => /여/.test(sheet.sex || '')],
     [/전문 분야가 「(.+?)」/, (m, sheet) => sheet.field === m[1]],
+    [
+      /(기술|체술|인술|모술|전술|요술)과 (기술|체술|인술|모술|전술|요술) 분야에서 특기를 각각/,
+      (m, sheet) => [m[1], m[2]].every(f => fieldSkills(f).some(k => (sheet.skills || []).includes(k)))
+    ],
     [/(기술|체술|인술|모술|전술|요술) 특기(?: 분야에서|를) 아무거나/, (m, sheet) => fieldSkills(m[1]).some(k => (sheet.skills || []).includes(k))],
     [/《.+?》/, (m, sheet, text) => quoted(text).some(k => (sheet.skills || []).includes(k))]
   ];
