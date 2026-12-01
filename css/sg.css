@@ -134,16 +134,16 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgscroll .lbl>span{font-size:11px;letter-spacing:.14em;color:var(--mute)}
 .sgscroll input[type=text],.sgscroll select{background:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding-left:2px;box-shadow:none}
 .sgscroll input[type=text]:focus,.sgscroll select:focus{border-bottom-color:var(--red);outline:0}
-.sgscroll input.sgbig{font-family:'Noto Serif KR',var(--head);font-size:26px;font-weight:900;letter-spacing:.06em}
+.sgscroll input.sgbig{font-family:'Noto Serif KR',var(--head);font-size:26px;font-weight:700;letter-spacing:.06em}
 .sgscroll .sgfields .sgv{display:block;border-bottom:1px solid var(--line);padding:2px 2px 4px;min-height:1.4em}
 .sgtitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:2px solid var(--fg)}
-.sgtitle b{font-family:'Noto Serif KR',var(--head);font-size:30px;font-weight:900;letter-spacing:.08em;line-height:1.2}
-.sgseal{display:inline-flex;align-items:center;padding:3px 8px;border:2px solid var(--red);color:var(--red);font-family:'Noto Serif KR',var(--head);font-weight:900;font-size:13px;letter-spacing:.1em;border-radius:3px;transform:rotate(-3deg)}
+.sgtitle b{font-family:'Noto Serif KR',var(--head);font-size:30px;font-weight:700;letter-spacing:.08em;line-height:1.2}
+.sgseal{display:inline-flex;align-items:center;padding:3px 8px;border:2px solid var(--red);color:var(--red);font-family:'Noto Serif KR',var(--head);font-weight:700;font-size:13px;letter-spacing:.1em;border-radius:3px;transform:rotate(-3deg)}
 .sgschool{font-size:14px;color:var(--mute);letter-spacing:.06em}
 @media (max-width:700px){.sgscroll{margin:4px 8px 0;padding:0 12px}.sgrod{margin:0 -20px}.sgtitle b{font-size:24px}}
 /* 12-01 망령 「여기 UI도 좀 꾸며 두시고요」: 시트 아래쪽 — 붓글씨 소제목(주홍 낙관 점) · 긴 글은 접어 둔 밀서 종이(왼쪽 먹 줄) · 빈 목록은 점선 칸 */
 .sgsec{margin:22px 0 8px;padding-bottom:5px;border-bottom:0;background:linear-gradient(90deg,var(--fg),transparent) left bottom/100% 2px no-repeat}
-.sgsec>b{display:inline-flex;align-items:center;gap:8px;font-family:'Noto Serif KR',var(--head);font-size:17px;font-weight:900;letter-spacing:.12em}
+.sgsec>b{display:inline-flex;align-items:center;gap:8px;font-family:'Noto Serif KR',var(--head);font-size:17px;font-weight:700;letter-spacing:.12em}
 .sgsec>b::before{content:'';width:9px;height:9px;background:var(--red);transform:rotate(45deg);flex:none}
 .sgsheet textarea,.sgsheet .sgv.pre{display:block;width:100%;box-sizing:border-box;background:var(--panel2);border:0;border-left:3px solid var(--line2);border-bottom:1px solid var(--line);border-radius:0;padding:10px 14px;line-height:1.75;box-shadow:none}
 .sgsheet textarea:focus{border-left-color:var(--red);outline:0}
