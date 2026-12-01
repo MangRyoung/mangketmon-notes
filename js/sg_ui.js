@@ -207,13 +207,19 @@
           .join('')
       : '';
   }
+  /* 12-01 망령 「개선 개선 개선」: 시트 한 줄 셈 — 특기 · 인법(타입별) · 오의 수와 배경 공적점 합계 (계급별 한도는 따지지 않고 수만 보여 준다) */
+  function countsHtml(s) {
+    const byType = t => (s.ninpo || []).filter(n => n.type === t).length;
+    const pts = (s.bg || []).reduce((sum, b) => sum + (parseInt(b.pt, 10) || 0), 0);
+    return `<div class="small dim sgcounts">특기 ${(s.skills || []).length} · 인법 ${(s.ninpo || []).length} (공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')}) · 오의 ${(s.ougi || []).length} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
+  }
   function headHtml(s, E, npc) {
     const schools = X()
       .DB.school.map(x => `<option value="${esc(x.n)}">`)
       .join('');
     return `<div class="sghead"><div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>
     <div class="sgfields">${lab('이름', text(s, 'name', E))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('유파', E ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>` : `<span class="sgv">${esc(s.school || '—')}</span>`)}${lab('계급', pick(s, 'rank', E, RANKS))}${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div></div>
-    <div class="row sgtools">${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}${condHtml(s)}</div>`;
+    <div class="row sgtools">${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}${condHtml(s)}</div>${E ? countsHtml(s) : ''}`;
   }
   function lifeHtml(s, E) {
     const boxes = X()
