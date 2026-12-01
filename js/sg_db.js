@@ -451,13 +451,21 @@ window.NT_SG_DB = (() => {
     if (!r.ok) throw new Error('시트를 못 읽었어요 (' + r.status + ')');
     return r.text();
   }
+  /* 12-01 21:05 망령 「DB는 클릭해서 편집 · 따로 추가도」: GM 이 직접 만들거나 고친 줄(own)은 시트에서 다시 가져와도 남긴다 — 같은 이름의 시트 줄 자리에 넣고, 시트에 없는 것은 끝에 */
+  function keepOwn(old, fresh) {
+    const own = old.filter(row => row.own);
+    const byName = new Map(own.map(row => [row.n, row]));
+    const names = new Set(fresh.map(row => row.n));
+    return fresh.map(row => byName.get(row.n) || row).concat(own.filter(row => !names.has(row.n)));
+  }
   /* 시트 여섯 장을 읽어 목록마다 통째로 바꿔 넣는다 → [[목록, 줄 수]] */
   async function importDataSheet(sheetId, onStep) {
     const bookText = await sheetCsv(sheetId, DATA_BOOK_GID);
     const done = [];
     for (const [name, gid, read] of DATA_SHEETS) {
-      const rows = read(await sheetCsv(sheetId, gid), bookText);
-      if (!rows.length) throw new Error(name + ' 시트에서 읽은 줄이 없어요');
+      const fresh = read(await sheetCsv(sheetId, gid), bookText);
+      if (!fresh.length) throw new Error(name + ' 시트에서 읽은 줄이 없어요');
+      const rows = keepOwn(DB[name], fresh);
       if (onStep) onStep(name, rows.length);
       await saveList(name, rows);
       done.push([name, rows.length]);
@@ -548,6 +556,46 @@ window.NT_SG_DB = (() => {
     const need = RANK_NEED[x.rank];
     if (need != null && RANK_ORDER.indexOf(sheet.rank) < need) out.push(x.rank);
     return out;
+  }
+  /* 12-01 21:00 망령 「할거 계속 해」(에너미로 NPC 시트 만들기): 에너미 자료 → 닌자 시트에 넣을 칸.
+     「인법 및 특기」 글은 「인법 : [이름] <지정특기> …」 · 「특기 : 분야 / <특기> …」 꼴 — 이름의 띄어쓰기가 DB 와 달라 붙여서 견준다(시트의 「[이름[」 오타도 읽는다).
+     생명력은 분야에 매이지 않는 점수(규칙 25.01)라 flat 으로 적는다 — 여섯을 넘는 만큼은 추가 생명력, 모자란 만큼은 뒤 분야부터 비우고, 분야를 잃어도 특기는 그대로 쓴다(웹툴 targetOf) */
+  const ENEMY_KIND = [
+    [/요마/, '요마'],
+    [/보통사람/, '일반인']
+  ];
+  const BASIC_TOOLS = ['병량환', '신통환', '둔갑부'];
+  const skillByTight = name => SKILLS.flat().find(k => tight(k) === tight(name)) || '';
+  function enemyNinpo(body) {
+    const line = (body.match(/인법\s*:\s*(.*)/) || [])[1] || '';
+    return [...line.matchAll(/\[([^\][]+)[\][]\s*(?:<([^>]+)>)?/g)].map(m => {
+      const found = DB.ninpo.find(x => tight(x.n) === tight(m[1])) || { n: m[1].trim(), type: '', range: '', cost: '', fx: '' };
+      return { n: found.n, type: found.type, skill: skillByTight(m[2] || ''), range: found.range, cost: found.cost, fx: found.fx, pub: true };
+    });
+  }
+  function enemySheet(enemy) {
+    const points = +enemy.life || 0;
+    const skillLine = (enemy.body.match(/특기\s*:\s*(.*)/) || [])[1] || '';
+    const life = {};
+    FIELDS.forEach((f, i) => {
+      if (i >= points) life[f] = false;
+    });
+    const tools = {};
+    for (const t of BASIC_TOOLS) tools[t] = enemy.tools.split(/\s+/).filter(x => x === t).length;
+    return {
+      kind: (ENEMY_KIND.find(row => row[0].test(enemy.type)) || [])[1] || '닌자',
+      rank: RANK_ORDER.includes(enemy.type) ? enemy.type : '',
+      field: FIELDS.find(f => skillLine.trim().startsWith(f)) || '',
+      skills: [...skillLine.matchAll(/<([^>]+)>/g)].map(m => skillByTight(m[1])).filter(Boolean),
+      life,
+      exLife: Math.max(0, points - FIELDS.length),
+      flat: true,
+      tools,
+      ninpo: enemyNinpo(enemy.body),
+      story: [`에너미 「${enemy.n}」 — ${enemy.type} · 위협도 ${enemy.threat} · 생명력 ${enemy.life}`, enemy.body, enemy.etc]
+        .filter(Boolean)
+        .join('\n')
+    };
   }
   /* 12-01 망령 「중닌 특기 6 인법 접공+4개 오의 1개 · 중닌두가 공적점 10점에 인법 하나 추가 · 상닌이 공적점 20에 특기 7에 인법 접공+6개에 오의 2개」
      12-01 망령 「배경 갯수제한은 캐매시, 각 세션마다 장단점 각 1개까지 습득가능, 중닌은 최대 각 2개 보유, 계급 오를때마다 최대치 하나 추가」 — bg = 장점 · 단점 각각의 최대(upTo: 그 이하면 됨).
@@ -733,6 +781,7 @@ window.NT_SG_DB = (() => {
     ninpoBlocks,
     schoolChecks,
     rankChecks,
+    enemySheet,
     ninpoAuto,
     ninpoAutoText,
     OUGI_INFO,

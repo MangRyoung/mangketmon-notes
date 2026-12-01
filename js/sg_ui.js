@@ -11,7 +11,7 @@
   const { $, $$, esc, cssu } = window.NT;
   const X = () => window.NT_SG_DB;
   const KINDS = { sgpc: { full: 'pcp', pub: 'pc', npc: false }, sgnpc: { full: 'sgn', pub: 'sgnp', npc: true } };
-  const U = { sel: {}, draft: {}, judge: true, open: new Set(), dbTab: 'ninpo', dbQ: '', dbType: '' };
+  const U = { sel: {}, draft: {}, judge: true, open: new Set(), dbTab: 'ninpo', dbQ: '', dbF: {}, dbMore: 150 };
   let ROOT = null;
   const RANKS = ['', '쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
   const NPC_KINDS = ['닌자', '일반인', '요마', '종자', '에니그마'];
@@ -974,7 +974,7 @@
       has: (s, x) => (s.bg || []).some(r => r.n === x.n),
       add: (s, x, pub) => (s.bg = (s.bg || []).concat({ n: x.n, type: x.type, pt: x.pt, fx: x.fx, pub }))
     },
-    /* 12-01 20:33 망령 「다 새로 만들어서 넣어」: 특수 닌자도구 · 요마무기를 DB(tool)에서 골라 닌구 칸(toolsX)에 넣는다 */
+    /* 12-01 20:33 망령 「다 새로 만들어서 넣어」: 특수 닌자도구 · 요마무기를 DB(tool)에서 골라 닌구 칸(toolsX)에 넣는다 — 기본 닌자도구 셋은 칸이 따로 있어 뺀다(from) */
     tool: {
       name: '닌구',
       types: ['특수 닌자도구', '요마무기', '특전'],
@@ -983,6 +983,7 @@
         ['book', '룰북']
       ],
       metas: x => [x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.buy, x.book],
+      from: rows => rows.filter(x => !TOOLS.includes(x.n)),
       has: (s, x) => (s.toolsX || []).some(r => r.n === x.n),
       add: (s, x) => (s.toolsX = (s.toolsX || []).concat({ n: x.n, c: 1 }))
     },
@@ -996,7 +997,9 @@
       add: (s, x) => (s.hencho = (s.hencho || []).concat(x.n))
     }
   };
-  const valueOf = (x, k) => String(k === 'field' ? fieldOf(x) : x[k] == null ? '' : x[k]);
+  /* 「특기 분야」 칸: 유파처럼 field 칸이 있으면 그 값, 인법처럼 없으면 지정특기의 분야 */
+  const valueOf = (x, k) => String(k === 'field' && x.field == null ? fieldOf(x) : x[k] == null ? '' : x[k]);
+  const rowMatch = (P, x, F) => (!F.type || x.type === F.type) && P.filters.every(([k]) => !F[k] || valueOf(x, k) === F[k]);
   function pickerBar(P, all, F) {
     const chips = P.types.length
       ? `<div class="row sgpchips">${['']
@@ -1036,8 +1039,7 @@
       const own = new Set(sheet.skills || []);
       const hit = all.filter(
         x =>
-          (!F.type || x.type === F.type) &&
-          P.filters.every(([k]) => !F[k] || valueOf(x, k) === F[k]) &&
+          rowMatch(P, x, F) &&
           (!q || [x.n, x.fx, x.school, x.sub, x.skill, x.alias, x.limit, x.flavor].join(' ').toLowerCase().includes(q)) &&
           (!F.ok || !P.blocks(x, sheet).length) &&
           (!F.mine || !X().POS[x.skill] || own.has(x.skill))
@@ -1090,7 +1092,7 @@
   }
   function pickBox(view, id, list) {
     const P = PICK[list];
-    const all = X().DB[list];
+    const all = P.from ? P.from(X().DB[list]) : X().DB[list];
     if (!all.length) return N().toast('시노비 DB 가 비어 있어요 — 「시노비 DB」 화면에서 가져와요');
     const pub = (ROWS.find(x => x[0] === list) || [])[2];
     openPicker({
@@ -1172,37 +1174,200 @@
         : '')
     );
   }
+  /* 12-01 21:05 망령 「DB는 클릭해서 편집할 수 있게 · 따로 추가도 개별적으로 · 오리지널 요소를 만들고 싶어질 수도」 「DB도 필터링 좀 찾기 좋게 각 항목별로 정돈」:
+     목록마다 표 한 줄(DBVIEW) — filters(고르는 칸) · fields(편집 창의 칸: [열쇠, 이름표, 고를 값들 또는 'area']). 위 칩은 그 목록에 있는 종류로 만든다.
+     고르기 창(openPicker)과 같은 막대(pickerBar) · 같은 거르기(rowMatch)를 쓴다. GM 이 줄을 누르면 편집 창 — 고치거나 새로 만든 줄에는 own 이 붙어
+     「시트 주소로」 다시 가져와도 남는다(sg_db importDataSheet) */
+  const FIELDS_TAIL = [
+    ['book', '룰북'],
+    ['fx', '효과', 'area'],
+    ['flavor', '개요', 'area']
+  ];
+  const DBVIEW = {
+    ninpo: {
+      filters: PICK.ninpo.filters,
+      fields: [
+        ['n', '인법명'],
+        ['type', '타입', PICK.ninpo.types],
+        ['skill', '지정 특기'],
+        ['range', '간격'],
+        ['cost', '코스트'],
+        ['school', '유파'],
+        ['sub', '하위유파'],
+        ['rank', '계급 제한']
+      ].concat(FIELDS_TAIL)
+    },
+    bg: {
+      filters: PICK.bg.filters,
+      fields: [
+        ['n', '배경명'],
+        ['type', '타입', PICK.bg.types],
+        ['pt', '공적점 (장점은 −)'],
+        ['limit', '습득 제한']
+      ].concat(FIELDS_TAIL)
+    },
+    mod: {
+      filters: [
+        ['limit', '붙일 수 있는 오의'],
+        ['book', '룰북']
+      ],
+      fields: [
+        ['n', '이름'],
+        ['type', '종류', ['강점', '결점', '카무나가라', '오의']],
+        ['limit', '붙일 수 있는 오의']
+      ].concat(FIELDS_TAIL)
+    },
+    school: {
+      filters: [
+        ['tier', '구분'],
+        ['faction', '대표 유파'],
+        ['field', '특기 분야']
+      ],
+      fields: [
+        ['n', '유파 이름'],
+        ['tier', '구분', ['6대 유파', '하위 유파', '고류 유파', '외도 유파']],
+        ['faction', '대표 유파'],
+        ['sub', '하위유파 이름'],
+        ['field', '특기 분야'],
+        ['foe', '숙적'],
+        ['rule', '법식', 'area'],
+        ['rule2', '퇴마편 법식', 'area'],
+        ['cond', '조건', 'area']
+      ]
+    },
+    tool: {
+      filters: PICK.tool.filters,
+      fields: [
+        ['n', '이름'],
+        ['type', '종류', ['닌자도구', '특수 닌자도구', '요마무기', '특전']],
+        ['buy', '구매', ['', '구매 가능', '구매 불가능']],
+        ['ptLabel', '점수 이름 (필요 공적점 · 강도 …)'],
+        ['pt', '점수'],
+        ['need', '재료']
+      ].concat(FIELDS_TAIL)
+    },
+    persona: {
+      filters: [['book', '룰북']],
+      fields: [
+        ['n', '이름'],
+        ['type', '분류', ['걸어 다니는 재액', '증식자', '이인']]
+      ].concat(FIELDS_TAIL)
+    },
+    enemy: {
+      filters: [
+        ['threat', '위협도'],
+        ['life', '생명력'],
+        ['tools', '닌자도구']
+      ],
+      fields: [
+        ['n', '이름'],
+        ['type', '종류'],
+        ['threat', '위협도'],
+        ['life', '생명력'],
+        ['tools', '닌자도구'],
+        ['body', '인법 및 특기', 'area'],
+        ['etc', '기타', 'area'],
+        ['note', '해설', 'area']
+      ]
+    }
+  };
+  const DB_PAGE = 150;
+  function dbRowHtml(tab, x, index, G) {
+    const enemyBtn =
+      tab === 'enemy' && G
+        ? `<button type="button" class="btn xs" data-enemy="${esc(x.n)}" title="이 에너미의 특기 · 인법 · 생명력 · 닌자도구로 NPC 시트를 만들어요">NPC 시트로</button>`
+        : '';
+    const text = x.fx || x.body || (x.rule ? '법식 — ' + x.rule : '');
+    return `<div class="sgrow ${G ? 'can' : ''}" data-dbrow="${index}" ${G ? 'title="눌러서 고치기"' : ''}><div class="sgrh"><b>${esc(x.n)}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}${x.own ? '<span class="tag me">직접</span>' : ''}<span class="small dim">${esc(DBLINE[tab](x))}</span><span class="sp"></span>${enemyBtn}</div>${text ? `<div class="small pre">${esc(text)}</div>` : ''}${x.etc && tab === 'enemy' ? `<div class="small pre">${esc(x.etc)}</div>` : ''}${x.flavor ? `<div class="small dim">${esc(x.flavor)}</div>` : ''}</div>`;
+  }
+  function dbListHtml(tab, G) {
+    const all = X().DB[tab] || [];
+    const F = U.dbF;
+    const P = { types: [...new Set(all.map(x => x.type).filter(Boolean))], filters: DBVIEW[tab].filters };
+    const q = U.dbQ.trim().toLowerCase();
+    const hit = all
+      .map((x, index) => [x, index])
+      .filter(([x]) => rowMatch(P, x, F) && (!F.own || x.own) && (!q || Object.values(x).join(' ').toLowerCase().includes(q)));
+    const rows = hit
+      .slice(0, U.dbMore)
+      .map(([x, index]) => dbRowHtml(tab, x, index, G))
+      .join('');
+    const more =
+      hit.length > U.dbMore
+        ? `<button type="button" class="btn ghost" data-dbmore>${hit.length - U.dbMore}개 더 보기</button>`
+        : hit.length
+          ? ''
+          : '<div class="empty">맞는 것이 없어요 — 필터를 풀어 보세요</div>';
+    const own = `<label class="chk small"><input type="checkbox" data-dbown data-nodirty ${F.own ? 'checked' : ''}> 직접 만들거나 고친 것만</label>`;
+    return `<div class="sgdbbar">${pickerBar(P, all, F)}<div class="row sgpsel"><input type="search" data-dbq value="${esc(U.dbQ)}" placeholder="이름 · 효과로 찾기">${own}<span class="small dim">${hit.length}개 / 전체 ${all.length}개</span><span class="sp"></span>${G ? '<button type="button" class="btn sm pri" data-dbnew>＋ 새로 만들기</button>' : ''}</div></div><div class="sgdb" data-keep>${rows}${more}</div>`;
+  }
   function renderDb(el) {
     const G = N().gm();
     const tab = U.dbTab;
-    const all = X().DB[tab] || [];
-    const q = U.dbQ.trim().toLowerCase();
-    const hit = all.filter(x => (!U.dbType || x.type === U.dbType) && (!q || Object.values(x).join(' ').toLowerCase().includes(q)));
-    const types = [...new Set(all.map(x => x.type).filter(Boolean))];
-    const body =
-      tab === 'hencho'
-        ? henchoEdit(G)
-        : hit
-            .slice(0, 150)
-            .map(
-              x =>
-                `<div class="sgrow"><div class="sgrh"><b>${esc(x.n)}</b>${x.orig ? `<small class="dim">${esc(x.orig)}</small>` : ''}<span class="small dim">${esc(DBLINE[tab](x))}</span></div>${x.fx || x.rule || x.body ? `<div class="small pre">${esc(x.fx || x.body || '법식 — ' + x.rule)}</div>` : ''}${x.etc && tab === 'enemy' ? `<div class="small pre">${esc(x.etc)}</div>` : ''}${x.flavor ? `<div class="small dim">${esc(x.flavor)}</div>` : ''}</div>`
-            )
-            .join('') +
-          (hit.length > 150
-            ? `<div class="small dim">… ${hit.length - 150}개 더 — 찾기로 좁혀요</div>`
-            : hit.length
-              ? ''
-              : '<div class="empty">비어 있어요.</div>');
-    el.innerHTML = `<div class="toolbar"><h2>시노비 DB</h2><span class="note">${DBTABS.map(([k, l]) => `${l} ${X().DB[k].length}`).join(' · ')}</span><span class="sp"></span>${G ? '<button type="button" class="btn sm" data-dbimp title="감우가 만든 sgdb.json 을 골라요">⇪ 파일에서 가져오기</button><button type="button" class="btn sm ghost" data-dbsheet title="구글 시트 「시노비가미 데이터 모음」에서 바로 — 목록을 통째로 바꿔요">⇪ 시트 주소로</button><input type="file" id="sgdbFile" accept=".json,application/json" multiple hidden>' : ''}<button type="button" class="btn sm ghost" data-dbre>↻ 다시 받기</button></div>
-    <div class="row" style="margin-bottom:8px">${DBTABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-dbtab="${k}">${l}</button>`).join('')}<span class="sp"></span>${tab === 'hencho' ? '' : `<select data-dbtype><option value="">전체</option>${types.map(t => `<option ${t === U.dbType ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><input type="search" data-dbq value="${esc(U.dbQ)}" placeholder="찾기">`}</div>
-    <div class="sgdb" data-keep>${body}</div>`;
+    const body = tab === 'hencho' ? `<div class="sgdb" data-keep>${henchoEdit(G)}</div>` : dbListHtml(tab, G);
+    el.innerHTML = `<div class="toolbar"><h2>시노비 DB</h2><span class="sp"></span>${G ? '<button type="button" class="btn sm" data-dbimp title="감우가 만든 sgdb.json 을 골라요">⇪ 파일에서 가져오기</button><button type="button" class="btn sm ghost" data-dbsheet title="구글 시트 「시노비가미 데이터 모음」에서 바로 — 목록을 통째로 바꿔요(직접 만들거나 고친 줄은 남아요)">⇪ 시트 주소로</button><input type="file" id="sgdbFile" accept=".json,application/json" multiple hidden>' : ''}<button type="button" class="btn sm ghost" data-dbre>↻ 다시 받기</button></div>
+    <div class="row sgdbtabs">${DBTABS.map(([k, l]) => `<button type="button" class="chip ${k === tab ? 'on' : ''}" data-dbtab="${k}">${l} <small>${X().DB[k].length}</small></button>`).join('')}</div>
+    ${body}`;
     bindDb(el);
     if (!X().DB.ready)
       X()
         .load()
         .then(() => el.isConnected && N().render());
   }
+  /* DB 한 줄 편집 창 (index 가 없으면 새 줄). 칸은 DBVIEW[tab].fields */
+  function dbFieldHtml([key, label, kind], row) {
+    const value = row[key] == null ? '' : String(row[key]);
+    if (kind === 'area') return `<label class="wide">${label}<textarea rows="3" data-k="${key}" data-nodirty>${esc(value)}</textarea></label>`;
+    if (Array.isArray(kind)) {
+      const options = kind.includes(value) ? kind : kind.concat(value);
+      return `<label>${label}<select data-k="${key}" data-nodirty>${options.map(o => `<option ${o === value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
+    }
+    return `<label>${label}<input type="text" data-k="${key}" data-nodirty value="${esc(value)}"></label>`;
+  }
+  async function saveDbRows(tab, rows, message) {
+    try {
+      await X().saveList(tab, rows);
+      await X().stamp();
+      N().toast(message);
+    } catch (err) {
+      N().toast('저장 실패: ' + err.message);
+    }
+    N().closeModal();
+    N().render();
+  }
+  function openDbEdit(tab, index) {
+    const label = (DBTABS.find(t => t[0] === tab) || [])[1];
+    const row = index == null ? {} : X().DB[tab][index];
+    const md = N().openModal(
+      `<div class="mhead"><h2>${label} ${index == null ? '새로 만들기' : '고치기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="sgdbform">${DBVIEW[tab].fields.map(f => dbFieldHtml(f, row)).join('')}</div><div class="row" style="margin-top:10px">${index == null ? '' : '<button type="button" class="btn ghost danger" data-dbdel>지우기</button>'}<span class="sp"></span><button type="button" class="btn pri" data-dbsave>저장</button></div><p class="small dim">고치거나 새로 만든 줄은 「직접」 표시가 붙고, 시트에서 다시 가져와도 그대로 남아요.</p>`,
+      'wide'
+    );
+    $('[data-dbsave]', md).onclick = () => {
+      const made = Object.assign({}, row, { own: true });
+      md.querySelectorAll('[data-k]').forEach(input => (made[input.dataset.k] = input.value.trim()));
+      if (!made.n) return N().toast('이름을 적어 주세요');
+      const rows = X().DB[tab].slice();
+      if (index == null) rows.push(made);
+      else rows[index] = made;
+      saveDbRows(tab, rows, `「${made.n}」 저장했어요`);
+    };
+    const del = $('[data-dbdel]', md);
+    if (del)
+      del.onclick = async () => {
+        const note = row.own ? '' : ' (시트에 있는 줄이라, 시트에서 다시 가져오면 돌아와요)';
+        if (!(await N().confirmBox(`「${row.n}」을(를) DB 에서 지울까요?${note}`, '지우기'))) return;
+        saveDbRows(
+          tab,
+          X().DB[tab].filter((unused, i) => i !== index),
+          `「${row.n}」 지웠어요`
+        );
+      };
+  }
+  const resetDbFilter = () => {
+    U.dbF = {};
+    U.dbQ = '';
+    U.dbMore = DB_PAGE;
+  };
   async function importFiles(files) {
     for (const f of files) {
       try {
@@ -1231,15 +1396,40 @@
     }
     N().render();
   }
+  /* 12-01 21:00 망령 「할거 계속 해」: 시노비 DB 의 에너미 한 줄로 NPC 시트를 만든다(GM 만 보는 sgn) — 칸은 sg_db enemySheet 가 채운다 */
+  async function createFromEnemy(name) {
+    const enemy = X().find('enemy', name);
+    if (!enemy) return;
+    const id = N().uid('sn');
+    const sheet = Object.assign(blank(enemy.n), X().enemySheet(enemy));
+    if (!(await N().put('sgn', id, sheet, 'gm'))) return;
+    U.sel.sgnpc = id;
+    N().toast(`「${enemy.n}」 NPC 시트를 만들었어요 — NPC · 요마 화면에서 고쳐요`);
+  }
   function bindDb(el) {
     el.addEventListener('click', async e => {
       const b = e.target.closest('button');
+      const line = !b && N().gm() && e.target.closest('[data-dbrow]');
+      if (line) return openDbEdit(U.dbTab, +line.dataset.dbrow);
       if (!b) return;
       const D = b.dataset;
       if (D.dbtab) {
         U.dbTab = D.dbtab;
-        U.dbType = '';
+        resetDbFilter();
         N().render();
+      } else if (D.ptype != null) {
+        U.dbF.type = D.ptype;
+        U.dbMore = DB_PAGE;
+        N().render();
+      } else if (D.preset != null) {
+        resetDbFilter();
+        N().render();
+      } else if (D.dbmore != null) {
+        U.dbMore += DB_PAGE;
+        N().render();
+      } else if (D.dbnew != null) openDbEdit(U.dbTab, null);
+      else if (D.enemy != null) {
+        createFromEnemy(D.enemy);
       } else if (D.dbimp != null) $('#sgdbFile', el).click();
       else if (D.dbsheet != null) importSheet();
       else if (D.dbre != null) {
@@ -1269,8 +1459,13 @@
     el.addEventListener('change', e => {
       const t = e.target;
       if (t.id === 'sgdbFile' && t.files.length) importFiles([...t.files]);
-      else if (t.dataset.dbtype != null) {
-        U.dbType = t.value;
+      else if (t.dataset.pf != null) {
+        U.dbF[t.dataset.pf] = t.value;
+        if (t.dataset.pf === 'school') U.dbF.sub = '';
+        U.dbMore = DB_PAGE;
+        N().render();
+      } else if (t.dataset.dbown != null) {
+        U.dbF.own = t.checked;
         N().render();
       } else if (t.dataset.hc) {
         const [i, f] = t.dataset.hc.split('|');

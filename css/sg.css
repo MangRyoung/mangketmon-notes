@@ -239,3 +239,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 @media (max-width:760px){.sgbtable{grid-template-columns:16px repeat(6,minmax(0,1fr));font-size:11px}.sgbtable>span:not(.n){white-space:normal;word-break:break-all;line-height:1.25;padding:3px 3px;align-items:flex-end}}
 
 @media (max-width:760px){.mhead:has([data-briefpng]){flex-wrap:wrap;row-gap:6px}.mhead:has([data-briefpng]) h2,.sgsegb{white-space:nowrap}}
+/* 12-01 21:05 시노비 DB 화면: 거르는 막대 · 줄 편집 창 */
+.sgdbtabs{gap:4px;margin-bottom:8px;flex-wrap:wrap}.sgdbtabs .chip small{opacity:.65}
+.sgdbbar{border:1px solid var(--line);padding:8px 10px;margin-bottom:10px}.sgdbbar .sgpsel{margin-top:6px;align-items:center;flex-wrap:wrap}.sgdbbar input[type=search]{flex:1 1 180px;max-width:320px}
+.sgdbform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 10px}.sgdbform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--fg2)}.sgdbform label.wide{grid-column:1/-1}.sgdbform textarea{width:100%}
