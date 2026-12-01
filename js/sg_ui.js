@@ -251,10 +251,19 @@
   }
   function pickSchool(view, id) {
     const line = (label, text) => (text ? `${label} — ${text}` : '');
+    /* 17:36 망령 「유파 고르기도 필터 좀 넣어」: 특기분야 · 습득 조건이 있는지로 거른다(area · gate 는 이 창에서만 쓰는 칸) */
     const all = X().DB.school.map(d =>
-      Object.assign({}, d, { fx: [line('법식', d.rule), line('숙적', d.foe), line('조건', d.cond)].filter(Boolean).join('\n') })
+      Object.assign({}, d, {
+        fx: [line('법식', d.rule), line('숙적', d.foe), line('조건', d.cond)].filter(Boolean).join('\n'),
+        area: d.field || '',
+        gate: d.cond && d.cond !== '특별히 없음' ? '조건 있음' : '조건 없음'
+      })
     );
-    const P = { name: '유파', types: [], filters: [], metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
+    const filters = [
+      ['area', '특기분야'],
+      ['gate', '습득 조건']
+    ];
+    const P = { name: '유파', types: [], filters, metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
     openPicker({
       P,
       all,
@@ -893,7 +902,7 @@
   function pickerItem(P, x, sheet) {
     const blocks = P.blocks ? P.blocks(x, sheet) : [];
     const has = P.has && P.has(sheet, x);
-    return `<div class="sgpi ${has ? 'has' : ''}"><div class="sgrh"><b class="sgname">${esc(P.title ? P.title(x) : x.n)}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}${P.metas(x).map(meta).join('')}${blocks.map(t => `<span class="sgcond no">⚠ ${esc(t)}</span>`).join('')}<span class="sp"></span>${has ? '<span class="sgcond ok">가지고 있음</span>' : ''}<button type="button" class="btn xs" data-n="${esc(x.n)}">넣기</button></div>${fxText(x.fx)}${x.flavor ? `<div class="small dim sgflavor">${esc(x.flavor)}</div>` : ''}</div>`;
+    return `<div class="sgpi ${has ? 'has' : ''}" data-pn="${esc(x.n)}" title="눌러서 넣기"><div class="sgrh"><b class="sgname">${esc(P.title ? P.title(x) : x.n)}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}${P.metas(x).map(meta).join('')}${blocks.map(t => `<span class="sgcond no">⚠ ${esc(t)}</span>`).join('')}<span class="sp"></span>${has ? '<span class="sgcond ok">가지고 있음</span>' : ''}<button type="button" class="btn xs" data-n="${esc(x.n)}">넣기</button></div>${fxText(x.fx)}${x.flavor ? `<div class="small dim sgflavor">${esc(x.flavor)}</div>` : ''}</div>`;
   }
   /* cfg = { P, all, sheet(), add(x) } — 고르기 창. 넣어도 창은 열려 있어 여러 개를 이어 넣는다 */
   function openPicker(cfg) {
@@ -942,9 +951,14 @@
       draw();
     });
     md.addEventListener('click', e => {
-      const b = e.target.closest('button');
+      /* 12-01 17:36 망령 「넣기 버튼 안눌러도 그냥 클릭하면 넣게 하면 되잖아」: 줄 어디를 눌러도 넣는다 */
+      const b = e.target.closest('button') || e.target.closest('.sgpi[data-pn]');
       if (!b) return;
       const D = b.dataset;
+      if (D.pn != null) {
+        cfg.add(all.find(y => y.n === D.pn));
+        return md.isConnected && draw();
+      }
       if (D.ptype != null) F.type = D.ptype;
       else if (D.preset != null) Object.keys(F).forEach(k => (F[k] = k === 'more' ? 60 : k === 'ok' || k === 'mine' ? false : ''));
       else if (D.pmore != null) F.more += 60;
