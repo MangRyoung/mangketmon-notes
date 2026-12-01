@@ -195,3 +195,6 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgbn>p{margin:4px 0 0;font-size:12.5px;line-height:1.6}
 .sgbn>p.dim{color:var(--mute)}
 @media (max-width:760px){.sgbcols{grid-template-columns:1fr}.sgbpips{grid-template-columns:repeat(3,1fr)}}
+/* 12-01 19:48 한 장 요약의 「전부 / 공개된 것만」 — 고른 쪽에 빛 */
+[data-briefmode]{display:inline-flex;gap:0}
+[data-briefmode] .btn.on{border-color:var(--yel);color:var(--yel)}

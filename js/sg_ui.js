@@ -501,10 +501,16 @@
     const name = ROWS.find(x => x[0] === list)[1];
     const rows = (s[list] || []).map((x, i) => ROW_HTML[list](s, x, i, E)).join('');
     const hid = !E && s.hid && s.hid[list] ? `<div class="small dim">🔒 비공개 ${name} ${s.hid[list]}개</div>` : '';
+    /* 12-01 19:47 망령 「인법은 줄마다가 아니라 전체 비공개/공개 설정도 넣어두고 · 배경 프라이즈도」: 목록 머리에 「모두 공개 · 모두 비공개」 — 그 목록의 줄 전부를 한 번에(줄마다 고치는 것은 그대로) */
+    const open = (s[list] || []).filter(x => x.pub).length;
+    const all =
+      E && (s[list] || []).length
+        ? `<button type="button" class="btn xs ghost" data-puball="${list}|1" title="이 목록의 줄을 모두 공개로">모두 공개</button><button type="button" class="btn xs ghost" data-puball="${list}|0" title="이 목록의 줄을 모두 비공개로">모두 비공개</button>`
+        : '';
     const tools = E
-      ? `<span class="sp"></span>${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
+      ? `<span class="sp"></span>${all}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
       : '';
-    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개 · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
+    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개${E ? ` · 공개 ${open}개` : ''} · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
   }
   function personHtml(s, E) {
     const rows = (s.persons || [])
@@ -706,6 +712,9 @@
     } else if (D.pubt != null) {
       const [list, i] = D.pubt.split('|');
       s[list][+i].pub = !s[list][+i].pub;
+    } else if (D.puball != null) {
+      const [list, on] = D.puball.split('|');
+      s[list] = (s[list] || []).map(x => Object.assign({}, x, { pub: on === '1' }));
     } else if (D.secvis != null) s.vis = Object.assign({}, s.vis, { [D.secvis]: !secPub(s, D.secvis) });
     else if (D.school != null) fillSchool(s);
     paint();
@@ -884,15 +893,28 @@
       .join('');
     return `<div class="sgbrief"><div class="sgbh"><span class="por" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></span><div><h3>${esc(s.name || '(이름 없음)')}</h3><div class="sgbline">${chips}</div></div></div><div class="sgbcols"><div>${left}</div><div>${right}</div></div></div>`;
   }
+  /* 12-01 19:48 망령 「한장 요약엔 공개 설정 된 것만 나오는거랑 전부 다 나오는거 두가지 버전 고를 수 있게」: 온 시트를 가진 사람(본인 · GM)에게는 「전부 / 공개된 것만」 단추 —
+     공개판은 남에게 보이는 사본(pubOf)과 같은 것. 공개 사본만 받은 사람(s.hid 가 있음)은 고를 것이 없다. 복사도 지금 보는 판으로 */
   function openBrief(view, id) {
-    const s = sheetOf(view, id);
+    const full = sheetOf(view, id);
+    const canPick = !full.hid;
+    let onlyPublic = false;
+    const shown = () => (onlyPublic ? pubOf(full) : full);
     const md = N().openModal(
-      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span><button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div>${briefHtml(s)}`,
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost on" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-copy>글로 복사</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
       'wide'
+    );
+    md.querySelectorAll('[data-mode]').forEach(
+      button =>
+        (button.onclick = () => {
+          onlyPublic = button.dataset.mode === 'pub';
+          md.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b === button));
+          $('[data-briefbody]', md).innerHTML = briefHtml(shown());
+        })
     );
     $('[data-copy]', md).onclick = async () => {
       try {
-        await navigator.clipboard.writeText(briefText(s));
+        await navigator.clipboard.writeText(briefText(shown()));
         N().toast('요약을 복사했어요');
       } catch (e) {
         N().toast('복사하지 못했어요: ' + e.message);
