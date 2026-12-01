@@ -926,7 +926,12 @@
   /* ----- DB 에서 고르기 (인법 · 배경 · 상태이상 · 오의 개조) ----- */
   /* 12-01 망령 「인법도 고르기 UI 개선하고 필터링도 좀 더 제대로」 「변조도 단순 리스트업 해두니까 효과도 잘 모르겠고」:
      고르기 창 하나(openPicker)를 목록마다 표(PICK)로 쓴다. filters = [칸, 이름표] — 값 목록은 DB 에서 뽑는다 */
-  const fieldOf = x => (X().POS[x.skill] ? X().FIELDS[X().POS[x.skill][1]] : x.skill || '없음');
+  /* 「특기 분야」 필터 값: 지정특기의 분야 · 자유/가변/없음은 그대로 · 특기를 여럿 적은 것 등은 「그 밖」으로 모은다(값이 서른 가지로 흩어지던 것) */
+  const FREE_SKILLS = ['자유', '가변', '없음'];
+  const fieldOf = x => {
+    if (X().POS[x.skill]) return X().FIELDS[X().POS[x.skill][1]];
+    return FREE_SKILLS.includes(x.skill || '없음') ? x.skill || '없음' : '그 밖';
+  };
   const PICK = {
     ninpo: {
       name: '인법',
@@ -1147,13 +1152,13 @@
   ];
   const DBLINE = {
     ninpo: x =>
-      `${x.type} · 《${x.skill}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
-    bg: x => `${x.type} · 공적점 ${x.pt} · ${x.limit} · ${x.book}`,
-    mod: x => `${x.type} · ${x.limit} · ${x.book}`,
+      `《${x.skill || '없음'}》 · 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
+    bg: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}`,
+    mod: x => [x.limit, x.book].filter(Boolean).join(' · '),
     school: x => `${x.tier || ''} · 특기분야 ${x.field || '—'} · 숙적 ${x.foe || '—'} · 조건 ${x.cond || '—'}`,
-    tool: x => [x.type, x.buy, x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.book].filter(Boolean).join(' · '),
-    persona: x => `${x.type} · ${x.book}`,
-    enemy: x => `${x.type} · 위협도 ${x.threat} · 생명력 ${x.life} · ${x.tools}`
+    tool: x => [x.buy, x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.book].filter(Boolean).join(' · '),
+    persona: x => x.book || '',
+    enemy: x => `위협도 ${x.threat} · 생명력 ${x.life} · ${x.tools}`
   };
   function henchoEdit(G) {
     const autos = X().HENCHO_AUTO;
