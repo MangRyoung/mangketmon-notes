@@ -2,7 +2,7 @@
    캠페인 설정의 룰 시스템이 「시노비가미」일 때 시트 탭에 뜨는 화면 셋:
      sgpc  닌자 시트 — PC. 온 시트는 pcp/<자리>.sg (본인 · GM), 남에게 보이는 쪽은 pc/<자리>.sg (공개로 둔 칸만 추려 저장할 때 같이 쓴다)
      sgnpc NPC · 요마 — GM. 온 시트는 sgn/<id> (GM만), 「PL 에게 보이기」를 켜면 공개 쪽을 sgnp/<id> 에 쓴다
-     sgdb  시노비 DB — 인법 · 배경 · 개조/요마무기 · 유파 · 변조 (js/sg_db.js · 공유 DB 에만 있다)
+     sgdb  시노비 DB — 인법 · 배경 · 개조/요마무기 · 유파 · 상태이상 (js/sg_db.js · 공유 DB 에만 있다)
    서버 규칙(nt_put)이 PL 에게 pc · pcp 만 쓰게 하므로 PC 시트는 그 두 문서 안에 넣는다.
    고친 것은 초안(U.draft)에 쌓이고 「저장」을 눌러야 올라간다 — 실시간 갱신으로 다시 그려도 적던 글이 안 날아가게. */
 'use strict';
@@ -95,7 +95,7 @@
     const v = (s.vis || {})[key];
     return v == null ? SECS.find(x => x[0] === key)[2] : !!v;
   };
-  /* 남에게 보이는 쪽: 머리 칸 · 생명력 · 변조는 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에 */
+  /* 남에게 보이는 쪽: 머리 칸 · 생명력 · 상태이상은 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에 */
   function pubOf(s) {
     const o = {};
     for (const k of HEAD) o[k] = s[k];
@@ -322,12 +322,12 @@
     const chips = (s.hencho || [])
       .map((h, i) => {
         const d = X().find('hencho', h) || {};
-        return `<div class="sghen"><b>${esc(d.icon || '')} ${esc(h)}</b><span class="small">${esc(d.fx || '')}</span>${d.cure ? `<span class="sgmeta">회복 《${esc(d.cure)}》</span>` : ''}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</div>`;
+        return `<div class="sghen"><b>${esc(d.icon || '')} ${esc(h)}</b><span class="small">${esc(d.fx || '')}</span>${d.cure ? `<span class="sgmeta">회복 《${esc(d.cure)}》</span>` : ''}${E ? `<button type="button" data-hdel="${i}" aria-label="상태이상 빼기">×</button>` : ''}</div>`;
       })
       .join('');
-    return `<div class="sgsec"><b>생명력 · 변조</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span><span class="sp"></span><button type="button" class="btn xs" data-pick="hencho">＋ 변조 걸기</button>` : ''}</div>
+    return `<div class="sgsec"><b>생명력 · 상태이상</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span><span class="sp"></span><button type="button" class="btn xs" data-pick="hencho">＋ 상태이상 걸기</button>` : ''}</div>
     <div class="sglifes">${boxes}${ex}</div>
-    <div class="sghens">${chips || '<span class="small dim">변조 없음</span>'}</div>`;
+    <div class="sghens">${chips || '<span class="small dim">상태이상 없음</span>'}</div>`;
   }
   function skillHtml(s, E) {
     const gaps = gapsOf(s);
@@ -449,10 +449,10 @@
     const auto = X().ninpoAutoText(x);
     const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${meta(`《${x.skill || '없음'}》`)}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
     const body = `${fxText(x.fx)}${x.memo ? `<div class="small dim pre sgflavor">${esc(x.memo)}</div>` : ''}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
-    const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 채팅과 연출에 함께 나와요</i>', areaOf('ninpo', i, 'memo', x.memo), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1 · 범위(여럿) · 범위2(2명까지) · 스페셜11 · 스페셜-1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 변조:마비'), 'full')}`;
+    const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 채팅과 연출에 함께 나와요</i>', areaOf('ninpo', i, 'memo', x.memo), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 상태이상:마비 · 회피-2 · 명중+1 · 범위(여럿) · 범위2(2명까지) · 스페셜11 · 스페셜-1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 상태이상:마비'), 'full')}`;
     return rowCard('ninpo', i, x, E, head, body, form);
   }
-  /* 12-01 망령 「오의는 리스트 중에서 고를 수 있게 · 장점/단점 커스텀 · 각각의 효과도 보여줘야」: 강점 · 약점은 칩으로, 칩마다 개조 DB 의 효과 글 */
+  /* 12-01 망령 「오의는 리스트 중에서 고를 수 있게 · 장점/단점 커스텀 · 각각의 효과도 보여줘야」: 강점 · 결점은 칩으로, 칩마다 개조 DB 의 효과 글 */
   function modChips(x, i, E) {
     const chips = (fieldName, type) =>
       modList(x[fieldName])
@@ -461,7 +461,7 @@
           return `<div class="sgmod ${type === '강점' ? 'str' : 'weak'}"><b>${type} · ${esc(name)}</b><span class="small">${esc(row ? row.fx : '직접 적은 개조')}</span>${E ? `<button type="button" data-moddel="${i}|${fieldName}|${k}" aria-label="빼기">×</button>` : ''}</div>`;
         })
         .join('');
-    return chips('str', '강점') + chips('weak', '약점');
+    return chips('str', '강점') + chips('weak', '결점');
   }
   /* 12-01 망령 「오의는 간파 판정으론 … 공용 설정으로 할게 아니라, 오의마다 간파 판정을 요구하게 하는 것을 개별로 설정」: 오의 줄마다 insight(간파 판정 필요) 칸 — 웹툴 sg_room 이 읽는다 */
   function ougiRow(s, x, i, E) {
@@ -471,7 +471,7 @@
     const head = `${deco}<span class="tag sgt-오의" style="${tint ? `background:${tint};border-color:${tint}` : ''}">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${x.insight ? meta('간파 판정 필요') : ''}${targetChip(s, x.skill)}`;
     const body = `${info ? `<div class="sgfx">${esc(info)}</div>` : ''}<div class="sgmods">${modChips(x, i, E)}</div>${
       E
-        ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 약점</button></div>`
+        ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 결점</button></div>`
         : ''
     }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}${x.cut ? `<div class="sgcut" style="background-image:url('${cssu(x.cut)}')" title="컷인 그림"></div>` : ''}`;
     const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('빛깔 직접 <i>#rrggbb · 적으면 이 색</i>', inputOf('ougi', i, 'tintHex', x.tintHex, '#c8553d'))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('효과음 <i>웹툴 컷인</i>', selectOf('ougi', i, 'se', x.se, [''].concat(Object.keys(X().OUGI_SOUNDS))))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
@@ -803,7 +803,7 @@
   /* ----- 한 장 요약 ----- */
   /* 12-01 망령 「캐릭터 한장 요약 기능도 만들고」: 지금 보는 사람에게 보이는 칸만으로 한 장을 만든다(비공개 칸은 PL 요약에 안 나온다).
      화면은 19:46 부터 카드 모양(briefHtml). 19:52 망령 「글로 복사는 필요 없고 PNG 내보내기」: 글로 복사를 빼고 PNG 저장 · 디코로(cardshot.js NT_CARD — 던전 요약과 같은 길) */
-  /* 12-01 19:46 망령 「시트 한장요약은 꼬라지가 왜 이래?」: 화면은 글 표가 아니라 카드로 — 머리(초상 · 이름 · 유파 · 계급 칩) / 왼쪽 생명력 칸 · 변조 · 특기(분야별) · 닌구 · 인물 · 사명 · 비밀 /
+  /* 12-01 19:46 망령 「시트 한장요약은 꼬라지가 왜 이래?」: 화면은 글 표가 아니라 카드로 — 머리(초상 · 이름 · 유파 · 계급 칩) / 왼쪽 생명력 칸 · 상태이상 · 특기(분야별) · 닌구 · 인물 · 사명 · 비밀 /
      오른쪽 인법 카드(분류 빛깔 띠 · 지정특기 · 목표값 · 간격 · 코스트 · 효과) · 오의 카드(꾸밈 빛깔 · 문양) · 배경 · 프라이즈 */
   const briefChip = (text, cls) => `<span class="sgbc ${cls || ''}">${esc(text)}</span>`;
   const briefSec = (title, body) => (body ? `<section class="sgbs"><h4>${title}</h4>${body}</section>` : '');
@@ -846,7 +846,7 @@
       kind === '오의' ? '' : `간격 ${x.range || '없음'}`,
       kind === '오의' ? '' : `코스트 ${x.cost || '없음'}`,
       x.str ? `강점 ${x.str}` : '',
-      x.weak ? `약점 ${x.weak}` : ''
+      x.weak ? `결점 ${x.weak}` : ''
     ]
       .filter(Boolean)
       .map(m => `<span class="sgbm">${esc(m)}</span>`)
@@ -873,7 +873,7 @@
         .join('');
     const left = [
       briefSec('생명력', briefLifeHtml(s)),
-      briefSec('변조', (s.hencho || []).map(h => briefChip(h, 'bad')).join('')),
+      briefSec('상태이상', (s.hencho || []).map(h => briefChip(h, 'bad')).join('')),
       briefSec('닌구', tools),
       briefSec('인물 · 감정', persons),
       briefSec('사명', s.mission ? `<p class="pre">${esc(s.mission)}</p>` : ''),
@@ -923,7 +923,7 @@
       });
   }
 
-  /* ----- DB 에서 고르기 (인법 · 배경 · 변조 · 오의 개조) ----- */
+  /* ----- DB 에서 고르기 (인법 · 배경 · 상태이상 · 오의 개조) ----- */
   /* 12-01 망령 「인법도 고르기 UI 개선하고 필터링도 좀 더 제대로」 「변조도 단순 리스트업 해두니까 효과도 잘 모르겠고」:
      고르기 창 하나(openPicker)를 목록마다 표(PICK)로 쓴다. filters = [칸, 이름표] — 값 목록은 DB 에서 뽑는다 */
   const fieldOf = x => (X().POS[x.skill] ? X().FIELDS[X().POS[x.skill][1]] : x.skill || '없음');
@@ -987,9 +987,9 @@
       add: (s, x) => (s.toolsX = (s.toolsX || []).concat({ n: x.n, c: 1 }))
     },
     hencho: {
-      name: '변조',
+      name: '상태이상',
       types: [],
-      filters: [['table', '변조표']],
+      filters: [['table', '상태이상 표']],
       metas: x => [x.cure ? `회복 《${x.cure}》` : '', x.stack ? '겹침' : '', x.table],
       title: x => `${x.icon || ''} ${x.n}`,
       has: (s, x) => !x.stack && (s.hencho || []).includes(x.n),
@@ -1105,10 +1105,10 @@
       }
     });
   }
-  /* 오의 줄의 「＋ 강점 / ＋ 약점」 — 그 오의 효과에 붙일 수 있는 개조만 (what = '줄 번호|str' 또는 '줄 번호|weak') */
+  /* 오의 줄의 「＋ 강점 / ＋ 결점」 — 그 오의 효과에 붙일 수 있는 개조만 (what = '줄 번호|str' 또는 '줄 번호|weak') */
   function pickMod(view, id, what) {
     const [index, fieldName] = what.split('|');
-    const type = fieldName === 'str' ? '강점' : '약점';
+    const type = fieldName === 'str' ? '강점' : '결점';
     const row = () => draftOf(view, id).ougi[+index];
     const P = {
       name: `오의 ${type}`,
@@ -1141,7 +1141,7 @@
     ['tool', '닌구 · 요마무기'],
     ['persona', '페르소나'],
     ['enemy', '에너미'],
-    ['hencho', '변조']
+    ['hencho', '상태이상']
   ];
   const DBLINE = {
     ninpo: x =>
@@ -1160,7 +1160,7 @@
       X()
         .DB.hencho.map(
           (h, i) =>
-            `<div class="sgrow"><div class="sgrh"><input type="text" class="w0" data-hc="${i}|icon" value="${esc(h.icon || '')}" placeholder="아이콘" ${G ? '' : 'disabled'}><input type="text" class="w1" data-hc="${i}|n" value="${esc(h.n || '')}" placeholder="변조 이름" ${G ? '' : 'disabled'}><select data-hc="${i}|table" ${G ? '' : 'disabled'} title="굴림 표"><option value="">표 없음</option>${X()
+            `<div class="sgrow"><div class="sgrh"><input type="text" class="w0" data-hc="${i}|icon" value="${esc(h.icon || '')}" placeholder="아이콘" ${G ? '' : 'disabled'}><input type="text" class="w1" data-hc="${i}|n" value="${esc(h.n || '')}" placeholder="상태이상 이름" ${G ? '' : 'disabled'}><select data-hc="${i}|table" ${G ? '' : 'disabled'} title="굴림 표"><option value="">표 없음</option>${X()
               .HENCHO_TABLES.map(t => `<option ${t === h.table ? 'selected' : ''}>${t}</option>`)
               .join(
                 ''
@@ -1168,7 +1168,7 @@
         )
         .join('') +
       (G
-        ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-hcadd>＋ 변조</button><span class="sp"></span><button type="button" class="btn sm pri" data-hcsave>변조 저장</button></div><p class="small dim">자동화 칸은 웹툴 시노비 방이 읽어요 — 막을 것을 무작위로 고르고, 사이클 끝에 회복 판정을 띄워요. 효과 글이 빈 변조는 룰북을 보고 채워 주세요.</p>'
+        ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm ghost" data-hcadd>＋ 상태이상</button><span class="sp"></span><button type="button" class="btn sm pri" data-hcsave>상태이상 저장</button></div><p class="small dim">자동화 칸은 웹툴 시노비 방이 읽어요 — 막을 것을 무작위로 고르고, 사이클 끝에 회복 판정을 띄워요. 효과 글이 빈 상태이상은 룰북을 보고 채워 주세요.</p>'
         : '')
     );
   }
@@ -1259,7 +1259,7 @@
             X().DB.hencho.filter(h => h.n)
           );
           await X().stamp();
-          N().toast('변조를 저장했어요');
+          N().toast('상태이상을 저장했어요');
         } catch (err) {
           N().toast('저장 실패: ' + err.message);
         }
