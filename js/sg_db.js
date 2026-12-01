@@ -508,6 +508,8 @@ window.NT_SG_DB = (() => {
     [/스페셜치는 (\d\d?)[이가] 된다/g, m => '스페셜' + m[1]]
   ];
   const AUTO_SKIP = /만약|경우|있으면|라면|마다|단,|대신/;
+  /* 12-01 인마정인기 시트로 시험(춘향): 괄호 안 덧붙임 글의 「경우」 때문에 문장이 통째로 건너뛰어지던 것 — 괄호 안은 빼고 읽는다 */
+  const AUTO_ASIDE = /\([^)]*\)/g;
   function parseAuto(text) {
     const auto = { dmg: [], hencho: [], evadeMod: 0, hitMod: 0, many: 1, special: null, specialMod: 0 };
     for (const word of String(text || '')
@@ -524,6 +526,7 @@ window.NT_SG_DB = (() => {
   function readAuto(fx) {
     const words = [];
     for (const sentence of String(fx || '')
+      .replace(AUTO_ASIDE, '')
       .split(/[.\n]/)
       .filter(x => !AUTO_SKIP.test(x))) {
       for (const [re, word] of AUTO_READ) for (const m of sentence.matchAll(re)) words.push(word(m));
