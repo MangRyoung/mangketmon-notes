@@ -402,9 +402,10 @@
         .join('');
     return chips('str', '강점') + chips('weak', '약점');
   }
+  /* 12-01 망령 「오의는 간파 판정으론 … 공용 설정으로 할게 아니라, 오의마다 간파 판정을 요구하게 하는 것을 개별로 설정」: 오의 줄마다 insight(간파 판정 필요) 칸 — 웹툴 sg_room 이 읽는다 */
   function ougiRow(s, x, i, E) {
     const info = (X().OUGI_INFO.find(o => o[0] === x.fx) || [])[1] || '';
-    const head = `<span class="tag sgt-오의">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${targetChip(s, x.skill)}`;
+    const head = `<span class="tag sgt-오의">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${x.insight ? meta('간파 판정 필요') : ''}${targetChip(s, x.skill)}`;
     const body = `${info ? `<div class="sgfx">${esc(info)}</div>` : ''}<div class="sgmods">${modChips(x, i, E)}</div>${
       E
         ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 약점</button></div>`
@@ -413,7 +414,11 @@
     const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
       '효과',
       selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
-    )}${field('지정특기', skillSelect('ougi', i, x.skill))}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 컷인 · 채팅 · 연출에 함께 나와요</i>', areaOf('ougi', i, 'desc', x.desc), 'full')}`;
+    )}${field('지정특기', skillSelect('ougi', i, x.skill))}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 컷인 · 채팅 · 연출에 함께 나와요</i>', areaOf('ougi', i, 'desc', x.desc), 'full')}${field(
+      '오의 정보',
+      `<label class="chk small"><input type="checkbox" ${x.insight ? 'checked' : ''} data-lc="ougi|${i}|insight"> 간파 판정이 필요해요 <i>켜면 웹툴에서 이 오의를 보는 것만으로는 정보를 못 얻고, 지정특기로 간파 판정에 성공해야 얻어요</i></label>`,
+      'full'
+    )}`;
     return rowCard('ougi', i, x, E, head, body, form);
   }
   function bgRow(s, x, i, E) {
