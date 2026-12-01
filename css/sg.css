@@ -49,8 +49,6 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgtoolrow{gap:10px}
 .sgtool{display:inline-flex;align-items:center;gap:4px}
 .sgtool i{font-style:normal;font-family:var(--mono);min-width:18px;text-align:center}
-.sgperson input[type=text]{width:170px;max-width:100%}
-.sgperson{border-bottom:1px dashed var(--line);padding-bottom:4px}
 .sgtv{font-family:var(--mono);font-size:11px;color:var(--yel);border:1px solid var(--yel);padding:0 6px}
 .sgcond{font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .sgcond.ok{border-color:var(--ok);color:var(--ok)}
@@ -198,4 +196,32 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 @media (max-width:760px){.sgbcols{grid-template-columns:1fr}.sgbpips{grid-template-columns:repeat(3,1fr)}}
 /* 12-01 19:48 한 장 요약의 「전부 / 공개된 것만」 — 고른 쪽에 빛 */
 [data-briefmode]{display:inline-flex;gap:0}
-[data-briefmode] .btn.sel{border-color:var(--red);box-shadow:inset 0 -3px 0 var(--red);font-weight:700}
+/* 19:59 망령 「어느게 선택 되있는지 분간이 잘 안돼」: 고른 쪽은 붉게 채우고 앞에 ✓, 안 고른 쪽은 흐리게 */
+[data-briefmode] .btn{opacity:.55}
+[data-briefmode] .btn.sel{opacity:1;background:var(--red)!important;color:#fff!important;border-color:var(--red)!important;font-weight:700}
+[data-briefmode] .btn.sel::before{content:'✓ '}
+/* 12-01 19:59 망령 「UI 꼬라지 … 이게 최선이니?」: 인물란 · 감정 — 인물마다 카드(이름 / 얻은 정보 알약 / 감정 칩 / 메모) */
+.sgpcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:6px}
+.sgpc{border:1px solid var(--line2);border-top:3px solid var(--fg2);background:rgba(127,127,127,.05);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sgpch{display:flex;align-items:center;gap:8px}
+.sgpch input[type=text]{flex:1;min-width:0;font-size:16px;font-weight:700}
+.sgpch>b{font-size:16px;flex:1;min-width:0}
+.sgpc>input[type=text]{width:100%}
+.sgpcr{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.sgpcr>small{font-family:var(--lab);font-size:11px;color:var(--mute);width:4.2em;flex:none;padding-top:4px}
+.sgpill,.sgechip{display:inline-flex;cursor:pointer}
+.sgpill input,.sgechip input{position:absolute;opacity:0;pointer-events:none}
+.sgpill>span,.sgechip>span{display:inline-block;padding:2px 12px;border:1px solid var(--line2);border-radius:999px;font-size:12.5px;line-height:1.6;color:var(--fg2)}
+.sgpill input:checked+span,.sgpill.on>span{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
+.sgpill input:focus-visible+span,.sgechip input:focus-visible+span{outline:2px solid var(--yel)}
+.sgemos{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.sgemos>div{display:flex;flex-wrap:wrap;gap:4px}
+.sgechip>span{border-radius:4px;padding:2px 9px}
+.sgechip.plus>span{border-color:var(--ok);color:var(--ok)}
+.sgechip.minus>span{border-color:var(--red);color:var(--red2)}
+.sgechip.plus input:checked+span{background:var(--ok);color:#fff;font-weight:700}
+.sgechip.minus input:checked+span{background:var(--red);color:#fff;font-weight:700}
+.sgechip input:checked+span{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.sgeseal{padding:1px 10px;border:2px solid var(--fg2);font-size:13px;font-weight:700;transform:rotate(-3deg)}
+.sgeseal.plus{border-color:var(--ok);color:var(--ok)}
+.sgeseal.minus{border-color:var(--red);color:var(--red2)}

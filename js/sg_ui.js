@@ -512,20 +512,35 @@
       : '';
     return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개${E ? ` · 공개 ${open}개` : ''} · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
   }
-  function personHtml(s, E) {
-    const rows = (s.persons || [])
-      .map((p, i) => {
-        const chk = (f, label) =>
-          `<label class="chk small"><input type="checkbox" ${p[f] ? 'checked' : ''} ${E ? `data-lc="persons|${i}|${f}"` : 'disabled'}> ${label}</label>`;
-        const emo = E
-          ? `<select data-li="persons|${i}|emo">${EMOS.map(e => `<option ${e === (p.emo || '') ? 'selected' : ''}>${e}</option>`).join('')}</select>`
-          : `<span class="small">${esc(p.emo || '')}</span>`;
-        const nm = E ? inputOf('persons', i, 'n', p.n, '인물명') : `<b>${esc(p.n || '')}</b>`;
-        const etc = E ? inputOf('persons', i, 'etc', p.etc, '기타') : `<span class="small dim">${esc(p.etc || '')}</span>`;
-        return `<div class="sgrh sgperson">${nm}${chk('loc', '거처')}${chk('secret', '비밀')}${chk('ougi', '오의')}${emo}${etc}${E ? `<button type="button" class="btn xs ghost danger" data-del="persons|${i}">×</button>` : ''}</div>`;
-      })
+  /* 12-01 19:59 망령 「UI 꼬라지 … 이게 최선이니?」: 인물란은 한 줄 칸 나열이 아니라 인물마다 카드 — 이름 / 얻은 정보(거처 · 비밀 · 오의 알약 단추) / 감정(플러스 여섯 · 마이너스 여섯 칩 — EMOS 가 플러스 · 마이너스 차례) / 메모.
+     보기에서는 감정 낙관(플러스 풀빛 · 마이너스 붉은빛)과 얻은 정보만 */
+  const EMO_PLUS = EMOS.filter((e, k) => e && k % 2 === 1);
+  const EMO_MINUS = EMOS.filter((e, k) => e && k % 2 === 0);
+  const emoSide = name => (EMO_PLUS.includes(name) ? 'plus' : EMO_MINUS.includes(name) ? 'minus' : '');
+  const PERSON_INFO = [
+    ['loc', '거처'],
+    ['secret', '비밀'],
+    ['ougi', '오의']
+  ];
+  function personEditHtml(p, i) {
+    const pills = PERSON_INFO.map(
+      ([f, label]) =>
+        `<label class="sgpill"><input type="checkbox" ${p[f] ? 'checked' : ''} data-lc="persons|${i}|${f}"><span>${label}</span></label>`
+    ).join('');
+    const chip = (name, side) =>
+      `<label class="sgechip ${side}"><input type="radio" name="sgemo_${i}" value="${esc(name)}" ${name === (p.emo || '') ? 'checked' : ''} data-li="persons|${i}|emo"><span>${esc(name || '없음')}</span></label>`;
+    const other = p.emo && !emoSide(p.emo) ? chip(p.emo, '') : '';
+    return `<div class="sgpc"><div class="sgpch">${inputOf('persons', i, 'n', p.n, '인물 이름')}<button type="button" class="btn xs ghost danger" data-del="persons|${i}" aria-label="이 인물 지우기">×</button></div><div class="sgpcr"><small>얻은 정보</small>${pills}</div><div class="sgpcr"><small>감정</small><div class="sgemos"><div>${EMO_PLUS.map(e => chip(e, 'plus')).join('')}</div><div>${EMO_MINUS.map(e => chip(e, 'minus')).join('')}</div><div>${chip('', '')}${other}</div></div></div>${inputOf('persons', i, 'etc', p.etc, '메모')}</div>`;
+  }
+  function personViewHtml(p) {
+    const got = PERSON_INFO.filter(([f]) => p[f])
+      .map(([, label]) => `<span class="sgpill on"><span>${label}</span></span>`)
       .join('');
-    return `${secHead(s, 'persons', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="persons">＋ 인물</button>' : '')}${rows || '<div class="sgnone">아직 없어요</div>'}`;
+    return `<div class="sgpc view"><div class="sgpch"><b>${esc(p.n || '')}</b>${p.emo ? `<span class="sgeseal ${emoSide(p.emo)}">${esc(p.emo)}</span>` : ''}</div>${got ? `<div class="sgpcr"><small>얻은 정보</small>${got}</div>` : ''}${p.etc ? `<div class="small dim">${esc(p.etc)}</div>` : ''}</div>`;
+  }
+  function personHtml(s, E) {
+    const cards = (s.persons || []).map((p, i) => (E ? personEditHtml(p, i) : personViewHtml(p))).join('');
+    return `${secHead(s, 'persons', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="persons">＋ 인물</button>' : '')}${cards ? `<div class="sgpcs">${cards}</div>` : '<div class="sgnone">아직 없어요 — 웹툴에서 감정을 맺거나 정보를 얻으면 여기에 적혀요</div>'}`;
   }
   function sheetHtml(view, id) {
     const E = canFull(view, id);
