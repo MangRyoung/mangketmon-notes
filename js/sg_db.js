@@ -25,32 +25,149 @@ window.NT_SG_DB = (() => {
   ];
   const POS = {};
   SKILLS.forEach((row, r) => row.forEach((name, c) => (POS[name] = [r, c])));
-  /* 12-01 감우: 변조 기본 여섯 가지 — auto 는 웹툴 자동화가 읽는 값(무엇을 막는지 · 사이클 끝 회복 특기). 글은 요약이라 GM 이 DB 화면에서 룰북대로 고친다 */
+  /* 12-01 망령 「변조도 제대로 DB 등록해서 자동화 할 수 있게 · 아이콘이랑 같이」: 변조표 · 전국변조표 열둘.
+     auto = 웹툴 자동화가 읽는 값, cure = 회복 판정 특기, when = 회복 판정을 하는 때(cycle 사이클 끝 · scene 장면 끝에 그냥 풀림), stack = 겹쳐 걸림.
+     여기 글은 한 줄 요약 — 룰 원문은 GM 이 넣은 공유 DB 쪽에 있다 */
   const HENCHO_SEED = [
-    { n: '고장', auto: 'tool_lock', cure: '기계조작', stack: false, fx: '닌구를 쓸 수 없다.' },
-    { n: '마비', auto: 'skill_lock', cure: '신체조작', stack: true, fx: '가진 특기 중 무작위 하나를 쓸 수 없다. 겹쳐 걸린다.' },
-    { n: '중상', auto: 'life_on_act', cure: '생존술', stack: false, fx: '자기 차례에 행동하면 무작위 분야의 생명력을 1점 잃는다.' },
-    { n: '행방불명', auto: 'absent', cure: '경제력', stack: false, fx: '메인 페이즈 동안 남의 장면에 나올 수 없다.' },
-    { n: '망각', auto: 'emo_lock', cure: '기억술', stack: true, fx: '가진 감정 중 무작위 하나가 없는 것으로 다뤄진다. 겹쳐 걸린다.' },
-    { n: '저주', auto: 'ninpo_lock', cure: '저주술', stack: true, fx: '가진 인법 중 무작위 하나를 쓸 수 없다. 겹쳐 걸린다.' },
-    { n: '불덩어리', auto: '', cure: '', stack: false, fx: '' },
-    { n: '맹독', auto: '', cure: '', stack: false, fx: '' },
-    { n: '기아', auto: '', cure: '', stack: false, fx: '' },
-    { n: '잔류물', auto: '', cure: '', stack: false, fx: '' },
-    { n: '야망', auto: '', cure: '', stack: false, fx: '' },
-    { n: '최면', auto: '', cure: '', stack: false, fx: '' }
+    { n: '고장', icon: '🔧', table: '변조표', no: 1, auto: 'tool_lock', cure: '기계조작', when: 'cycle', stack: false, fx: '닌자도구를 쓸 수 없다.' },
+    {
+      n: '마비',
+      icon: '⚡',
+      table: '변조표',
+      no: 2,
+      auto: 'skill_lock',
+      cure: '신체조작',
+      when: 'cycle',
+      stack: true,
+      fx: '특기 하나를 무작위로 못 쓴다.'
+    },
+    {
+      n: '중상',
+      icon: '🩸',
+      table: '변조표',
+      no: 3,
+      auto: 'dmg_on_judge',
+      cure: '생존술',
+      when: 'cycle',
+      stack: false,
+      fx: '명중 · 정보 · 감정 판정마다 접근전 대미지 1.'
+    },
+    {
+      n: '행방불명',
+      icon: '🌫',
+      table: '변조표',
+      no: 4,
+      auto: 'absent',
+      cure: '경제력',
+      when: 'cycle',
+      stack: false,
+      fx: '남의 장면에 나올 수 없다.'
+    },
+    {
+      n: '망각',
+      icon: '💭',
+      table: '변조표',
+      no: 5,
+      auto: 'emo_lock',
+      cure: '기억술',
+      when: 'cycle',
+      stack: true,
+      fx: '감정 하나를 무작위로 없는 것으로 본다.'
+    },
+    {
+      n: '저주',
+      icon: '🧿',
+      table: '변조표',
+      no: 6,
+      auto: 'ninpo_lock',
+      cure: '저주술',
+      when: 'cycle',
+      stack: true,
+      fx: '인법 하나를 무작위로 못 쓴다.'
+    },
+    {
+      n: '최면',
+      icon: '🌀',
+      table: '전국변조표',
+      no: 1,
+      auto: 'battle_toll',
+      cure: '의기',
+      when: 'cycle',
+      stack: false,
+      fx: '전투 시작에 생명력 1 을 내지 않으면 탈락.'
+    },
+    {
+      n: '불덩어리',
+      icon: '🔥',
+      table: '전국변조표',
+      no: 2,
+      auto: 'fumble_up',
+      cure: '',
+      when: 'scene',
+      stack: true,
+      fx: '펌블치 +1, 펌블이면 접근전 대미지 1.'
+    },
+    {
+      n: '맹독',
+      icon: '☠',
+      table: '전국변조표',
+      no: 3,
+      auto: 'round_odd',
+      cure: '독술',
+      when: 'cycle',
+      stack: true,
+      fx: '라운드 끝 1D6 홀수면 생명력 1 감소.'
+    },
+    {
+      n: '기아',
+      icon: '🍚',
+      table: '전국변조표',
+      no: 4,
+      auto: 'round_even',
+      cure: '병량술',
+      when: 'cycle',
+      stack: true,
+      fx: '라운드 끝 1D6 짝수면 생명력 1 감소.'
+    },
+    {
+      n: '잔류물',
+      icon: '🗡',
+      table: '전국변조표',
+      no: 5,
+      auto: 'no_heal',
+      cure: '고문술',
+      when: 'cycle',
+      stack: false,
+      fx: '생명력을 회복할 수 없다.'
+    },
+    {
+      n: '야망',
+      icon: '👑',
+      table: '전국변조표',
+      no: 6,
+      auto: 'hit_up',
+      cure: '빙의술',
+      when: 'cycle',
+      stack: false,
+      fx: '명중 판정 +1, 그 밖의 판정 -1.'
+    }
   ];
   const HENCHO_AUTO = [
     ['', '손으로 처리'],
-    ['tool_lock', '닌구 못 씀'],
+    ['tool_lock', '닌자도구 못 씀'],
     ['skill_lock', '특기 하나 막힘 (무작위)'],
     ['ninpo_lock', '인법 하나 막힘 (무작위)'],
     ['emo_lock', '감정 하나 막힘 (무작위)'],
-    ['life_on_act', '행동하면 생명력 1 잃음'],
+    ['dmg_on_judge', '명중 · 정보 · 감정 판정마다 접근전 대미지 1'],
     ['absent', '남의 장면에 못 나옴'],
-    ['fumble_up', '펌블 값 +1'],
-    ['life_each_round', '라운드 끝마다 생명력 1 잃음']
+    ['battle_toll', '전투 시작에 생명력 1 을 내거나 탈락'],
+    ['fumble_up', '펌블치 +1 · 펌블이면 접근전 대미지 1'],
+    ['round_odd', '라운드 끝 1D6 홀수면 생명력 1'],
+    ['round_even', '라운드 끝 1D6 짝수면 생명력 1'],
+    ['no_heal', '생명력 회복 못 함'],
+    ['hit_up', '명중 +1 · 그 밖의 판정 -1']
   ];
+  const HENCHO_TABLES = ['변조표', '전국변조표'];
   const DB = { ninpo: [], bg: [], mod: [], school: [], hencho: HENCHO_SEED.slice(), at: '', ready: false, loading: null };
   const store = () => window.NT_STORE;
 
@@ -291,5 +408,23 @@ window.NT_SG_DB = (() => {
   }
   const find = (list, name) => DB[list].find(x => x.n === name) || null;
 
-  return { DB, LISTS, FIELDS, SKILLS, POS, HENCHO_AUTO, load, saveList, stamp, importText, readImport, dist, target, fieldGaps, find };
+  return {
+    DB,
+    LISTS,
+    FIELDS,
+    SKILLS,
+    POS,
+    HENCHO_AUTO,
+    HENCHO_TABLES,
+    HENCHO_SEED,
+    load,
+    saveList,
+    stamp,
+    importText,
+    readImport,
+    dist,
+    target,
+    fieldGaps,
+    find
+  };
 })();
