@@ -221,20 +221,31 @@
     return `<div class="row sgcounts">${chips}</div><div class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
   }
   /* 12-01 망령 「여기도 좀 제대로 꾸며놓으시고요」: 머리칸 = 큰 초상 + 이름 줄(이름 · 유파 · 계급) + 신상 칸 + 긴 글 칸(법식 · 숙적), 그 아래 「작성 점검」 상자 */
+  /* 12-01 망령 「유파는 왜 리스트업이 안되는 것이고」: 유파는 DB 유파 표에서 고른다(적어 넣는 칸 + 자동완성이 아니라 목록). 표에 없는 이름이 이미 적혀 있으면 그것도 목록에 남긴다.
+     DB 를 아직 못 읽었으면 적는 칸으로 */
+  function schoolPick(s, E) {
+    if (!E) return `<span class="sgv">${esc(s.school || '—')}</span>`;
+    const names = X().DB.school.map(x => x.n);
+    if (!names.length) return `<input type="text" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름">`;
+    const extra = s.school && !names.includes(s.school) ? [s.school] : [];
+    return `<select data-f="school"><option value="">유파 고르기</option>${extra
+      .concat(names)
+      .map(n => `<option ${n === s.school ? 'selected' : ''}>${esc(n)}</option>`)
+      .join('')}</select>`;
+  }
+  /* 12-01 망령 「포켓몬 처럼 카드랄까 닌자 두루마리 같은 느낌으로 꾸며도 되잖아」: 머리칸은 두루마리 한 폭 — 위아래 축(sgrod) 사이 종이에 초상 액자 · 붓글씨 이름 · 계급 낙관.
+     고칠 때의 칸은 상자가 아니라 밑줄만 (css/sg.css .sgscroll) */
   function headHtml(s, E, npc) {
-    const schools = X()
-      .DB.school.map(x => `<option value="${esc(x.n)}">`)
-      .join('');
-    const school = E
-      ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>`
-      : `<span class="sgv">${esc(s.school || '—')}</span>`;
+    const school = schoolPick(s, E);
     const port = `<div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>`;
-    const top = `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}</div>`;
+    const top = E
+      ? `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}</div>`
+      : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
     const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}</div>`;
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div>`;
     const cond = condHtml(s);
     const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b><span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
-    return `<div class="sghead">${port}<div class="sgid">${top}${who}${long}</div></div>${check}`;
+    return `<div class="sgscroll"><i class="sgrod"></i><div class="sghead">${port}<div class="sgid">${top}${who}${long}</div></div><i class="sgrod"></i></div>${check}`;
   }
   function lifeHtml(s, E) {
     const boxes = X()
@@ -323,14 +334,15 @@
     return `<select data-li="${list}|${i}|skill"><option value="">없음 · 자유</option>${groups}${val && !X().POS[val] ? `<option selected>${esc(val)}</option>` : ''}</select>`;
   }
   const meta = text => (text ? `<span class="sgmeta">${esc(text)}</span>` : '');
-  /* 12-01 망령 「그냥 클릭해서 변경창에 들어가거나 드래그로 순서조절 정도는 되어야지」: 카드 머리를 누르면 펼쳐지고, 손잡이(⠿)를 끌어 순서를 바꾼다. 손가락 화면에서는 ▲▼ */
+  /* 12-01 망령 「그냥 클릭해서 변경창에 들어가거나 드래그로 순서조절 정도는 되어야지」: 카드 머리를 누르면 펼쳐지고, 끌어서 순서를 바꾼다. 손가락 화면에서는 ▲▼.
+     12-01 망령 「드래그칸 … 하지 말고 그냥 아무거나 누를 수 있게」: 손잡이를 없애고 줄 어디를 잡아도 끌린다 — 접힌 줄은 카드 통째로, 펼친 줄은 머리만(칸 안 글을 고를 수 있게) */
   function rowCard(list, i, x, E, head, body, form) {
     const open = E && U.open.has(`${list}|${i}`);
-    const grip = E ? `<span class="sggrip" draggable="true" data-grip="${list}|${i}" title="끌어서 순서 바꾸기">⠿</span>` : '';
+    const grab = E ? `draggable="true" data-grip="${list}|${i}"` : '';
     const tools = E
       ? `<span class="sp"></span><span class="sgmove"><button type="button" class="btn xs ghost" data-move="${list}|${i}|-1" aria-label="위로">▲</button><button type="button" class="btn xs ghost" data-move="${list}|${i}|1" aria-label="아래로">▼</button></span>${eye(x.pub, `data-pubt="${list}|${i}"`, true)}<button type="button" class="btn xs ${open ? '' : 'ghost'}" data-edit="${list}|${i}">${open ? '접기' : '고치기'}</button><button type="button" class="btn xs ghost danger" data-del="${list}|${i}" aria-label="지우기">×</button>`
       : '';
-    return `<div class="sgrow ${open ? 'open' : ''} ${E ? 'can' : ''}" ${E ? `data-row="${list}|${i}"` : ''}><div class="sgrh">${grip}<b class="sgname">${esc(x.n || '(이름 없음)')}</b>${head}${tools}</div>${body}${open ? `<div class="sgform">${form}</div>` : ''}</div>`;
+    return `<div class="sgrow ${open ? 'open' : ''} ${E ? 'can' : ''}" ${E ? `data-row="${list}|${i}"` : ''} ${open ? '' : grab}><div class="sgrh" ${open ? grab : ''}><b class="sgname">${esc(x.n || '(이름 없음)')}</b>${head}${tools}</div>${body}${open ? `<div class="sgform">${form}</div>` : ''}</div>`;
   }
   function moveRow(s, list, from, to) {
     const rows = s[list] || [];
@@ -339,7 +351,7 @@
     [...U.open].filter(k => k.startsWith(list + '|')).forEach(k => U.open.delete(k));
     return true;
   }
-  /* 끌어 놓기: 손잡이에서 잡아 같은 목록의 다른 줄 위에 놓는다 */
+  /* 끌어 놓기: 줄을 잡아 같은 목록의 다른 줄 위에 놓는다 */
   let DRAG = null;
   function onDrag(e, view) {
     const row = e.target.closest && e.target.closest('.sgrow[data-row]');
@@ -422,7 +434,7 @@
     const tools = E
       ? `<span class="sp"></span>${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
       : '';
-    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개 · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="small dim">없음</div>')}${hid}`;
+    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개 · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
   }
   function personHtml(s, E) {
     const rows = (s.persons || [])
@@ -437,7 +449,7 @@
         return `<div class="sgrh sgperson">${nm}${chk('loc', '거처')}${chk('secret', '비밀')}${chk('ougi', '오의')}${emo}${etc}${E ? `<button type="button" class="btn xs ghost danger" data-del="persons|${i}">×</button>` : ''}</div>`;
       })
       .join('');
-    return `${secHead(s, 'persons', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="persons">＋ 인물</button>' : '')}${rows || '<div class="small dim">없음</div>'}`;
+    return `${secHead(s, 'persons', E, E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="persons">＋ 인물</button>' : '')}${rows || '<div class="sgnone">아직 없어요</div>'}`;
   }
   function sheetHtml(view, id) {
     const E = canFull(view, id);
