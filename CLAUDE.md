@@ -34,5 +34,5 @@
 - 조각으로 나눈 파일은 아직 없다(가장 큰 파일이 4,000줄쯤 — 넘기면 웹툴 · 제작기의 `tools/parts.js` 방식으로).
 - **판 번호 자리**: `index.html` 의 `?v=숫자`(1씩 올린다) 와 날짜 꼴 번호. 제작기 fx 를 부르는 번호는 `js/wordhelp.js`.
 - 웹툴과 같이 쓰는 기능(학교 게시판 등)은 웹툴 쪽과 같이 고친다.
-- **시노비가미**(`js/sg_db.js` · `js/sg_ui.js` · 캠페인 설정 `data.sys = 'sg'`): `sg_db.js` 는 웹툴 시노비 방도 그대로 불러 쓴다 — 고치면 웹툴 `index.html` 의 `OM_LAZY.sgdb` 판 번호도 올린다. 인법 · 배경 · 변조 자료는 저장소에 두지 않는다(공유 DB kind `sgdb`). `css/shinobi.css` 는 웹툴 저장소의 `tools/theme_sg.js` 가 만드는 파일.
+- **시노비가미**(`js/sg_db.js` · `js/sg_ui.js` · 캠페인 설정 `data.sys = 'sg'`): `sg_db.js` 는 웹툴 시노비 방도 그대로 불러 쓴다 — 고치면 웹툴 `index.html` 의 `OM_LAZY.sgdb` 판 번호도 올린다. 인법 · 배경 · 변조 자료는 저장소에 두지 않는다(공유 DB kind `sgdb`). `css/shinobi.css` · `css/white.css` 는 웹툴 저장소의 `tools/theme_light.js` 가 만드는 파일(직접 고치지 않는다).
 - **비밀 설정(정체 · 과거 · 시나리오)은 GM 만 보이는 자리에만.** 쓴 뒤 PL 에게 안 보이는지 확인한다.
