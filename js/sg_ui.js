@@ -217,7 +217,7 @@
       return `<span class="sgcond ${fine ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${fine ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`;
     };
     const chips = rank
-      ? rank.rows.map(chip).join('') + `<span class="sgcond">계급 공적점 ${rank.merit}</span>`
+      ? rank.rows.map(chip).join('') + `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>`
       : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
     return `<div class="row sgcounts" style="gap:4px;margin-top:4px">${chips}<span class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</span></div>`;
   }

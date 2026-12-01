@@ -436,11 +436,16 @@ window.NT_SG_DB = (() => {
   }
   /* 12-01 망령 「중닌 특기 6 인법 접공+4개 오의 1개 · 중닌두가 공적점 10점에 인법 하나 추가 · 상닌이 공적점 20에 특기 7에 인법 접공+6개에 오의 2개」
      12-01 망령 「배경 갯수제한은 캐매시, 각 세션마다 장단점 각 1개까지 습득가능, 중닌은 최대 각 2개 보유, 계급 오를때마다 최대치 하나 추가」 — bg = 장점 · 단점 각각의 최대(upTo: 그 이하면 됨).
-     계급별 한도 — 인법 수는 접근전공격을 뺀 수. 표에 없는 계급은 따지지 않는다(받으면 줄을 더한다) */
+     12-01 망령이 준 계급표(쿠사 1/4/없음 … 두령 8/8/3 · 공적점 10/20/50/100 소비). 인법 수는 접근전공격을 뺀 수. 배경 한도는 중급닌자 2 부터 계급마다 +1 (그 아래 계급은 따지지 않는다) */
   const RANK_LIMIT = {
+    쿠사: { skills: 4, ninpo: 1, ougi: 0, merit: 0 },
+    하급닌자: { skills: 5, ninpo: 2, ougi: 0, merit: 0 },
+    '하급닌자 지휘관': { skills: 5, ninpo: 3, ougi: 0, merit: 0 },
     중급닌자: { skills: 6, ninpo: 4, ougi: 1, merit: 0, bg: 2 },
     '중급닌자 지휘관': { skills: 6, ninpo: 5, ougi: 1, merit: 10, bg: 3 },
-    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20, bg: 4 }
+    상급닌자: { skills: 7, ninpo: 6, ougi: 2, merit: 20, bg: 4 },
+    '상급닌자 지휘관': { skills: 7, ninpo: 7, ougi: 2, merit: 50, bg: 5 },
+    두령: { skills: 8, ninpo: 8, ougi: 3, merit: 100, bg: 6 }
   };
   const FREE_NINPO = '접근전공격';
   /* 시트의 수와 계급 한도 → [{label, have, max}] + merit (계급이 표에 없으면 null) */
@@ -456,7 +461,7 @@ window.NT_SG_DB = (() => {
         { label: '오의', have: (sheet.ougi || []).length, max: limit.ougi },
         { label: '배경 장점', have: (sheet.bg || []).filter(b => b.type === '장점').length, max: limit.bg, upTo: true },
         { label: '배경 단점', have: (sheet.bg || []).filter(b => b.type === '단점').length, max: limit.bg, upTo: true }
-      ]
+      ].filter(r => r.max != null)
     };
   }
   /* ----- 인법 자동화 (12-01 망령 「4판이나 포켓몬처럼 자동화 구문 넣어볼만한거 있으면 넣어봐」) -----
