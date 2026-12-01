@@ -218,15 +218,23 @@
     const chips = rank
       ? rank.rows.map(chip).join('') + `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>`
       : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
-    return `<div class="row sgcounts" style="gap:4px;margin-top:4px">${chips}<span class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</span></div>`;
+    return `<div class="row sgcounts">${chips}</div><div class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
   }
+  /* 12-01 망령 「여기도 좀 제대로 꾸며놓으시고요」: 머리칸 = 큰 초상 + 이름 줄(이름 · 유파 · 계급) + 신상 칸 + 긴 글 칸(법식 · 숙적), 그 아래 「작성 점검」 상자 */
   function headHtml(s, E, npc) {
     const schools = X()
       .DB.school.map(x => `<option value="${esc(x.n)}">`)
       .join('');
-    return `<div class="sghead"><div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>
-    <div class="sgfields">${lab('이름', text(s, 'name', E))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}${lab('유파', E ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>` : `<span class="sgv">${esc(s.school || '—')}</span>`)}${lab('계급', pick(s, 'rank', E, RANKS))}${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div></div>
-    <div class="row sgtools"><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}${condHtml(s)}</div>${E ? countsHtml(s) : ''}`;
+    const school = E
+      ? `<input type="text" list="sgSchools" data-f="school" value="${esc(s.school || '')}" placeholder="유파 이름"><datalist id="sgSchools">${schools}</datalist>`
+      : `<span class="sgv">${esc(s.school || '—')}</span>`;
+    const port = `<div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>`;
+    const top = `<div class="sgidtop">${lab('이름', text(s, 'name', E, '닌자의 이름', 'sgbig'))}${lab('유파', school)}${lab('계급', pick(s, 'rank', E, RANKS))}${npc ? lab('분류', pick(s, 'kind', E, NPC_KINDS)) : ''}</div>`;
+    const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', text(s, 'belief', E))}</div>`;
+    const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}</div>`;
+    const cond = condHtml(s);
+    const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b><span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
+    return `<div class="sghead">${port}<div class="sgid">${top}${who}${long}</div></div>${check}`;
   }
   function lifeHtml(s, E) {
     const boxes = X()
