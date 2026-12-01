@@ -159,6 +159,17 @@
     N().toast('저장했어요');
     N().render();
   }
+  /* 12-01 17:35 망령 (시노비 도안 · 핸드아웃 배부) 「둘 다」: 도안(js/sg_plan.js)의 「시트에 넣기」 — 그 PC 닌자 시트의 사명 · 비밀만 고쳐 저장한다.
+     저장 길은 save 와 같다: 온 시트는 pcp(그 PL 과 GM 만), 공개 사본은 pubOf 가 거른 것만 pc 에. 비밀 칸의 공개 설정(secPub)은 건드리지 않는다 */
+  async function handout(id, mission, secret) {
+    const head = N().data('pc', id) || {};
+    const sheet = N().clone(Object.assign(blank(head.name), { img: head.image || '' }, stored('sgpc', id) || {}));
+    Object.assign(sheet, { mission, secret });
+    delete U.draft[key('sgpc', id)];
+    const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: sheet });
+    const pub = Object.assign({}, head, { sg: pubOf(sheet) });
+    return (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
+  }
   async function create(view) {
     const npc = KINDS[view].npc;
     const name = await N().promptBox(npc ? '새 NPC · 요마 이름' : '새 닌자 이름', '', '');
@@ -1176,5 +1187,5 @@
   N().MOD.sgpc = { render: el => renderSheets(el, 'sgpc') };
   N().MOD.sgnpc = { render: el => renderSheets(el, 'sgnpc') };
   N().MOD.sgdb = { render: renderDb };
-  window.NT_SG = { pubOf, gapsOf, sheetOf };
+  window.NT_SG = { pubOf, gapsOf, sheetOf, handout };
 })();

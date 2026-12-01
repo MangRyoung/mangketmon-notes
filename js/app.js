@@ -97,6 +97,7 @@ window.NT = (() => {
     ['sgnpc', 'NPC · 요마'],
     ['sgdb', '시노비 DB'],
     ['sgscene', '장면표'],
+    ['sgplan', '도안'],
     ['blue', '도안'],
     ['cast', '조직'],
     ['dgp', '던전'],
@@ -113,7 +114,7 @@ window.NT = (() => {
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan', 'logs']],
-    ['scen', '시나리오', ['blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['sgplan', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS[1];
@@ -129,11 +130,13 @@ window.NT = (() => {
     ['sg', '시노비가미']
   ];
   const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
-  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene'];
+  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene', 'sgplan'];
   const MK_VIEWS = ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'dgp'];
   /* 12-01 망령 「장면표는 GM이 설정해서 제작」: 장면표(sgscene · js/sg_scene.js)는 GM 에게만 보인다 */
-  const sgOk = v => sysOf() === 'sg' && (v === 'sgscene' ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
-  const subOk = v => (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && MK_VIEWS.includes(v) ? false : mkOk(v));
+  /* 12-01 17:33 망령 「도안은 기본 도안을 푸키먼이 아니라 시노비답게」: 시노비 캠페인의 도안 = sgplan(js/sg_plan.js · GM 만 — 비밀 글이 있다). 망켓몬 도안(blue)은 숨긴다 */
+  const SG_GM_VIEWS = ['sgscene', 'sgplan'];
+  const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
+  const subOk = v => (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
   const firstSub = t => t[2].find(subOk) || t[2][0];
   const subGet = t => {
     try {

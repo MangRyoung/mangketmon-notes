@@ -165,3 +165,9 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 /* 12-01 17:36 망령 「계급 토큰 크기 신념 리스트 업 글자 너무 투명하게 보여」: 머리칸의 고르는 칸 글자는 본문 빛깔 · 조금 굵게 */
 .sgscroll select,.sgscroll .sgpickbtn{color:var(--fg,#f4f4f4);opacity:1;font-weight:600}
 .sgscroll select option{color:var(--fg,#f4f4f4);background:var(--bg,#0a0a0a);font-weight:400}
+/* 12-01 시노비 도안(sg_plan) */
+.sgplan{max-width:980px}
+.sgplrow,.sgplhand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+.sgplrow>.sgf.w2{grid-column:span 2}
+.sgplrow>.sgf.full,.sgplrow>.row,.sgplhand>*{grid-column:1/-1}
+.sgplphase{margin-top:4px}
