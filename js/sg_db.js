@@ -464,6 +464,25 @@ window.NT_SG_DB = (() => {
       ].filter(r => r.max != null)
     };
   }
+  /* 12-01 망령 「오의는 리스트 중에서 고를 수 있게 · 장점/단점 커스텀 · 각각의 효과도 보여줘야」: 오의 효과 일곱 가지와 한 줄 풀이 (수치는 웹툴 sg_room.js 의 OUGI_FX 와 같게 둔다) */
+  const OUGI_INFO = [
+    ['크리티컬히트', '사거리 1 안의 상대 1명에게 접근전 대미지 4점'],
+    ['범위공격', '사거리 3 안의 상대를 원하는 만큼 골라 사격전 대미지 2점씩'],
+    ['불사신', '1D6 − 이 오의를 쓴 횟수만큼 생명력(또는 변조) 회복'],
+    ['절대방어', '생명력 감소를 4점까지 줄인다'],
+    ['완전성공', '판정을 굴리지 않고 성공(달성치 10)'],
+    ['판정방해', '누군가 굴린 판정 주사위 하나를 1로 바꾼다'],
+    ['추가인법', '정해 둔 인법을 쓸 수 있게 된다']
+  ];
+  /* 그 오의 효과에 붙일 수 있는 개조(강점 · 약점) — 개조 DB 의 습득제한 글에 효과 이름이 있거나 「모든 오의」, 「X 이외」면 X 만 빼고 */
+  function modsFor(fx, type) {
+    return DB.mod.filter(m => {
+      if (m.type !== type) return false;
+      const limit = String(m.limit || '');
+      if (/이외/.test(limit)) return !limit.split('이외')[0].includes(fx);
+      return !fx || limit.includes(fx) || /모든 오의/.test(limit);
+    });
+  }
   /* ----- 인법 자동화 (12-01 망령 「4판이나 포켓몬처럼 자동화 구문 넣어볼만한거 있으면 넣어봐」) -----
      웹툴 시노비 방이 인법을 쓸 때 읽는 값: {dmg:[{kind,n}], hencho:[이름], evadeMod, hitMod}.
      시트 인법 줄의 「자동화 구문」이 있으면 그것을, 없으면 효과 글을 읽는다(조건이 붙은 문장은 건너뛴다).
@@ -559,6 +578,8 @@ window.NT_SG_DB = (() => {
     schoolChecks,
     rankChecks,
     ninpoAuto,
-    ninpoAutoText
+    ninpoAutoText,
+    OUGI_INFO,
+    modsFor
   };
 })();

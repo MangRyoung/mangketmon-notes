@@ -24,9 +24,6 @@
 .sglife.ex{background:#101826;border-color:var(--blue);color:var(--blue)}
 .sglife.off{background:#2a060b;border-color:var(--red);color:var(--red2);text-decoration:line-through}
 .sglife:disabled{cursor:default}
-.sghens{margin-top:6px;gap:6px}
-.sghen{display:inline-flex;align-items:center;gap:4px;background:#2a1d00;border:1px solid var(--yel);color:var(--yel);padding:0 8px;font-size:12px}
-.sghen button{background:none;border:0;color:inherit;cursor:pointer;padding:0 2px}
 .sgskwrap{overflow-x:auto}
 .sgskill{display:grid;grid-template-columns:22px repeat(6,10px minmax(84px,1fr));gap:2px;min-width:640px}
 .sgrn{font-family:var(--mono);font-size:11px;color:var(--mute);align-self:center;text-align:center}
@@ -42,19 +39,55 @@
 .sgtoolrow{gap:10px}
 .sgtool{display:inline-flex;align-items:center;gap:4px}
 .sgtool i{font-style:normal;font-family:var(--mono);min-width:18px;text-align:center}
-.sgrow{border:1px solid var(--line);background:#0d0d0d;padding:6px 8px;margin-bottom:6px}
-.sgrh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
-.sgrh input.w0{width:64px}.sgrh input.w1{width:110px}.sgrh input.w2{width:170px}
+.sgperson input[type=text]{width:170px;max-width:100%}
 .sgperson{border-bottom:1px dashed var(--line);padding-bottom:4px}
 .sgtv{font-family:var(--mono);font-size:11px;color:var(--yel);border:1px solid var(--yel);padding:0 6px}
 .sgcond{font-size:11px;padding:0 6px;border:1px solid var(--line2);color:var(--mute);white-space:nowrap}
 .sgcond.ok{border-color:var(--ok);color:var(--ok)}
 .sgcond.no{border-color:var(--yel);color:var(--yel)}
-.sgauto{gap:6px;margin-top:4px}
-.sgauto input{flex:1;min-width:160px;font-size:12px}
-.sgpick{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
-.sgpi{text-align:left;background:#0d0d0d;border:1px solid var(--line);color:var(--fg);padding:6px 8px;cursor:pointer}
-.sgpi:hover{border-color:var(--red)}
+/* 12-01 망령 「UI를 이렇게 투박하게 해둘 이유는 없잖아」: 줄 카드 · 이름표 붙은 입력 칸 · 고르기 창 */
+.sghens{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.sghen{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;background:#1c1400;border-left:3px solid var(--yel);padding:5px 10px}
+.sghen b{color:var(--yel);white-space:nowrap}
+.sghen>.small{flex:1;min-width:180px}
+.sghen button,.sgmod button{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 4px;font-size:15px}
+.sgrow{border:1px solid var(--line);border-left:3px solid var(--line2);background:#0d0d0d;padding:8px 12px;margin-bottom:8px;min-width:0}
+.sgrow.open{border-color:var(--line2);border-left-color:var(--red)}
+.sgrh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sgname{font-size:15px;margin-right:2px}
+.sgmeta{font-size:11px;padding:1px 7px;border-radius:999px;background:#1b1b1b;color:var(--fg2);white-space:nowrap}
+.sgt-공격{border-color:var(--red);color:var(--red2)}
+.sgt-서포트,.sgt-장점{border-color:var(--ok);color:var(--ok)}
+.sgt-장비{border-color:var(--blue);color:var(--blue)}
+.sgt-단점{border-color:var(--yel);color:var(--yel)}
+.sgt-오의{background:var(--red);border-color:var(--red);color:#fff}
+.sgfx{font-size:13px;line-height:1.6;color:var(--fg);margin-top:5px}
+.sgflavor{font-style:italic;margin-top:3px}
+.sgform{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2)}
+.sgf{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sgf>span{font-size:11px;color:var(--mute);font-family:var(--lab)}
+.sgf>span i{font-style:normal;opacity:.75;margin-left:6px}
+.sgf.w2{grid-column:span 2}
+.sgf.full{grid-column:1/-1}
+.sgf input,.sgf select,.sgf textarea{width:100%;box-sizing:border-box;min-width:0}
+.sgmods{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.sgmods:empty{display:none}
+.sgmod{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:4px 10px;background:#141414;border-left:3px solid var(--ok)}
+.sgmod.weak{border-left-color:var(--yel)}
+.sgmod b{white-space:nowrap;color:var(--ok)}
+.sgmod.weak b{color:var(--yel)}
+.sgmod>.small{flex:1;min-width:180px}
+.sgpchips{gap:4px;margin-bottom:6px}
+.sgpsel{gap:6px}
+.sgpsel select{max-width:150px}
+.sgpick{display:flex;flex-direction:column;gap:6px;max-height:58vh;overflow:auto}
+.sgpi{background:#0d0d0d;border:1px solid var(--line);border-left:3px solid var(--line2);padding:7px 10px}
+.sgpi:hover{border-left-color:var(--red)}
+.sgpi.has{opacity:.6}
+@media (max-width:760px){
+  .sgf.w2{grid-column:1/-1}
+  .sgpsel select{max-width:none;flex:1 1 40%}
+}
 @media (max-width:760px){
   .sgwrap{grid-template-columns:1fr}
   .sglist{flex-direction:row;overflow-x:auto;padding-bottom:4px}

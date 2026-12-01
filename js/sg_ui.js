@@ -11,11 +11,10 @@
   const { $, $$, esc, cssu } = window.NT;
   const X = () => window.NT_SG_DB;
   const KINDS = { sgpc: { full: 'pcp', pub: 'pc', npc: false }, sgnpc: { full: 'sgn', pub: 'sgnp', npc: true } };
-  const U = { sel: {}, draft: {}, judge: false, dbTab: 'ninpo', dbQ: '', dbType: '' };
+  const U = { sel: {}, draft: {}, judge: true, open: new Set(), dbTab: 'ninpo', dbQ: '', dbType: '' };
   let ROOT = null;
   const RANKS = ['', '쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
   const NPC_KINDS = ['닌자', '일반인', '요마', '종자', '에니그마'];
-  const OUGI_FX = ['크리티컬히트', '범위공격', '불사신', '절대방어', '완전성공', '판정방해', '추가인법'];
   const EMOS = ['', '공감', '불신', '우정', '분노', '애정', '질투', '충성', '모멸', '동경', '열등감', '광신', '살의'];
   const TOOLS = ['병량환', '신통환', '둔갑부'];
   /* 칸 묶음 공개 기본값 — [열쇠, 이름, 처음부터 공개인지] */
@@ -243,18 +242,12 @@
     const chips = (s.hencho || [])
       .map((h, i) => {
         const d = X().find('hencho', h) || {};
-        return `<span class="sghen" title="${esc(d.fx || '')}${d.cure ? ` · 회복 《${esc(d.cure)}》` : ''}">${esc(d.icon || '')} ${esc(h)}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</span>`;
+        return `<div class="sghen"><b>${esc(d.icon || '')} ${esc(h)}</b><span class="small">${esc(d.fx || '')}</span>${d.cure ? `<span class="sgmeta">회복 《${esc(d.cure)}》</span>` : ''}${E ? `<button type="button" data-hdel="${i}" aria-label="변조 빼기">×</button>` : ''}</div>`;
       })
       .join('');
-    return `<div class="sgsec"><b>생명력 · 변조</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span>` : ''}</div>
+    return `<div class="sgsec"><b>생명력 · 변조</b>${E ? `<span class="row" style="gap:4px"><span class="small dim">추가 생명력</span><button type="button" class="btn xs ghost" data-ex="-1">−</button><b>${+s.exLife || 0}</b><button type="button" class="btn xs ghost" data-ex="1">＋</button></span><span class="sp"></span><button type="button" class="btn xs" data-pick="hencho">＋ 변조 걸기</button>` : ''}</div>
     <div class="sglifes">${boxes}${ex}</div>
-    <div class="row sghens">${chips || '<span class="small dim">변조 없음</span>'}${
-      E
-        ? `<select data-hadd><option value="">＋ 변조</option>${X()
-            .DB.hencho.map(h => `<option value="${esc(h.n)}">${esc((h.icon || '') + ' ' + h.n)}</option>`)
-            .join('')}</select>`
-        : ''
-    }</div>`;
+    <div class="sghens">${chips || '<span class="small dim">변조 없음</span>'}</div>`;
   }
   function skillHtml(s, E) {
     const gaps = gapsOf(s);
@@ -298,27 +291,79 @@
     const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
     return t ? `<span class="sgtv" title="${t.d ? `《${esc(t.by)}》에서 ${t.d}칸` : '가진 특기'}">목표 ${t.value}</span>` : '';
   };
-  const cell = (list, i, f, val, ph, cls) =>
-    `<input type="text" class="${cls || ''}" data-li="${list}|${i}|${f}" value="${esc(val || '')}" placeholder="${esc(ph || '')}">`;
+  const modList = text =>
+    String(text || '')
+      .split(/[,·/]+/)
+      .map(v => v.trim())
+      .filter(Boolean);
+  /* 12-01 망령 「UI를 이렇게 투박하게 해둘 이유는 없잖아」: 줄은 읽는 카드로 보이고, 「고치기」를 눌러야 이름표 붙은 입력 칸이 펼쳐진다 (U.open) */
+  const field = (label, html, cls) => `<label class="sgf ${cls || ''}"><span>${label}</span>${html}</label>`;
+  const inputOf = (list, i, f, val, ph) => `<input type="text" data-li="${list}|${i}|${f}" value="${esc(val || '')}" placeholder="${esc(ph || '')}">`;
+  const selectOf = (list, i, f, val, options) =>
+    `<select data-li="${list}|${i}|${f}">${options.map(o => `<option ${o === (val || '') ? 'selected' : ''}>${o}</option>`).join('')}${val && !options.includes(val) ? `<option selected>${esc(val)}</option>` : ''}</select>`;
+  const areaOf = (list, i, f, val, ph) =>
+    `<textarea data-li="${list}|${i}|${f}" rows="3" placeholder="${esc(ph || '')}">${esc(val || '')}</textarea>`;
+  function skillSelect(list, i, val) {
+    const groups = X()
+      .FIELDS.map(
+        (f, c) =>
+          `<optgroup label="${f}">${X()
+            .SKILLS.map(row => `<option ${row[c] === val ? 'selected' : ''}>${row[c]}</option>`)
+            .join('')}</optgroup>`
+      )
+      .join('');
+    return `<select data-li="${list}|${i}|skill"><option value="">없음 · 자유</option>${groups}${val && !X().POS[val] ? `<option selected>${esc(val)}</option>` : ''}</select>`;
+  }
+  const meta = text => (text ? `<span class="sgmeta">${esc(text)}</span>` : '');
+  function rowCard(list, i, x, E, head, body, form) {
+    const open = E && U.open.has(`${list}|${i}`);
+    const tools = E
+      ? `<span class="sp"></span>${eye(x.pub, `data-pubt="${list}|${i}"`, true)}<button type="button" class="btn xs ${open ? '' : 'ghost'}" data-edit="${list}|${i}">${open ? '접기' : '고치기'}</button><button type="button" class="btn xs ghost danger" data-del="${list}|${i}" aria-label="지우기">×</button>`
+      : '';
+    return `<div class="sgrow ${open ? 'open' : ''}"><div class="sgrh"><b class="sgname">${esc(x.n || '(이름 없음)')}</b>${head}${tools}</div>${body}${open ? `<div class="sgform">${form}</div>` : ''}</div>`;
+  }
+  const fxText = text => (text ? `<div class="sgfx pre">${esc(text)}</div>` : '');
   function ninpoRow(s, x, i, E) {
-    if (!E)
-      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.type || '')}</span><span class="small dim">《${esc(x.skill || '없음')}》 · 간격 ${esc(x.range || '없음')} · 코스트 ${esc(x.cost || '없음')}</span>${targetChip(s, x.skill)}${blockChips(s, x.n)}</div><div class="small pre">${esc(x.fx || '')}</div></div>`;
-    return `<div class="sgrow"><div class="sgrh">${cell('ninpo', i, 'n', x.n, '인법명', 'w2')}<select data-li="ninpo|${i}|type">${['공격', '서포트', '장비'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('ninpo', i, 'skill', x.skill, '지정특기', 'w1')}${cell('ninpo', i, 'range', x.range, '간격', 'w0')}${cell('ninpo', i, 'cost', x.cost, '코스트', 'w0')}${targetChip(s, x.skill)}${blockChips(s, x.n)}<span class="sp"></span>${eye(x.pub, `data-pubt="ninpo|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ninpo|${i}">×</button></div><textarea data-li="ninpo|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea><div class="row sgauto"><input type="text" data-li="ninpo|${i}|auto" value="${esc(x.auto || '')}" placeholder="자동화 구문 (비우면 효과 글을 읽어요)" title="접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1 — 띄어쓰기로 여럿"><span class="small dim">웹툴이 읽는 값: ${esc(X().ninpoAutoText(x) || '없음')}</span></div></div>`;
+    const auto = X().ninpoAutoText(x);
+    const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${meta(`《${x.skill || '없음'}》`)}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
+    const body = `${fxText(x.fx)}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
+    const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 변조:마비 · 회피-2 · 명중+1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 변조:마비'), 'full')}`;
+    return rowCard('ninpo', i, x, E, head, body, form);
+  }
+  /* 12-01 망령 「오의는 리스트 중에서 고를 수 있게 · 장점/단점 커스텀 · 각각의 효과도 보여줘야」: 강점 · 약점은 칩으로, 칩마다 개조 DB 의 효과 글 */
+  function modChips(x, i, E) {
+    const chips = (fieldName, type) =>
+      modList(x[fieldName])
+        .map((name, k) => {
+          const row = X().find('mod', name);
+          return `<div class="sgmod ${type === '강점' ? 'str' : 'weak'}"><b>${type} · ${esc(name)}</b><span class="small">${esc(row ? row.fx : '직접 적은 개조')}</span>${E ? `<button type="button" data-moddel="${i}|${fieldName}|${k}" aria-label="빼기">×</button>` : ''}</div>`;
+        })
+        .join('');
+    return chips('str', '강점') + chips('weak', '약점');
   }
   function ougiRow(s, x, i, E) {
-    if (!E)
-      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.fx || '')}</span><span class="small dim">《${esc(x.skill || '')}》${x.str ? ' · 강점 ' + esc(x.str) : ''}${x.weak ? ' · 약점 ' + esc(x.weak) : ''}</span>${targetChip(s, x.skill)}</div><div class="small pre">${esc(x.desc || '')}</div></div>`;
-    return `<div class="sgrow"><div class="sgrh">${cell('ougi', i, 'n', x.n, '오의명', 'w2')}<input type="text" class="w1" list="sgOugiFx" data-li="ougi|${i}|fx" value="${esc(x.fx || '')}" placeholder="효과">${cell('ougi', i, 'skill', x.skill, '지정특기', 'w1')}<input type="text" class="w1" list="sgStr" data-li="ougi|${i}|str" value="${esc(x.str || '')}" placeholder="강점"><input type="text" class="w1" list="sgWeak" data-li="ougi|${i}|weak" value="${esc(x.weak || '')}" placeholder="약점">${targetChip(s, x.skill)}<span class="sp"></span>${eye(x.pub, `data-pubt="ougi|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="ougi|${i}">×</button></div><textarea data-li="ougi|${i}|desc" rows="2" placeholder="설명 · 연출 대사 (웹툴 오의 컷인에 나와요)">${esc(x.desc || '')}</textarea></div>`;
+    const info = (X().OUGI_INFO.find(o => o[0] === x.fx) || [])[1] || '';
+    const head = `<span class="tag sgt-오의">${esc(x.fx || '효과 없음')}</span>${meta(`《${x.skill || '없음'}》`)}${targetChip(s, x.skill)}`;
+    const body = `${info ? `<div class="sgfx">${esc(info)}</div>` : ''}<div class="sgmods">${modChips(x, i, E)}</div>${
+      E
+        ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 약점</button></div>`
+        : ''
+    }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}`;
+    const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
+      '효과',
+      selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
+    )}${field('지정특기', skillSelect('ougi', i, x.skill))}${field('설명 · 연출 대사 <i>웹툴 오의 컷인에 나와요</i>', areaOf('ougi', i, 'desc', x.desc), 'full')}`;
+    return rowCard('ougi', i, x, E, head, body, form);
   }
   function bgRow(s, x, i, E) {
-    if (!E)
-      return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b><span class="tag">${esc(x.type || '')}</span><span class="small dim">공적점 ${esc(x.pt || '')}</span></div><div class="small pre">${esc(x.fx || '')}</div></div>`;
-    return `<div class="sgrow"><div class="sgrh">${cell('bg', i, 'n', x.n, '배경명', 'w2')}<select data-li="bg|${i}|type">${['장점', '단점'].map(t => `<option ${t === x.type ? 'selected' : ''}>${t}</option>`).join('')}</select>${cell('bg', i, 'pt', x.pt, '공적점', 'w0')}<span class="sp"></span>${eye(x.pub, `data-pubt="bg|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="bg|${i}">×</button></div><textarea data-li="bg|${i}|fx" rows="2" placeholder="효과">${esc(x.fx || '')}</textarea></div>`;
+    const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${meta(`공적점 ${x.pt || 0}`)}`;
+    const form = `${field('배경명', inputOf('bg', i, 'n', x.n), 'w2')}${field('타입', selectOf('bg', i, 'type', x.type, ['장점', '단점']))}${field('공적점', inputOf('bg', i, 'pt', x.pt))}${field('효과', areaOf('bg', i, 'fx', x.fx), 'full')}`;
+    return rowCard('bg', i, x, E, head, fxText(x.fx), form);
   }
   /* 12-01 망령 「세션 중 본인이 다른 소지품이나 프라이즈 획득하는건?」: 프라이즈 줄 (특수 닌자도구는 닌구 칸의 「＋ 특수닌구」) */
   function prizeRow(s, x, i, E) {
-    if (!E) return `<div class="sgrow"><div class="sgrh"><b>${esc(x.n || '')}</b></div><div class="small pre">${esc(x.fx || '')}</div></div>`;
-    return `<div class="sgrow"><div class="sgrh">${cell('prize', i, 'n', x.n, '프라이즈 이름', 'w2')}<span class="sp"></span>${eye(x.pub, `data-pubt="prize|${i}"`, true)}<button type="button" class="btn xs ghost danger" data-del="prize|${i}">×</button></div><textarea data-li="prize|${i}|fx" rows="2" placeholder="효과 · 비밀">${esc(x.fx || '')}</textarea></div>`;
+    const form = `${field('프라이즈 이름', inputOf('prize', i, 'n', x.n), 'w2')}${field('효과 · 비밀', areaOf('prize', i, 'fx', x.fx), 'full')}`;
+    return rowCard('prize', i, x, E, '', fxText(x.fx), form);
   }
   const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow };
   function listHtml(s, list, E) {
@@ -338,8 +383,8 @@
         const emo = E
           ? `<select data-li="persons|${i}|emo">${EMOS.map(e => `<option ${e === (p.emo || '') ? 'selected' : ''}>${e}</option>`).join('')}</select>`
           : `<span class="small">${esc(p.emo || '')}</span>`;
-        const nm = E ? cell('persons', i, 'n', p.n, '인물명', 'w2') : `<b>${esc(p.n || '')}</b>`;
-        const etc = E ? cell('persons', i, 'etc', p.etc, '기타', 'w2') : `<span class="small dim">${esc(p.etc || '')}</span>`;
+        const nm = E ? inputOf('persons', i, 'n', p.n, '인물명') : `<b>${esc(p.n || '')}</b>`;
+        const etc = E ? inputOf('persons', i, 'etc', p.etc, '기타') : `<span class="small dim">${esc(p.etc || '')}</span>`;
         return `<div class="sgrh sgperson">${nm}${chk('loc', '거처')}${chk('secret', '비밀')}${chk('ougi', '오의')}${emo}${etc}${E ? `<button type="button" class="btn xs ghost danger" data-del="persons|${i}">×</button>` : ''}</div>`;
       })
       .join('');
@@ -355,13 +400,6 @@
     const bar = E
       ? `<div class="sgbar ${dirty ? 'dirty' : ''}"><span class="small">${dirty ? '고친 것이 있어요 — 저장해야 올라가요' : '눈 단추로 칸마다 공개 · 비공개를 정해요'}</span><span class="sp"></span>${npc ? `<label class="chk small"><input type="checkbox" data-open ${s.open ? 'checked' : ''}> PL 에게 보이기</label>` : ''}<button type="button" class="btn xs ghost danger" data-delchar>지우기</button><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn sm pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>`
       : '';
-    const lists = `<datalist id="sgOugiFx">${OUGI_FX.map(o => `<option value="${o}">`).join('')}</datalist><datalist id="sgStr">${X()
-      .DB.mod.filter(m => m.type === '강점')
-      .map(m => `<option value="${esc(m.n)}">`)
-      .join('')}</datalist><datalist id="sgWeak">${X()
-      .DB.mod.filter(m => m.type === '약점')
-      .map(m => `<option value="${esc(m.n)}">`)
-      .join('')}</datalist>`;
     const merit = has('merit') ? `${secHead(s, 'merit', E)}${text(s, 'merit', E, '공적점')}` : '';
     return `${bar}${headHtml(s, E, npc)}${lifeHtml(s, E)}
     ${has('skills') ? skillHtml(s, E) : hidden('특기')}
@@ -371,7 +409,7 @@
     ${has('secret') ? `${secHead(s, 'secret', E)}${area(s, 'secret', E, '비밀')}` : hidden('비밀')}
     ${has('persons') ? personHtml(s, E) : hidden('인물란')}
     ${has('story') ? `${secHead(s, 'story', E)}${area(s, 'story', E, '설정 · 백스토리')}` : hidden('설정')}
-    ${merit}${E ? lists : ''}`;
+    ${merit}`;
   }
   function cardHtml(view, c, cur) {
     const s = sheetOf(view, c.id);
@@ -450,7 +488,7 @@
     N().toast(t ? `《${name}》 판정 — 목표값 ${t.value}${t.d ? ` (《${t.by}》에서 ${t.d}칸)` : ' (가진 특기)'}` : '가진 특기가 없어요');
   }
   /* 누르면 초안을 고치는 단추들 (data-…) */
-  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school'];
+  const EDIT_KEYS = ['life', 'exlost', 'ex', 'hdel', 'field', 'gap', 'skill', 'tool', 'add', 'del', 'pubt', 'secvis', 'school', 'moddel', 'edit'];
   function onClick(e, view) {
     const id0 = U.sel[view];
     const b = e.target.closest('button');
@@ -471,6 +509,7 @@
       return N().render();
     }
     if (D.pick != null) return pickBox(view, id0, D.pick);
+    if (D.modpick != null) return pickMod(view, id0, D.modpick);
     if (!EDIT_KEYS.some(k => D[k] != null)) return;
     const s = draftOf(view, id0);
     if (D.life != null) s.life = Object.assign({}, s.life, { [D.life]: (s.life || {})[D.life] === false });
@@ -484,13 +523,21 @@
       s.gapsX = Array.from({ length: 6 }, (_, i) => !!(s.gapsX || [])[i]);
       s.gapsX[+D.gap] = !s.gapsX[+D.gap];
     } else if (D.skill != null) {
-      if (U.judge) return showTarget(s, D.skill);
       s.skills = (s.skills || []).includes(D.skill) ? s.skills.filter(x => x !== D.skill) : (s.skills || []).concat(D.skill);
     } else if (D.tool != null) s.tools = Object.assign({}, s.tools, { [D.tool]: Math.max(0, (+(s.tools || {})[D.tool] || 0) + +D.d) });
-    else if (D.add != null) addRow(s, D.add);
-    else if (D.del != null) {
+    else if (D.edit != null) U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
+    else if (D.add != null) {
+      addRow(s, D.add);
+      U.open.add(`${D.add}|${s[D.add].length - 1}`);
+    } else if (D.del != null) {
       const [list, i] = D.del.split('|');
       s[list].splice(+i, 1);
+      [...U.open].filter(k => k.startsWith(list + '|')).forEach(k => U.open.delete(k));
+    } else if (D.moddel != null) {
+      const [index, field, k] = D.moddel.split('|');
+      s.ougi[+index][field] = modList(s.ougi[+index][field])
+        .filter((_, n) => n !== +k)
+        .join(', ');
     } else if (D.pubt != null) {
       const [list, i] = D.pubt.split('|');
       s[list][+i].pub = !s[list][+i].pub;
@@ -541,83 +588,199 @@
     } else if (t.dataset.lc) {
       const [list, i, f] = t.dataset.lc.split('|');
       s[list][+i][f] = t.checked;
-    } else if (t.dataset.hadd != null && t.value) s.hencho = (s.hencho || []).concat(t.value);
-    else if (t.dataset.wrap != null) s.wrap = t.checked;
+    } else if (t.dataset.wrap != null) s.wrap = t.checked;
     else if (t.dataset.open != null) s.open = t.checked;
     else return;
     paint();
     markDirty(view, id);
   }
 
-  /* ----- DB 에서 고르기 (인법 · 배경) ----- */
+  /* ----- DB 에서 고르기 (인법 · 배경 · 변조 · 오의 개조) ----- */
+  /* 12-01 망령 「인법도 고르기 UI 개선하고 필터링도 좀 더 제대로」 「변조도 단순 리스트업 해두니까 효과도 잘 모르겠고」:
+     고르기 창 하나(openPicker)를 목록마다 표(PICK)로 쓴다. filters = [칸, 이름표] — 값 목록은 DB 에서 뽑는다 */
+  const fieldOf = x => (X().POS[x.skill] ? X().FIELDS[X().POS[x.skill][1]] : x.skill || '없음');
   const PICK = {
     ninpo: {
       name: '인법',
       types: ['공격', '서포트', '장비'],
-      line: x =>
-        `《${x.skill || '없음'}》 · 간격 ${x.range} · 코스트 ${x.cost} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
-      row: x => ({ n: x.n, type: x.type, skill: x.skill === '자유' || x.skill === '없음' ? '' : x.skill, range: x.range, cost: x.cost, fx: x.fx })
+      filters: [
+        ['school', '유파'],
+        ['sub', '하위유파'],
+        ['field', '특기 분야'],
+        ['range', '간격'],
+        ['cost', '코스트'],
+        ['rank', '계급 제한'],
+        ['book', '룰북']
+      ],
+      metas: x => [
+        `《${x.skill || '없음'}》`,
+        `간격 ${x.range}`,
+        `코스트 ${x.cost}`,
+        `${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''}`,
+        x.rank && x.rank !== '-' ? x.rank : '',
+        x.book
+      ],
+      blocks: (x, sheet) => X().ninpoBlocks(x, sheet),
+      okLabel: '배울 수 있는 것만',
+      has: (s, x) => (s.ninpo || []).some(r => r.n === x.n),
+      add: (s, x, pub) =>
+        (s.ninpo = (s.ninpo || []).concat({
+          n: x.n,
+          type: x.type,
+          skill: x.skill === '자유' || x.skill === '없음' ? '' : x.skill,
+          range: x.range,
+          cost: x.cost,
+          fx: x.fx,
+          pub
+        }))
     },
     bg: {
       name: '배경',
       types: ['장점', '단점'],
-      line: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}`,
-      row: x => ({ n: x.n, type: x.type, pt: x.pt, fx: x.fx })
+      filters: [['book', '룰북']],
+      metas: x => [`공적점 ${x.pt}`, x.limit, x.book],
+      has: (s, x) => (s.bg || []).some(r => r.n === x.n),
+      add: (s, x, pub) => (s.bg = (s.bg || []).concat({ n: x.n, type: x.type, pt: x.pt, fx: x.fx, pub }))
+    },
+    hencho: {
+      name: '변조',
+      types: [],
+      filters: [['table', '변조표']],
+      metas: x => [x.cure ? `회복 《${x.cure}》` : '', x.stack ? '겹침' : '', x.table],
+      title: x => `${x.icon || ''} ${x.n}`,
+      has: (s, x) => !x.stack && (s.hencho || []).includes(x.n),
+      add: (s, x) => (s.hencho = (s.hencho || []).concat(x.n))
     }
   };
+  const valueOf = (x, k) => String(k === 'field' ? fieldOf(x) : x[k] == null ? '' : x[k]);
+  function pickerBar(P, all, F) {
+    const chips = P.types.length
+      ? `<div class="row sgpchips">${['']
+          .concat(P.types)
+          .map(t => `<button type="button" class="chip ${F.type === t ? 'on' : ''}" data-ptype="${t}">${t || '전체'}</button>`)
+          .join('')}</div>`
+      : '';
+    const selects = P.filters
+      .map(([k, label]) => {
+        const values = [...new Set(all.filter(x => k !== 'sub' || !F.school || x.school === F.school).map(x => valueOf(x, k)))]
+          .filter(Boolean)
+          .sort();
+        return `<select data-pf="${k}" data-nodirty><option value="">${label}</option>${values.map(v => `<option ${F[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+      })
+      .join('');
+    const checks = P.blocks
+      ? `<label class="chk small"><input type="checkbox" data-pc="ok" data-nodirty ${F.ok ? 'checked' : ''}> ${P.okLabel}</label><label class="chk small"><input type="checkbox" data-pc="mine" data-nodirty ${F.mine ? 'checked' : ''}> 가진 특기만</label>`
+      : '';
+    return `${chips}<div class="row sgpsel">${selects}${checks}<button type="button" class="btn xs ghost" data-preset>필터 지우기</button></div>`;
+  }
+  function pickerItem(P, x, sheet) {
+    const blocks = P.blocks ? P.blocks(x, sheet) : [];
+    const has = P.has && P.has(sheet, x);
+    return `<div class="sgpi ${has ? 'has' : ''}"><div class="sgrh"><b class="sgname">${esc(P.title ? P.title(x) : x.n)}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}${P.metas(x).map(meta).join('')}${blocks.map(t => `<span class="sgcond no">⚠ ${esc(t)}</span>`).join('')}<span class="sp"></span>${has ? '<span class="sgcond ok">가지고 있음</span>' : ''}<button type="button" class="btn xs" data-n="${esc(x.n)}">넣기</button></div>${fxText(x.fx)}${x.flavor ? `<div class="small dim sgflavor">${esc(x.flavor)}</div>` : ''}</div>`;
+  }
+  /* cfg = { P, all, sheet(), add(x) } — 고르기 창. 넣어도 창은 열려 있어 여러 개를 이어 넣는다 */
+  function openPicker(cfg) {
+    const { P, all } = cfg;
+    const F = { type: '', ok: !!P.blocks, mine: false, more: 60 };
+    const md = N().openModal(
+      `<div class="mhead"><h2>${P.name} 고르기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><input type="search" id="sgpQ" data-nodirty placeholder="이름 · 효과 · 특기로 찾기" style="width:100%;margin-bottom:6px"><div id="sgpB"></div><div class="small dim" id="sgpC" style="margin:4px 0"></div><div class="sgpick" id="sgpL"></div>`,
+      'wide'
+    );
+    const draw = () => {
+      const sheet = cfg.sheet();
+      const q = $('#sgpQ', md).value.trim().toLowerCase();
+      const own = new Set(sheet.skills || []);
+      const hit = all.filter(
+        x =>
+          (!F.type || x.type === F.type) &&
+          P.filters.every(([k]) => !F[k] || valueOf(x, k) === F[k]) &&
+          (!q || [x.n, x.fx, x.school, x.sub, x.skill, x.alias, x.limit, x.flavor].join(' ').toLowerCase().includes(q)) &&
+          (!F.ok || !P.blocks(x, sheet).length) &&
+          (!F.mine || !X().POS[x.skill] || own.has(x.skill))
+      );
+      $('#sgpB', md).innerHTML = pickerBar(P, all, F);
+      $('#sgpC', md).textContent = `${hit.length}개 / 전체 ${all.length}개`;
+      $('#sgpL', md).innerHTML =
+        hit
+          .slice(0, F.more)
+          .map(x => pickerItem(P, x, sheet))
+          .join('') +
+        (hit.length > F.more
+          ? `<button type="button" class="btn ghost" data-pmore>${hit.length - F.more}개 더 보기</button>`
+          : hit.length
+            ? ''
+            : '<div class="empty">맞는 것이 없어요 — 필터를 풀어 보세요</div>') +
+        (cfg.custom ? `<button type="button" class="btn ghost" data-pcustom>DB 에 없는 것 직접 적기…</button>` : '');
+    };
+    draw();
+    $('#sgpQ', md).oninput = draw;
+    md.addEventListener('change', e => {
+      const D = e.target.dataset;
+      if (D.pf != null) {
+        F[D.pf] = e.target.value;
+        if (D.pf === 'school') F.sub = '';
+      } else if (D.pc != null) F[D.pc] = e.target.checked;
+      else return;
+      F.more = 60;
+      draw();
+    });
+    md.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const D = b.dataset;
+      if (D.ptype != null) F.type = D.ptype;
+      else if (D.preset != null) Object.keys(F).forEach(k => (F[k] = k === 'more' ? 60 : k === 'ok' || k === 'mine' ? false : ''));
+      else if (D.pmore != null) F.more += 60;
+      else if (D.pcustom != null) {
+        const name = (prompt('이름을 적어 주세요') || '').trim();
+        if (name) cfg.add({ n: name });
+      } else if (D.n != null) cfg.add(all.find(y => y.n === D.n));
+      else return;
+      draw();
+    });
+  }
   function pickBox(view, id, list) {
     const P = PICK[list];
     const all = X().DB[list];
     if (!all.length) return N().toast('시노비 DB 가 비어 있어요 — 「시노비 DB」 화면에서 가져와요');
-    const pub = ROWS.find(x => x[0] === list)[2];
-    const md = N().openModal(
-      `<div class="mhead"><h2>${P.name} 고르기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="row" style="margin-bottom:8px"><input type="search" id="sgpQ" data-nodirty placeholder="이름 · 효과 · 유파 · 특기로 찾기" style="flex:1;min-width:160px"><select id="sgpT" data-nodirty><option value="">전체</option>${P.types.map(t => `<option>${t}</option>`).join('')}</select>${list === 'ninpo' ? '<label class="chk small"><input type="checkbox" id="sgpOk" data-nodirty checked> 배울 수 있는 것만</label>' : ''}</div><div class="sgpick" id="sgpL"></div>`,
-      'wide'
-    );
-    const draw = () => {
-      const q = $('#sgpQ', md).value.trim().toLowerCase();
-      const ty = $('#sgpT', md).value;
-      const sheet = sheetOf(view, id);
-      const blocks = x => (list === 'ninpo' ? X().ninpoBlocks(x, sheet) : []);
-      const okOnly = !!($('#sgpOk', md) || {}).checked;
-      const hit = all.filter(
-        x =>
-          (!ty || x.type === ty) &&
-          (!q || [x.n, x.fx, x.school, x.sub, x.skill, x.alias, x.limit].join(' ').toLowerCase().includes(q)) &&
-          (!okOnly || !blocks(x).length)
-      );
-      $('#sgpL', md).innerHTML =
-        hit
-          .slice(0, 80)
-          .map(
-            x =>
-              `<button type="button" class="sgpi" data-n="${esc(x.n)}"><b>${esc(x.n)}</b> <span class="tag">${esc(x.type)}</span> <small class="dim">${esc(P.line(x))}</small>${blocks(
-                x
-              )
-                .map(t => `<span class="sgcond no">⚠ ${esc(t)}</span>`)
-                .join('')}<div class="small">${esc(x.fx || '')}</div></button>`
-          )
-          .join('') +
-        (hit.length > 80
-          ? `<div class="small dim">… ${hit.length - 80}개 더 — 낱말을 더 적어 좁혀요</div>`
-          : hit.length
-            ? ''
-            : '<div class="empty">맞는 것이 없어요</div>');
+    const pub = (ROWS.find(x => x[0] === list) || [])[2];
+    openPicker({
+      P,
+      all,
+      sheet: () => sheetOf(view, id),
+      add: x => {
+        P.add(draftOf(view, id), x, pub);
+        N().toast(`「${x.n}」 넣었어요`);
+        paint();
+        markDirty(view, id);
+      }
+    });
+  }
+  /* 오의 줄의 「＋ 강점 / ＋ 약점」 — 그 오의 효과에 붙일 수 있는 개조만 (what = '줄 번호|str' 또는 '줄 번호|weak') */
+  function pickMod(view, id, what) {
+    const [index, fieldName] = what.split('|');
+    const type = fieldName === 'str' ? '강점' : '약점';
+    const row = () => draftOf(view, id).ougi[+index];
+    const P = {
+      name: `오의 ${type}`,
+      types: [],
+      filters: [['book', '룰북']],
+      metas: x => [x.limit, x.book],
+      has: (_, x) => modList(row()[fieldName]).includes(x.n)
     };
-    draw();
-    $('#sgpQ', md).oninput = draw;
-    $('#sgpT', md).onchange = draw;
-    if ($('#sgpOk', md)) $('#sgpOk', md).onchange = draw;
-    $('#sgpL', md).onclick = e => {
-      const b = e.target.closest('[data-n]');
-      if (!b) return;
-      const x = all.find(y => y.n === b.dataset.n);
-      const s = draftOf(view, id);
-      s[list] = (s[list] || []).concat(Object.assign(P.row(x), { pub }));
-      N().toast(`「${x.n}」 넣었어요`);
-      paint();
-      markDirty(view, id);
-    };
+    openPicker({
+      P,
+      all: X().modsFor(sheetOf(view, id).ougi[+index].fx, type),
+      custom: true,
+      sheet: () => sheetOf(view, id),
+      add: x => {
+        if (modList(row()[fieldName]).includes(x.n)) return N().toast('이미 붙어 있어요');
+        row()[fieldName] = modList(row()[fieldName]).concat(x.n).join(', ');
+        N().toast(`${type} 「${x.n}」 붙였어요`);
+        paint();
+        markDirty(view, id);
+      }
+    });
   }
 
   /* ----- 시노비 DB 화면 ----- */
