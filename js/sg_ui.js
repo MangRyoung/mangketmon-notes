@@ -909,7 +909,7 @@
     let onlyPublic = false;
     const shown = () => (onlyPublic ? pubOf(full) : full);
     const md = N().openModal(
-      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span class="seg" data-briefmode><button type="button" class="btn ghost sel" data-mode="all">전부</button><button type="button" class="btn ghost" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-briefpng>PNG 저장</button><button class="btn ghost" data-briefdc title="이어 둔 웹툴 방의 디스코드로 보내요">디코로</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span>${canPick ? '<span data-briefmode><button type="button" class="sgsegb sel" data-mode="all">전부</button><button type="button" class="sgsegb" data-mode="pub">공개된 것만</button></span>' : ''}<button class="btn ghost" data-briefpng>PNG 저장</button><button class="btn ghost" data-briefdc title="이어 둔 웹툴 방의 디스코드로 보내요">디코로</button><button class="btn ghost" data-x>닫기</button></div><div data-briefbody>${briefHtml(full)}</div>`,
       'wide'
     );
     md.querySelectorAll('[data-mode]').forEach(

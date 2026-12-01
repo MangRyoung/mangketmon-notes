@@ -197,9 +197,9 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 /* 12-01 19:48 한 장 요약의 「전부 / 공개된 것만」 — 고른 쪽에 빛 */
 [data-briefmode]{display:inline-flex;gap:0}
 /* 19:59 망령 「어느게 선택 되있는지 분간이 잘 안돼」: 고른 쪽은 붉게 채우고 앞에 ✓, 안 고른 쪽은 흐리게 */
-[data-briefmode] .btn{opacity:.55}
-[data-briefmode] .btn.sel{opacity:1;background:var(--red)!important;color:#fff!important;border-color:var(--red)!important;font-weight:700}
-[data-briefmode] .btn.sel::before{content:'✓ '}
+.sgsegb{padding:5px 12px;border:1px solid var(--line2);background:transparent;color:var(--fg2);cursor:pointer;font:inherit;font-size:13px;opacity:.7}
+.sgsegb.sel{opacity:1;background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.sgsegb.sel::before{content:'✓ '}
 /* 12-01 19:59 망령 「UI 꼬라지 … 이게 최선이니?」: 인물란 · 감정 — 인물마다 카드(이름 / 얻은 정보 알약 / 감정 칩 / 메모) */
 .sgpcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:6px}
 .sgpc{border:1px solid var(--line2);border-top:3px solid var(--fg2);background:rgba(127,127,127,.05);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
