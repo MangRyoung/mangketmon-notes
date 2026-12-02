@@ -1034,7 +1034,7 @@
         ? (sec, tip) => ` data-mesec="${esc(sec)}" data-id="${esc(t.id)}" data-pid="${esc(m.id)}" title="${esc(tip)}"`
         : null;
     const line = (lab, name, eff, cls, at) =>
-      `<div class="pml ${cls || ''}"${at || ''}><span class="pmk">${lab}</span><b>${esc(name)}</b>${eff ? `<div class="pme pre">${esc(brN(eff))}</div>` : ''}</div>`;
+      `<div class="pml ${cls || ''}"${at || ''}><span class="pmk">${lab}</span>${cls === 'it' ? MK_ITEMICON.html(name) : ''}<b>${esc(name)}</b>${eff ? `<div class="pme pre">${esc(brN(eff))}</div>` : ''}</div>`;
     const eg = [m.egg1, m.egg2].filter(x => x && x !== '-');
     const fm = (m.forms || []).filter(f => f && f.name);
     const c1 = T2C[X.types[0]] || '#8f7b52',
@@ -1826,7 +1826,7 @@
       const sc = x.sockCap != null ? `${fmt(x.sock)}/${fmt(x.sockCap)}` : '';
       return `<div class="ptm ${BN(m) ? 'bench' : ''}" style="--pc:${col(i)}"><a class="ptm-pic" href="#pm-${esc(m.id)}" data-pmgo="${esc(m.id)}">${monPic(m)}</a><div class="ptm-b"><div class="ptm-n"><b>${esc(m.name || '')}</b>${x.lv ? `<span class="ptm-lv">Lv ${x.lv}</span>` : ''}${types.map(tchip).join('')}${x.aw ? `<small class="ptm-aw">각성 ${x.aw === 'c' ? '보조' : '대가'}</small>` : ''}${BN(m) ? '<small class="ptm-bn" title="대기(벤치) — 통솔점 · 【1/시】 · 기술점 셈에서 빠져요">대기</small>' : ''}</div>
     <div class="ptm-s">${x.pride ? `<span class="ptm-pr">${esc(x.pride)}</span><span>통솔 <b>${fmt(x.cost)}</b></span>` : ''}${x.dist ? `<span>분배 <b>${x.dist > 0 ? '+' : ''}${x.dist}</b></span>` : ''}${x.disc ? `<span>할인 <b>${x.disc}</b></span>` : ''}${x.once ? `<span><em class="ux-tag">1/시</em> <b>${x.once}</b></span>` : ''}${sc ? `<span>소켓 <b>${sc}</b></span>` : ''}</div>
-    <div class="ptm-a">${m.ability ? `<span>${esc(m.ability)}</span>` : ''}${m.item ? `<span>${esc(m.item)}</span>` : ''}</div></div>${E && (!N().ST.plView || window.NT_MONED) ? `<div class="ptm-act">${E && !N().ST.plView ? `<button type="button" class="btn xs ghost ptm-bnb" data-bench="${esc(m.id)}" title="${BN(m) ? '출전으로 — 셈에 다시 넣어요' : '대기(벤치)로 — 통솔점 · 【1/시】 · 기술점 셈에서 빼요'}">${BN(m) ? '출전' : '대기'}</button>` : ''}${window.NT_MONED ? `<button type="button" class="btn xs ghost" data-moned="${esc(m.id)}" data-id="${esc(id)}" title="제작기 화면으로 고치기">✎</button>` : ''}</div>` : ''}</div>`;
+    <div class="ptm-a">${m.ability ? `<span>${esc(m.ability)}</span>` : ''}${m.item ? `<span>${MK_ITEMICON.html(m.item)}${esc(m.item)}</span>` : ''}</div></div>${E && (!N().ST.plView || window.NT_MONED) ? `<div class="ptm-act">${E && !N().ST.plView ? `<button type="button" class="btn xs ghost ptm-bnb" data-bench="${esc(m.id)}" title="${BN(m) ? '출전으로 — 셈에 다시 넣어요' : '대기(벤치)로 — 통솔점 · 【1/시】 · 기술점 셈에서 빼요'}">${BN(m) ? '출전' : '대기'}</button>` : ''}${window.NT_MONED ? `<button type="button" class="btn xs ghost" data-moned="${esc(m.id)}" data-id="${esc(id)}" title="제작기 화면으로 고치기">✎</button>` : ''}</div>` : ''}</div>`;
     };
     /* 11-07 망령 「파티 서머리랑 포켓몬 카드 따로 둘 필요 있나 — 합치자」 · 「큰 각성체 카드는 그대로, 각성체 카드는 거기에 맞춘 전용으로」:
      각성체 = 큰 카드(awCards) · 대가 줄 · 원전 아래에 각성체 전용 카드(진홍 · 남색), PL 포켓몬 = 양피지 카드. 서머리 줄의 숫자(통솔 · 분배 · 할인 · 1/시 · 소켓) · 대기 단추는 카드 머리로 */

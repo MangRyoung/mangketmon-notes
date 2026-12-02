@@ -970,7 +970,7 @@ window.NT_UNIV = (() => {
         S.map((x, k) => {
           const r = rowOf(x);
           const own = !MK().item(x.item) && x.own;
-          return `<div class="ux-is ${k === pick || k === make ? 'open' : ''}"><div class="ux-ish"><span class="ux-isk">소지품 ${k + 1}</span>${x.item ? `<b>${esc(x.item)}</b>${r && !(own && r[0] === '오리지널') ? `<small class="chip static">${esc(r[0] || '')}${r[3] === 'O' ? ' · 소모품' : ''}</small>` : ''}${own ? `<small class="chip static ux-own">오리지널${r && r[3] === 'O' ? ' · 소모품' : ''}</small>` : ''}` : '<span class="dim">비어 있음</span>'}<span class="sp"></span>
+          return `<div class="ux-is ${k === pick || k === make ? 'open' : ''}"><div class="ux-ish"><span class="ux-isk">소지품 ${k + 1}</span>${x.item ? `${MK_ITEMICON.html(x.item)}<b>${esc(x.item)}</b>${r && !(own && r[0] === '오리지널') ? `<small class="chip static">${esc(r[0] || '')}${r[3] === 'O' ? ' · 소모품' : ''}</small>` : ''}${own ? `<small class="chip static ux-own">오리지널${r && r[3] === 'O' ? ' · 소모품' : ''}</small>` : ''}` : '<span class="dim">비어 있음</span>'}<span class="sp"></span>
      <button type="button" class="btn xs" data-ie="pick" data-k="${k}">DB 에서</button><button type="button" class="btn xs ghost" data-ie="make" data-k="${k}">${own ? '오리지널 고치기' : '오리지널 만들기'}</button>${x.item ? `<button type="button" class="btn xs ghost" data-ie="clear" data-k="${k}">비우기</button>` : ''}${k ? `<button type="button" class="btn xs ghost danger" data-ie="drop" data-k="${k}" title="이 칸 빼기">✕</button>` : ''}</div>
      ${r && r[4] && k !== make ? `<div class="ux-ue">${fx(r[4])}</div>` : ''}
      ${k === pick ? `<div class="ux-ip"><input type="search" id="ieQ" data-nodirty placeholder="소지품 이름 · 종류 · 효과로 찾기" value="${esc(q)}"><div class="ux-ipl" id="ieL"></div></div>` : ''}
