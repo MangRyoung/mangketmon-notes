@@ -817,13 +817,32 @@ window.NT_DG = (() => {
       })
       .join('')}</svg>`;
   }
+  /* 던전 전체에 걸리는 것 — 『미궁 포텐셜』(야생 쪽 고유) · 필드 효과. 한 장 요약 · 조우 탭 · 시트 「던전」 탭이 같이 쓴다
+    12-05 망령 「던전 칸에서 미궁(고유)랑 필드 효과 못 보는 거 불편해」 */
+  function allHTML(d) {
+    const fe = d.fe && d.fe.name ? d.fe : null;
+    const mq = (d.mq || []).filter(q => q && q.name);
+    if (!mq.length && !fe) return '';
+    const mqH = mq.length
+      ? `<div class="dgcd-h">『미궁 포텐셜』</div>${mq.map(q => `<div class="small"><b>『${esc(q.name)}』</b> ${esc(q.eff || '')}</div>`).join('')}`
+      : '';
+    const feLines = fe
+      ? String(fe.eff || '')
+          .split('\n')
+          .filter(z => z.trim())
+          .map(z => `<div class="small">${esc(z)}</div>`)
+          .join('')
+      : '';
+    const feH = fe
+      ? `<div class="dgcd-h">필드 효과</div><div class="small"><b>《${esc(FEK[+fe.type || 0])}/${esc(fe.name)}》</b> · ${fe.count ? esc(fe.count) + '턴' : '무한'}${fe.loc ? ' · ' + esc(fe.loc) : ''}</div>${feLines}`
+      : '';
+    return `<div class="dgcd-all">${mqH}${feH}</div>`;
+  }
   function cardHTML(d, G, gm) {
     const R = d.r || {};
     const hide = new Set(d.hide || []);
     const ids = Object.keys(R).filter(id => G || !hide.has(id));
     const wild = ids.reduce((a, id) => a + ((R[id].w || {}).mons || []).length, 0);
-    const fe = d.fe && d.fe.name ? d.fe : null;
-    const mq = (d.mq || []).filter(q => q && q.name);
     const room = (id, i) => {
       const r = R[id];
       const t = ty(r.t);
@@ -833,22 +852,7 @@ window.NT_DG = (() => {
     ${gm && r.m ? `<div class="small dim dgcd-gm">GM 메모 · ${esc(r.m)}</div>` : ''}${r.w ? wildHTML(r.w) : ''}</div>`;
     };
     return `<div class="dgcd"><div class="dgcd-hd"><div><div class="dgcd-nm">⛩ ${esc(d.n || '던전')}</div><div class="small dim">${esc(d.a || '')}</div></div><span class="sp"></span><div class="dgcd-st"><span><b>${ids.length}</b> 방</span><span><b>${ids.filter(id => ['battle', 'boss'].includes(R[id].t)).length}</b> 조우</span>${wild ? `<span><b>${wild}</b> 야생</span>` : ''}</div></div>
-   <div class="dgcd-top"><div class="dgcd-map">${cmap(d, G)}</div>${
-     mq.length || fe
-       ? `<div class="dgcd-all">${mq.length ? `<div class="dgcd-h">『미궁 포텐셜』</div>${mq.map(q => `<div class="small"><b>『${esc(q.name)}』</b> ${esc(q.eff || '')}</div>`).join('')}` : ''}
-    ${
-      fe
-        ? `<div class="dgcd-h">필드 효과</div><div class="small"><b>《${esc(FEK[+fe.type || 0])}/${esc(fe.name)}》</b> · ${fe.count ? esc(fe.count) + '턴' : '무한'}${fe.loc ? ' · ' + esc(fe.loc) : ''}</div>${String(
-            fe.eff || ''
-          )
-            .split('\n')
-            .filter(z => z.trim())
-            .map(z => `<div class="small">${esc(z)}</div>`)
-            .join('')}`
-        : ''
-    }</div>`
-       : ''
-   }</div>
+   <div class="dgcd-top"><div class="dgcd-map">${cmap(d, G)}</div>${allHTML(d)}   }</div>
    <div class="dgcd-h">방 <span class="dim">${ids.length}</span></div><div class="dgcd-rs">${ids.map(room).join('')}</div></div>`;
   }
   /* 11-23 망령 「던전 한장요약에 조우 탭을 따로 만들어서 포켓몬들 데이터 볼 수 있게」: 조우 방(야생 시트가 있는 방)마다 포켓몬 카드 —
@@ -961,7 +965,7 @@ window.NT_DG = (() => {
     };
     const tot = ids.reduce((a, id) => a + R[id].w.mons.length, 0);
     return `<div class="dgcd dgen"><div class="dgcd-hd"><div><div class="dgcd-nm">⚔ ${esc(d.n || '던전')} — 조우</div><div class="small dim">${esc(d.a || '')}</div></div><span class="sp"></span><div class="dgcd-st"><span><b>${ids.length}</b> 조우</span><span><b>${tot}</b> 야생</span></div></div>
-   ${
+   ${allHTML(d)}${
      ids.length
        ? ids
            .map(id => {
