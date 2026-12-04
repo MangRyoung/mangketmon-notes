@@ -1077,7 +1077,10 @@ window.NT_AWK = (() => {
     out.push(
       '돌려받을 꼴: JSON 배열 하나. [{"pc":"<pc id>","slot":<1|2>,"name":"<이름>","sum":"…","tags":[…],"extra":[{"n":"<이름>","o":"<원어 · 한자>","r":"<지역>","e":"<시대>","c":"<분류>","f":<지명도 1~5>,"l":"<누구인지 한 문장>","d":"<각성체로 올 때의 열화된 모습>","k":"<은열쇠 물건>","t":["<포켓몬 타입>"],"base":[<HP>,<공격>,<방어>,<특공>,<특방>,<스피드>],"ab":"<특성>","so":"<특성 TO>","why":"…","cost":"<분류 · 항목>","g":"<격 C|C+|B|B+|A — 칸 프라이드가 자동 · EX 일 때>"} DB 밖 새 후보 3~5명],"picks":[{"id":"<DB id>","n":"<이름>","t":["<타입>"],"base":[…6칸],"ab":"<특성>","why":"…","cost":"<분류 · 항목>"} DB 후보 0~2명]}]'
     );
-    out.push('(받은 것은 세션 노트 시트 > 각성체 > 「📦 원전 추천 묶음」 창 아래 「📋 감우 결과 넣기」에 그대로 붙여 넣어요)');
+    /* 12-04 망령 「앞으론 원전 추천은 결과도 알아서 넣어주게」: 감우가 세션 노트(내장 브라우저 · GM)에서 NT_AWK.pasteApply(JSON 글) 로 직접 넣는다 */
+    out.push(
+      '(결과 넣기: 감우가 JSON 을 대화에 주는 것과 함께, 세션 노트 미사그 캠페인을 GM 으로 연 내장 브라우저에서 NT_AWK.pasteApply(JSON 글) 로 직접 넣고 「넣은 결과」 창까지 확인해 주세요 — 손으로 넣을 땐 「📦 원전 추천 묶음」 창 아래 「📋 감우 결과 넣기」)'
+    );
     return out.join('\n');
   }
   async function bundle() {
@@ -3236,5 +3239,5 @@ window.NT_AWK = (() => {
 
   N().MOD.awk = { render: entry };
   N().MOD.awdb = { render };
-  return { load, all, byId, applyRead, vocab, idCard, sendBox };
+  return { load, all, byId, applyRead, pasteApply, vocab, idCard, sendBox };
 })();
