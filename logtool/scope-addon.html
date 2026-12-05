@@ -1,0 +1,61 @@
+<!-- ===== 캠페인 범위 (2026-12-06 망령 「제작기의 로그 정리기를 지우고 세션 노트에 로그 보관소를 만들어 거기다 도입」 → 「캠페인마다 따로」) =====
+  주소에 ?camp=<세션 노트 캠페인 id>(&cn=캠페인 이름) 이 붙으면 그 캠페인 로그만 다룬다.
+  · 이 브라우저의 로그 목록(IndexedDB 'mtlog' 의 index · folders)은 한 벌 그대로 두고, 읽을 때 그 캠페인 것만 꺼내고 쓸 때 나머지를 다시 붙인다.
+    항목 · 폴더의 camp 칸이 같은 것이 그 캠페인 것. 이 화면에서 새로 생긴 항목 · 폴더에는 camp 를 붙인다.
+  · 보관소(docs kind 'mtlog')는 data.camp 로 거르고, 폴더 · 순서는 'mtlogmeta/tree:<camp>' 에 (oremas-addon 의 보관소 쪽).
+  · ?camp= 가 없으면 예전처럼 전부 (정리기 단독 화면).
+  build.py 가 이 파일을 <head> 맨 앞에 넣고, 원본의 index · folders 읽기와 idb.set 에 MTL_SCOPE 를 끼운다. -->
+<script>
+window.MTL_SCOPE = (() => {
+  const q = new URLSearchParams(location.search);
+  const camp = String(q.get('camp') || '')
+    .replace(/[^\w-]/g, '')
+    .slice(0, 40);
+  const name = String(q.get('cn') || '').slice(0, 60);
+  let otherIdx = [],
+    otherFold = [];
+  const mine = x => !!x && x.camp === camp;
+  const merge = (v, rest) => {
+    v.forEach(x => {
+      if (x && !x.camp) x.camp = camp;
+    });
+    const ids = new Set(v.map(x => x && x.id));
+    return v.concat(rest.filter(x => !ids.has(x && x.id)));
+  };
+  return {
+    camp,
+    name,
+    inIndex(L) {
+      if (!camp) return L;
+      otherIdx = L.filter(x => !mine(x));
+      return L.filter(mine);
+    },
+    inFolders(L) {
+      if (!camp) return L;
+      otherFold = L.filter(x => !mine(x));
+      return L.filter(mine);
+    },
+    out(k, v) {
+      if (!camp || !Array.isArray(v)) return v;
+      if (k === 'index') return merge(v, otherIdx);
+      if (k === 'folders') return merge(v, otherFold);
+      return v;
+    },
+    /* 캠페인이 정해지지 않은 이 브라우저의 로그 (다른 캠페인 것은 빼고) */
+    loose: () => otherIdx.filter(x => x && !x.camp),
+    /* 고른 로그를 이 캠페인으로: 목록에서 꺼내 돌려준다 (그 로그가 든 폴더도 같이) */
+    adopt(ids) {
+      const set = new Set(ids);
+      const got = otherIdx.filter(x => x && !x.camp && set.has(x.id));
+      otherIdx = otherIdx.filter(x => !got.includes(x));
+      const fids = new Set(got.map(x => x.folder).filter(Boolean));
+      const folds = otherFold.filter(f => f && !f.camp && fids.has(f.id));
+      otherFold = otherFold.filter(f => !folds.includes(f));
+      got.forEach(x => (x.camp = camp));
+      folds.forEach(f => (f.camp = camp));
+      return { entries: got, folders: folds };
+    }
+  };
+})();
+</script>
+<!-- ===== 캠페인 범위 끝 ===== -->

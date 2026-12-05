@@ -317,11 +317,13 @@ window.NT_STORE = (() => {
         if (ch) ch.send({ type: 'broadcast', event: 'ev', payload });
       } catch (e) {}
     },
-    /* 로그 정리기 보관소 (kind mtlog): 목록은 제목 · 폴더 · 줄 수 · 날짜 · 세션 정보만 (본문은 안 받는다) */
+    /* 로그 정리기 보관소 (kind mtlog): 목록은 제목 · 폴더 · 줄 수 · 날짜 · 세션 정보 · 캠페인(12-06)만 (본문은 안 받는다) */
     async mtlogIndex() {
       const r = await sb()
         .from(cfg().makerTable || 'docs')
-        .select('id,title:data->>title,folder:data->>folder,count:data->>count,created:data->>created,updated:data->>updated,meta:data->meta')
+        .select(
+          'id,title:data->>title,folder:data->>folder,count:data->>count,created:data->>created,updated:data->>updated,meta:data->meta,camp:data->>camp'
+        )
         .eq('kind', 'mtlog')
         .order('id');
       if (r.error) throw err(r.error);

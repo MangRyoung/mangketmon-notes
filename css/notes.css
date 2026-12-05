@@ -190,6 +190,12 @@ ul.lnk{margin:4px 0 0;padding-left:16px;font-size:13px}ul.lnk li{margin:2px 0}
 .logsec h3 small{font-family:var(--mono);color:var(--mute);font-size:12px}
 .logrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 12px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);margin-bottom:4px;align-items:start}
 .logrow.hid{opacity:.6;border-style:dashed}
+/* 12-06 기록 탭 위에 띄우는 로그 정리기 (logs_ui openTool) */
+#lgTool{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--bg,#fff)}
+#lgTool .lgtbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel,var(--bg))}
+#lgTool .lgtbar .sp{flex:1}
+#lgTool iframe{flex:1;width:100%;border:0;min-height:0;background:#fff}
+html.lgtool-on body{overflow:hidden}
 .logrow .lgl{display:flex;flex-direction:column}
 .logrow .ep{font-family:var(--head);font-size:20px;line-height:1.1}
 .logrow .dt{font-family:var(--mono);font-size:11px;color:var(--mute)}

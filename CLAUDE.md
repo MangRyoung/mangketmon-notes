@@ -36,3 +36,4 @@
 - 웹툴과 같이 쓰는 기능(학교 게시판 등)은 웹툴 쪽과 같이 고친다.
 - **시노비가미**(`js/sg_db.js` · `js/sg_ui.js` · 캠페인 설정 `data.sys = 'sg'`): `sg_db.js` 는 웹툴 시노비 방도 그대로 불러 쓴다 — 고치면 웹툴 `index.html` 의 `OM_LAZY.sgdb` 판 번호도 올린다. 인법 · 배경 · 변조 자료는 저장소에 두지 않는다(공유 DB kind `sgdb`). `css/shinobi.css` · `css/white.css` 는 웹툴 저장소의 `tools/theme_light.js` 가 만드는 파일(직접 고치지 않는다).
 - **비밀 설정(정체 · 과거 · 시나리오)은 GM 만 보이는 자리에만.** 쓴 뒤 PL 에게 안 보이는지 확인한다.
+- **로그 정리기**(`logtool/`, 2026-12-06 제작기 저장소에서 옮겨 옴): `logtool/index.html` 은 `python logtool/build.py` 가 만든다. 고치는 곳은 `scope-addon.html`(캠페인 범위) · `oremas-addon.html` · `ai-addon.html` · `ui-addon.html` · `discord-addon.html` 뿐이고 `src/original.html` 은 원본 그대로 둔다. 고치면 `js/logs_ui.js` 의 `LOGV`(기록 탭이 띄우는 주소의 `?v=`)와 `index.html` 의 `logs_ui.js?v=` 를 올린다. 웹툴 `js/config.js` 의 `organizerUrl` 이 이 주소를 가리킨다.
