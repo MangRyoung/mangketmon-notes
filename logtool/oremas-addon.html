@@ -2199,11 +2199,13 @@ html.embed .main>.bar .mkopen{margin-left:2px}
     if (!bar || bar.querySelector('.mkopen')) return;
     const a = document.createElement('a');
     a.className = 'btn mkopen';
-    a.href = 'index.html';
+    /* 12-06: 캠페인 범위(?camp= · cn)는 그대로 들고 간다 */
+    const sc = window.MTL_SCOPE || {};
+    a.href = 'index.html' + (sc.camp ? '?' + new URLSearchParams({ camp: sc.camp, cn: sc.name || '' }) : '');
     a.target = '_blank';
     a.rel = 'noopener';
     a.textContent = '새 창으로 ↗';
-    a.title = '로그 정리기를 제작기 밖 새 창에서 연다';
+    a.title = '로그 정리기를 새 창에서 연다';
     bar.appendChild(a);
   };
   nw();
@@ -2738,7 +2740,8 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     } catch (e) {
       toast('보관소를 읽지 못했어요: ' + e.message);
     }
-    const loc = MTL_SCOPE.loose().filter(x => !isSample(x.title));
+    const inList = new Set(S.index.map(x => x.id)); /* 보관소에서 이미 이 캠페인 목록에 들어온 것은 빼고 */
+    const loc = MTL_SCOPE.loose().filter(x => !isSample(x.title) && !inList.has(x.id));
     const have = new Set(loc.map(x => x.id));
     const rows = loc
       .map(x => ({ id: x.id, title: x.title, count: x.count, at: x.created, where: '이 브라우저' + (cloud.some(c => c.id === x.id) ? ' · 보관소' : '') }))
