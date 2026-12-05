@@ -9,7 +9,11 @@
   const SEL_KEY = 'nt_dgsh_sel';
   const mkrOf = {}; /* 던전 id → 방 id · 제작기 트레이너 id 표 (한 번 받으면 이 화면을 다시 그려도 그대로) */
   let loading = '';
-  const encRooms = d => Object.values((d && d.r) || {}).filter(r => r && r.w && Array.isArray(r.w.mons) && r.w.mons.length);
+  /* 12-05: 사본(w)이 없어도 제작기 트레이너를 이은 방은 지금 시트로 센다 (NT_DG.encRooms) */
+  const encRooms = d =>
+    Object.values(NT_DG.encRooms ? NT_DG.encRooms(d, mkrOf[d && d.id] || {}) : (d && d.r) || {}).filter(
+      r => r && r.w && Array.isArray(r.w.mons) && r.w.mons.length
+    );
   const monCount = d => encRooms(d).reduce((a, r) => a + r.w.mons.length, 0);
   function selected(D) {
     let s = '';

@@ -490,6 +490,19 @@ window.NT_DG = (() => {
     if (!P.length) return null;
     return { name: t.name || '야생 · ' + (r.n || ''), rank: 'C', mons: P.map(q => mkSlot(q, r)) };
   }
+  /* 12-05 망령 「던전에 지하수로 3 몬스터들이 없어졌는데?」: 방에 야생 사본(w)이 비어 있어도 제작기 트레이너(방의 mk · 제작기 던전 방의 mk)를 이어 두었으면
+     지금 제작기 시트로 사본을 만들어 보인다 (조우 탭 · 시트 「던전」 탭). 문서는 안 바꾼다 */
+  function encRooms(d, MKR) {
+    const out = {};
+    for (const [id, r] of Object.entries((d && d.r) || {})) {
+      if (!r) continue;
+      const has = r.w && Array.isArray(r.w.mons) && r.w.mons.length;
+      const mk = r.mk || (MKR && MKR[id]);
+      const w = has ? null : mk ? mkSnap(Object.assign({}, r, { mk })) : null;
+      out[id] = w ? Object.assign({}, r, { w, mk }) : r;
+    }
+    return out;
+  }
   const mkLoad = async () => {
     try {
       if (window.NT_MAKER && NT_MAKER.load) await NT_MAKER.load();
@@ -868,7 +881,7 @@ window.NT_DG = (() => {
   function encHTML(d, G, MKR, opt) {
     MKR = MKR || {};
     const ED = !!(G && opt && opt.ed);
-    const R = d.r || {};
+    const R = encRooms(d, MKR);
     const hide = new Set(d.hide || []);
     const all = Object.keys(R).filter(id => G || !hide.has(id));
     const ids = all.filter(id => R[id].w && Array.isArray(R[id].w.mons) && R[id].w.mons.length);
@@ -1688,5 +1701,25 @@ window.NT_DG = (() => {
     },
     true
   );
-  return { all, at, has, spotSec, pinMark, mini, openEd, openCard, encHTML, encMkr, newFor, fromSim, fromAny, fromMaker, mkList, toOm, simList, TY };
+  return {
+    all,
+    at,
+    has,
+    spotSec,
+    pinMark,
+    mini,
+    openEd,
+    openCard,
+    encHTML,
+    encMkr,
+    encRooms,
+    newFor,
+    fromSim,
+    fromAny,
+    fromMaker,
+    mkList,
+    toOm,
+    simList,
+    TY
+  };
 })();
