@@ -1926,7 +1926,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     const l = curLog();
     if (!l) return;
     const o = opts();
-    const lines = l.messages
+    const lines = (window.MTL_MERGE ? window.MTL_MERGE(l.messages) : l.messages)
       .filter(
         m =>
           m.type !== 'bgm' &&

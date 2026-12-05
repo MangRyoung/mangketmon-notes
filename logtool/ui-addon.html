@@ -443,4 +443,56 @@ ${
   addButtons();
 })();
 </script>
+<!-- ===== 연속 줄 붙이기 (2026-12-06 망령 「로그 추출할 때 연속 묘사는 중간에 캐릭터명 다 빼고 붙여버리는 것도 괜찮네 — 정리기에서 설정할 수 있게」) =====
+  같은 화자가 잇달아 쓴 지문(*…*) · 대사를 한 덩어리로: 「이름 한 번」 = 이름은 첫 줄에만 · 줄은 나눠서, 「한 문단」 = 띄어쓰기로 이어 붙여 한 문단.
+  보기 · 저장한 HTML · 텍스트 복사 모두에 걸린다 (buildLog 앞에서 메시지를 합친 사본으로 그린다). 편집 모드에서는 줄마다 고쳐야 하므로 합치지 않는다.
+  배틀 카드 · 표 카드 · 그림이 든 줄은 합치지 않는다. 설정은 이 브라우저(mtl-merge) -->
+<script>
+(() => {
+  const MODES = [
+    ['', '끔'],
+    ['name', '이름 한 번 (줄은 나눠서)'],
+    ['join', '한 문단으로 이어 붙이기']
+  ];
+  const KEY = 'mtl-merge';
+  const mode = () => ls.get(KEY, '') || '';
+  const plain = m => (m.tokens || []).every(t => t.t !== 'card' && t.t !== 'img');
+  const canJoin = (a, b) => a && b && a.name && a.name === b.name && a.type === b.type && (a.type === 'emote' || a.type === 'say') && plain(a) && plain(b);
+  /* 합친 사본: 첫 줄의 id · 시각 · 초상을 그대로 쓰고 뒷줄 글을 이어 붙인다 */
+  function mergedMessages(msgs, how) {
+    const out = [];
+    for (const m of msgs) {
+      const last = out[out.length - 1];
+      if (canJoin(last, m)) {
+        const gap = how === 'join' ? [{ t: 'text', v: ' ' }] : [{ t: 'br' }];
+        out[out.length - 1] = Object.assign({}, last, { tokens: [...last.tokens, ...gap, ...(m.tokens || [])] });
+      } else out.push(m);
+    }
+    return out;
+  }
+  /* 텍스트 복사(oremas-addon copyText)도 같은 설정으로 */
+  window.MTL_MERGE = msgs => (mode() ? mergedMessages(msgs || [], mode()) : msgs || []);
+  const prev = buildLog;
+  buildLog = function (log, o) {
+    const how = mode();
+    if (!how || !log || (o && o.edit)) return prev.apply(this, arguments);
+    return prev.call(this, Object.assign({}, log, { messages: mergedMessages(log.messages || [], how) }), o);
+  };
+  const box = document.querySelector('#optGroup') && document.querySelector('#optGroup').closest('.toggles');
+  if (box) {
+    const lab = document.createElement('label');
+    lab.style.cssText = 'display:flex;gap:6px;align-items:center;flex-basis:100%';
+    lab.title = '같은 화자가 잇달아 쓴 지문 · 대사를 한 덩어리로 (저장한 HTML 에도)';
+    lab.innerHTML = `연속 줄 붙이기 <select id="optMerge">${MODES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+    box.appendChild(lab);
+    const sel = document.getElementById('optMerge');
+    sel.value = mode();
+    sel.onchange = () => {
+      ls.set(KEY, sel.value);
+      renderLog();
+    };
+  }
+})();
+</script>
+<!-- ===== 연속 줄 붙이기 끝 ===== -->
 <!-- ===== 화면 다듬기 끝 ===== -->
