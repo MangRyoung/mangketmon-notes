@@ -285,6 +285,16 @@
       .join('');
     return `<div class="lgc-who"><span class="lgc-avs">${av}</span><span class="lgc-nm">${esc(L.slice(0, 4).join(' · '))}${L.length > 4 ? ` 외 ${L.length - 4}` : ''}</span></div>`;
   }
+  /* 12-07 망령 「손질은 PL 들도 할 수 있게 해 둬. 관리만 GM 용으로 두고」: 보관소 로그는 누구나 「✏️ 손질」(제목 · 요약 · 회차 · 태그),
+    직접 쓴 기록은 GM 만. PL 카드에는 휴대폰 정리용 ⋯ 도 그대로 둔다 */
+  const canTouch = (r, G) => G || !r.own;
+  function edBtnHtml(r, G) {
+    const ed = canTouch(r, G)
+      ? `<button type="button" class="lgc-ed" data-lgedit="${esc(r.id)}" title="손질 — 제목 · 요약 · 회차 · 태그${G ? ' · 세션 잇기 · 숨기기' : ''}" draggable="false">✏️<span> 손질</span></button>`
+      : '';
+    const mn = G ? '' : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`;
+    return ed + mn;
+  }
   function cardHtml(r, k) {
     const m = r.meta || {};
     const sid = r.own ? r.sess : k.pin[r.id];
@@ -305,7 +315,7 @@
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
    <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
-   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${k.G ? `<button type="button" class="lgc-ed" data-lgmenu="${esc(r.id)}" title="손질 — 제목 · 요약 · 세션 잇기 · 숨기기" draggable="false">✏️<span> 손질</span></button>` : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`}</div></article>`;
+   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${edBtnHtml(r, k.G)}</div></article>`;
   }
   /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
     카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
@@ -410,7 +420,7 @@
          ? '<div class="lg-empty">찾는 로그가 없어요.</div>'
          : `<div class="lgboard sz-${esc(V.size)} ${V.sum ? '' : 'no-sum'} ${V.who ? '' : 'no-who'}" data-keep>${secs}</div>`
    }
-   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 ${G ? '(카드의 ⋯ = 손질)' : '(휴대폰은 카드의 ⋯)'} · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
+   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 ${G ? '' : '(휴대폰은 카드의 ⋯)'} · 「✏️ 손질」로 제목 · 요약을 고쳐요 · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
     bindList(el);
   }
   function bindList(el) {
@@ -448,6 +458,8 @@
       }
       const fx = e.target.closest('[data-lgfx]');
       if (fx) return folderAct(fx.dataset.lgfx, fx.dataset.f);
+      const ed = e.target.closest('[data-lgedit]');
+      if (ed) return edit(ed.dataset.lgedit);
       const mn = e.target.closest('[data-lgmenu]');
       if (mn) return cardMenu(mn.dataset.lgmenu);
       const sh = e.target.closest('[data-lgsh]');
@@ -635,29 +647,24 @@
       N().render();
     };
   }
-  /* 12-07 망령 「편집 버튼은 … 말고 더 눈에 잘 보이면」: GM 카드에는 ⋯ 대신 「✏ 손질」 단추(cardHtml).
-    카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤).
+  /* 12-07 망령 「편집 버튼은 … 말고 더 눈에 잘 보이면」: 손질은 카드의 「✏️ 손질」 단추(edBtnHtml).
+    카드 ⋯ (PL) — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤).
     12-07 망령 「폴더 순서 이런 건 드래그로 다 할 수 있는 거잖아. 로그 손질 부분을 바로 뜨게 해」: GM 은 ⋯ 를 누르면 바로 손질 창(세션 잇기 · 숨기기 · 빼기는 그 아래 줄) */
   function cardMenu(id) {
     const r = mine().find(x => x.id === id);
     if (!r) return;
-    const G = N().gm();
-    if (G) return edit(id);
     const L = lay();
-    const hide = new Set(camp().logHide || []);
     const md = N().openModal(
       `<div class="mhead"><h2>${esc(r.title)}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
    <div class="lgmn"><button class="btn pri" data-mn="open">${r.own ? '읽기' : '열어 보기'}</button>
    <div class="lgmn-sec"><b>폴더로</b><div class="row" style="flex-wrap:wrap;gap:6px">${L.folders.map(f => `<button class="btn sm ${L.at[id] === f.id ? 'pri' : ''}" data-mf="${esc(f.id)}">📁 ${esc(f.name)}</button>`).join('')}<button class="btn sm ghost" data-mf="${NONE}">분류 안 함</button><button class="btn sm ghost" data-mn="newf">＋ 새 폴더에</button></div></div>
-   <div class="lgmn-sec"><b>순서</b><div class="row" style="gap:6px"><button class="btn sm" data-mn="first">맨 앞으로</button><button class="btn sm" data-mn="last">맨 뒤로</button></div></div>
-   ${G ? `<div class="lgmn-sec"><b>GM</b><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-mg="pin">📅 세션에 잇기</button>${r.own ? '' : `<button class="btn sm" data-mg="hide">${hide.has(id) ? '👁 PL 에게 다시 보이기' : '🔒 PL 에게 숨기기'}</button>`}<button class="btn sm" data-mg="edit">✏ 제목 · 요약 고치기</button><button class="btn sm ghost danger" data-mg="del">🗑 ${r.own ? '지우기' : '목록에서 빼기'}</button></div></div>` : ''}</div>`
+   <div class="lgmn-sec"><b>순서</b><div class="row" style="gap:6px"><button class="btn sm" data-mn="first">맨 앞으로</button><button class="btn sm" data-mn="last">맨 뒤로</button></div></div></div>`
     );
     md.onclick = async e => {
-      const b = e.target.closest('[data-mn],[data-mf],[data-mg]');
+      const b = e.target.closest('[data-mn],[data-mf]');
       if (!b) return;
       N().closeModal();
       if (b.dataset.mf) return moveTo(id, b.dataset.mf);
-      if (b.dataset.mg) return act(b.dataset.mg, { dataset: { id } });
       const k = b.dataset.mn;
       if (k === 'open') return openRow(id);
       if (k === 'first' || k === 'last') {
@@ -967,7 +974,7 @@
   }
   /* 12-07: 손질 창 아래 줄 — 예전 ⋯ 메뉴의 GM 일(세션에 잇기 · PL 에게 숨기기 · 목록에서 빼기). 누르면 창을 닫고 act 로 */
   function editActsHtml(id, isMt) {
-    if (!id) return '';
+    if (!id || !N().gm()) return '';
     const hid = new Set(camp().logHide || []).has(id);
     const pin = isMt ? `<button type="button" class="btn sm" data-ea="pin">📅 세션에 잇기</button>` : '';
     const hide = isMt ? `<button type="button" class="btn sm" data-ea="hide">${hid ? '👁 PL 에게 다시 보이기' : '🔒 PL 에게 숨기기'}</button>` : '';
@@ -1060,6 +1067,7 @@
       };
       if (isMt) {
         N().closeModal();
+        n.by = N().gm() ? 'gm' : N().me();
         await N().put('logs', 'mt_' + id, n, 'pub');
         N().toast('고쳤어요 (원본은 그대로)');
         return;
