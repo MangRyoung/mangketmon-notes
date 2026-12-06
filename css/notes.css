@@ -605,14 +605,16 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 /* 12-07 망령 「요 ui 는 좀 더 꾸미면 좋겠고」: 손질 창 — 왼쪽 미리 보기 무대 · 오른쪽 구획 상자(기본 · 참가자 · 요약) · 아래 관리 줄 */
 .modal.lgemd{--lge-ac:var(--ac,var(--red));background:linear-gradient(180deg,color-mix(in srgb,var(--lge-ac) 6%,var(--panel)) 0,var(--panel) 160px)}
 .modal.lgemd .mhead h2{display:flex;align-items:center;gap:10px}
-.modal.lgemd .mhead h2::before{content:'✏';display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:14px;background:color-mix(in srgb,var(--lge-ac) 18%,transparent);color:var(--lge-ac);border:1px solid color-mix(in srgb,var(--lge-ac) 45%,transparent)}
+.modal.lgemd .mhead h2::before{content:'✏️';display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:14px;background:color-mix(in srgb,var(--lge-ac) 18%,transparent);color:var(--lge-ac);border:1px solid color-mix(in srgb,var(--lge-ac) 45%,transparent)}
 .lge{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
 .lge-side{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
-.lge-stage{padding:14px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--lge-ac,var(--red)) 14%,transparent),transparent 70%),var(--bg)}
+.lge-stage{padding:12px 10px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--lge-ac,var(--red)) 14%,transparent),transparent 70%),var(--bg)}
 .lge-cap{font-size:11px;letter-spacing:.12em;color:var(--lge-ac,var(--mute));margin-bottom:10px;text-align:center}
 .lge-prev .lgc{cursor:default;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 .lge-prev .lgc:hover{transform:none}
 .lge-prev .lgc-mn,.lge-prev .lgc-ed{display:none}
+.lge-prev .lgc-dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lge-prev .lgc-n{white-space:nowrap;flex:none}
 .lge-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;padding:10px 14px;font-size:12.5px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2)}
 .lge-facts dt{color:var(--mute)}
 .lge-facts dd{margin:0;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12px}

@@ -305,7 +305,7 @@
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
    <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
-   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${k.G ? `<button type="button" class="lgc-ed" data-lgmenu="${esc(r.id)}" title="손질 — 제목 · 요약 · 세션 잇기 · 숨기기" draggable="false">✏<span> 손질</span></button>` : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`}</div></article>`;
+   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${k.G ? `<button type="button" class="lgc-ed" data-lgmenu="${esc(r.id)}" title="손질 — 제목 · 요약 · 세션 잇기 · 숨기기" draggable="false">✏️<span> 손질</span></button>` : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`}</div></article>`;
   }
   /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
     카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
