@@ -510,6 +510,7 @@ html.mtl-look:not(.look-set) .rail{display:none !important}
 html.mtl-look:not(.look-set) .app{grid-template-columns:minmax(0,1fr) !important}
 html.mtl-look .ux-rail{display:none !important}
 html.mtl-look .look-set-btn{font-weight:700}
+html.mtl-look.look-embed .look-set-btn{display:none !important}
 html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;border-color:transparent}
 </style>
 <script>
@@ -517,6 +518,8 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
   const q = new URLSearchParams(location.search);
   if (!q.get('look')) return;
   document.documentElement.classList.add('mtl-look');
+  /* 세션 노트 보는 창 안이면 그쪽 위 띠에 「⚙ 보기 설정」이 있으니 이쪽 단추는 숨긴다 */
+  if (window.top !== window) document.documentElement.classList.add('look-embed');
   const hide = String(q.get('hide') || '')
     .split(',')
     .map(x => x.replace(/[^\w-]/g, ''))
