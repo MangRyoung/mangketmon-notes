@@ -185,27 +185,12 @@ ul.lnk{margin:4px 0 0;padding-left:16px;font-size:13px}ul.lnk li{margin:2px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}
 .logbody{white-space:pre-wrap;font-size:14px;line-height:1.7;background:var(--bg2);border:1px solid var(--line);padding:12px 14px;max-height:62vh;overflow:auto}
 .btn.danger:hover{color:var(--red2);border-color:var(--red)}
-.loglist{display:flex;flex-direction:column;gap:16px}
-.logsec h3{font-family:var(--lab);font-weight:400;letter-spacing:.08em;font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line2);padding-bottom:4px}
-.logsec h3 small{font-family:var(--mono);color:var(--mute);font-size:12px}
-.logrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:4px 12px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);margin-bottom:4px;align-items:start}
-.logrow.hid{opacity:.6;border-style:dashed}
 /* 12-06 기록 탭 위에 띄우는 로그 정리기 (logs_ui openTool) */
-#lgTool{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;background:var(--bg,#fff)}
+#lgTool{position:fixed;inset:0;z-index:910;display:flex;flex-direction:column;background:var(--bg,#fff)}
 #lgTool .lgtbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel,var(--bg))}
 #lgTool .lgtbar .sp{flex:1}
 #lgTool iframe{flex:1;width:100%;border:0;min-height:0;background:#fff}
 html.lgtool-on body{overflow:hidden}
-@media (max-width:600px){#lgTool .lgtbar .dim{display:none}#lgTool .lgtbar b{white-space:nowrap}}
-.logrow .lgl{display:flex;flex-direction:column}
-.logrow .ep{font-family:var(--head);font-size:20px;line-height:1.1}
-.logrow .dt{font-family:var(--mono);font-size:11px;color:var(--mute)}
-.logrow .ttl{font-size:15px;font-weight:600;color:var(--fg);text-decoration:none}
-.logrow .ttl:hover{text-decoration:underline}
-.logrow .sum{font-size:13px;color:var(--fg2);margin-top:4px;white-space:pre-wrap;max-height:3em;overflow:hidden;cursor:pointer;position:relative}
-.logrow .sum.open{max-height:none}
-.logrow .lgr{display:flex;gap:4px;align-items:center}
-@media(max-width:640px){.logrow{grid-template-columns:56px minmax(0,1fr)}.logrow .lgr{grid-column:2}}
 /* ===== 진행표 ===== */
 .plan-parts{display:flex;flex-direction:column;gap:14px}
 .part{background:var(--panel);border:1px solid var(--line)}
@@ -545,3 +530,94 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .mapgo.up{background:transparent}
 .pin em.pinsub{top:auto;bottom:-4px;left:auto;right:-14px;background:#1c1c20;border:1px solid var(--red);font-size:11px;padding:0 2px;letter-spacing:0;line-height:1.3}
 .spsub{margin:6px 0 4px;width:100%}
+
+/* 12-06 로그 탭 카드 판 · 폴더 칸 · 보는 창 (logs_ui) */
+.lg-tb input[type=search]{width:220px;max-width:42vw}
+.lg-tb select{height:30px}
+.lgfold{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 14px}
+.lgf{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg2);font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
+.lgf small{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.lgf:hover{border-color:var(--ac,var(--red));color:var(--fg)}
+.lgf.on{background:var(--ac,var(--red));border-color:var(--ac,var(--red));color:var(--bg)}
+.lgf.on small{color:inherit;opacity:.8}
+.lgf.add{border-style:dashed;background:transparent}
+.lgf.lg-over{transform:scale(1.08);border-color:var(--ac,var(--red));box-shadow:0 0 0 3px color-mix(in srgb,var(--ac,var(--red)) 30%,transparent)}
+.lgf-ed{display:inline-flex;gap:4px;margin-left:4px}
+.lggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.lgc{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px 16px 12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2,var(--panel)),var(--panel));cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;outline:none;min-width:0}
+.lgc::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--ac,var(--red));opacity:.55;transition:opacity .16s}
+.lgc:hover,.lgc:focus-visible{transform:translateY(-3px);border-color:var(--ac,var(--red));box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.lgc:hover::before{opacity:1}
+.lgc.hid{opacity:.62;border-style:dashed}
+.lgc.lg-drag{opacity:.35;transform:scale(.97)}
+.lgc.lg-over{box-shadow:-4px 0 0 0 var(--ac,var(--red)),0 10px 24px rgba(0,0,0,.22)}
+.lgc-hd{display:flex;align-items:center;gap:8px;font-size:12px}
+.lgc-hd .sp,.lgc-ft .sp{flex:1}
+.lgc-ep{font-family:var(--head);font-size:18px;line-height:1}
+.lgc-dt{font-family:var(--mono);color:var(--mute)}
+.lgc-n{font-family:var(--mono);font-size:11px;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:1px 8px}
+.lgc-t{margin:0;font-size:16.5px;line-height:1.35;font-weight:700;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
+.lgc-who{display:flex;align-items:center;gap:8px;min-height:28px;font-size:12.5px;color:var(--fg2)}
+.lgc-avs{display:inline-flex;flex:none}
+.lgc-av{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--panel);background:var(--bg2);margin-left:-8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--fg2)}
+.lgc-av:first-child{margin-left:0}
+.lgc-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lgc-sum{margin:0;font-size:13px;line-height:1.55;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+.lgc-ft{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:4px}
+.lgc-chip{font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--bg2);border:1px solid var(--line2);color:var(--fg2);white-space:nowrap}
+.lgc-chip.gm{color:var(--red2)}
+.lgc-chip.tag{background:transparent}
+.lgc-mn{border:0;background:transparent;color:var(--mute);font-size:18px;line-height:1;width:28px;height:26px;border-radius:8px;cursor:pointer}
+.lgc-mn:hover{background:var(--bg2);color:var(--fg)}
+.lg-empty{padding:48px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px;line-height:1.8}
+.lg-hint{margin:14px 2px 0;font-size:12px;color:var(--mute)}
+.lg-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ac,var(--red));animation:lgspin .8s linear infinite}
+@keyframes lgspin{to{transform:rotate(360deg)}}
+.lgmn{display:flex;flex-direction:column;gap:12px}
+.lgmn-sec{display:flex;flex-direction:column;gap:6px}
+.lgmn-sec>b{font-size:12px;color:var(--mute);font-weight:500}
+#lgView{position:fixed;inset:0;z-index:900;display:flex;align-items:stretch;justify-content:center;padding:18px;background:rgba(8,8,12,0);transition:background .22s ease}
+#lgView.on{background:rgba(8,8,12,.55)}
+#lgView .lgv-box{flex:1;max-width:1400px;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg);box-shadow:0 24px 60px rgba(0,0,0,.45);opacity:0;transform:translateY(18px) scale(.985);transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
+#lgView.on .lgv-box{opacity:1;transform:none}
+#lgView .lgv-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#lgView .lgv-bar .sp{flex:1}
+#lgView .lgv-x{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--bg2);color:var(--fg);font-size:15px;cursor:pointer;flex:none}
+#lgView .lgv-x:hover{border-color:var(--ac,var(--red))}
+#lgView .lgv-ttl{display:flex;flex-direction:column;min-width:0}
+#lgView .lgv-ttl b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lgView .lgv-ttl small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lgView .lgv-body{position:relative;flex:1;min-height:0;background:#fff}
+#lgView .lgv-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--mute);transition:opacity .25s}
+#lgView.ready .lgv-load{opacity:0;pointer-events:none}
+#lgView iframe{width:100%;height:100%;border:0;display:block}
+@media (max-width:640px){
+#lgView{padding:0}
+#lgView .lgv-box{border-radius:0;border:0}
+#lgView .lgv-ttl small{display:none}
+.lggrid{grid-template-columns:1fr;gap:10px}
+.lg-tb input[type=search]{width:100%;max-width:none;order:9}
+#lgTool .lgtbar .dim{display:none}#lgTool .lgtbar b{white-space:nowrap}
+}
+/* 12-06 로그 손질 창 (logs_ui edit · editLive) */
+.lge{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+.lge-side{position:sticky;top:0;display:flex;flex-direction:column;gap:10px}
+.lge-cap{font-size:11.5px;letter-spacing:.08em;color:var(--mute)}
+.lge-prev .lgc{cursor:default}
+.lge-prev .lgc:hover{transform:none}
+.lge-note{margin:0;font-size:12px;line-height:1.6;color:var(--mute);padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2)}
+.lge-form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lge-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.lge-row .lge-f.sm{max-width:120px}
+.lge-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lge-f>span:first-child{font-size:12.5px;font-weight:600;color:var(--fg2)}
+.lge-f>span em{font-style:normal;font-weight:400;color:var(--mute);margin-left:4px}
+.lge-f input,.lge-f textarea,.lge-f select{width:100%;border-radius:10px;padding:9px 12px;font-size:14px}
+.lge-f textarea{resize:vertical;line-height:1.6}
+.lge-big{font-size:17px !important;font-weight:700;padding:11px 14px !important}
+.lge-in{display:flex;gap:6px;align-items:center}
+.lge-in input{flex:1}
+.lge-sug{display:flex;flex-wrap:wrap;gap:5px}
+.lge-sug .lgc-chip{cursor:pointer;font:inherit;font-size:12px}
+.lge-sug .lgc-chip:hover{border-color:var(--ac,var(--red));color:var(--fg)}
+@media (max-width:760px){.lge{grid-template-columns:1fr}.lge-side{position:static}}

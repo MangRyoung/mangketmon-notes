@@ -103,14 +103,14 @@ window.NT = (() => {
     ['dgp', '던전'],
     ['scen', '루트'],
     ['plan', '일정'],
-    ['logs', '로그 저장소'],
+    ['logs', '로그'],
     ['set', '설정']
   ];
   /* 10-29 망령: 위 탭은 6개 — 자료(항목 · 관계도) · 지도 · 시트 · 일정(일정 · 기록) · 시나리오 · 설정. 화면(VIEWS)과 주소는 그대로라 예전 링크 · 알림도 그대로 간다 */
   /* 12-06 망령 「자료 앞에 로그 저장소 탭 따로 만들어 · 거기서 보기 쉽도록」: 기록(logs)을 일정 묶음에서 꺼내 자료 바로 앞 탭으로 */
   const TABS = [
     ['rb', '룰북', ['rb']],
-    ['logs', '로그 저장소', ['logs']],
+    ['logs', '로그', ['logs']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map']],
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
@@ -1478,7 +1478,7 @@ window.NT = (() => {
 
   /* ----- 화면 ----- */
   /* 10-26 망령: 다시 그려도 안쪽 스크롤 · 입력 포커스가 안 튄다 (실시간 갱신이 올 때마다 초기화되던 것) */
-  const KEEPSEL = '.flow,.steps,.side,.tblwrap,.loglist,.entlist,.entgrid,.splist,.notes-grid,.pcsheet,.sess-list,[data-keep]';
+  const KEEPSEL = '.flow,.steps,.side,.tblwrap,.entlist,.entgrid,.splist,.notes-grid,.pcsheet,.sess-list,[data-keep]';
   /* 11-04 21:00 망령 「시트 펴 놓은 게 10~15초쯤 지나면 접힌다」: 제작기 · 노트 실시간 갱신마다 화면을 다시 그리면서 펼쳐 둔 <details>(포켓몬 포텐셜 · 메모 · 기술 더 보기 …)가 처음 모양으로 돌아갔다 → 다시 그려도 펼침 · 접힘을 지킨다 */
   function dKeys(root) {
     const seen = new Map(),

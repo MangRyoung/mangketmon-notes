@@ -329,6 +329,16 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
+    /* 12-06 로그 탭 카드에 등장인물을 띄우려고 한 로그의 줄(messages)만 받는다 — 그림(imgs)은 안 받는다. 받은 결과는 logs_ui 가 이 브라우저에 남긴다 */
+    async mtlogMsgs(id) {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('msgs:data->messages')
+        .eq('kind', 'mtlog')
+        .eq('id', id);
+      if (r.error) throw err(r.error);
+      return ((r.data || [])[0] || {}).msgs || [];
+    },
     async mtlogMeta() {
       const r = await sb()
         .from(cfg().makerTable || 'docs')
@@ -649,6 +659,9 @@ window.NT_STORE = (() => {
     },
     acct: null,
     online: null,
+    async mtlogMsgs() {
+      return [];
+    },
     async mtlogMeta() {
       return [
         {
