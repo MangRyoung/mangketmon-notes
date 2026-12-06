@@ -1,4 +1,4 @@
-/* ---------- 기록 탭 (세션 로그 보관소) ----------
+/* ---------- 로그 저장소 탭 (세션 로그 보관소 — 12-06 일정 묶음에서 꺼내 자료 앞 탭으로) ----------
    로그는 로그 정리기가 올린 Supabase docs 표(kind 'mtlog' · 폴더는 'mtlogmeta/tree:<캠페인>')를 그대로 읽는다. 본문은 여기 두지 않는다.
    12-06 망령 「제작기에 로그 정리기를 지우고 대신에 세션 노트에 로그 보관소를 만들어서 거기다가 도입」 → 「캠페인마다 따로」:
     · 정리기(logtool/ — 제작기 저장소에서 옮겨 옴)를 이 탭 위에 띄운다(openTool) — 주소 ?camp=<캠페인 id> 로 그 캠페인 로그만.
@@ -132,11 +132,11 @@
     const fs = d.logFolders || [];
     if (!C.at && !C.loading) {
       load().then(() => N().render());
-      el.innerHTML = `<div class="toolbar"><h2>기록</h2></div><div class="empty dim">보관소 목록을 읽는 중…</div>`;
+      el.innerHTML = `<div class="toolbar"><h2>로그 저장소</h2></div><div class="empty dim">보관소 목록을 읽는 중…</div>`;
       return;
     }
     if (C.loading && !C.at) {
-      el.innerHTML = `<div class="toolbar"><h2>기록</h2></div><div class="empty dim">보관소 목록을 읽는 중…</div>`;
+      el.innerHTML = `<div class="toolbar"><h2>로그 저장소</h2></div><div class="empty dim">보관소 목록을 읽는 중…</div>`;
       return;
     }
     const L = mine()
@@ -154,7 +154,7 @@
     const hide = new Set(d.logHide || []);
     const groups = [...new Set(L.map(r => r.folder || ''))];
     const loose = C.rows.some(r => !r.camp);
-    el.innerHTML = `<div class="toolbar"><h2>기록</h2><span class="note">세션 로그 보관소 · 로그 정리기로 이 캠페인에 올린 것${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
+    el.innerHTML = `<div class="toolbar"><h2>로그 저장소</h2><span class="note">세션 로그 보관소 · 로그 정리기로 이 캠페인에 올린 것${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
     ${groups.length > 1 ? `<select id="lgF"><option value="">모든 폴더</option>${groups.map(g => `<option value="${esc(g)}" ${U.folder === g ? 'selected' : ''}>${esc(fname(g))}</option>`).join('')}</select>` : ''}
     <input type="search" id="lgQ" placeholder="제목 · 참가자 · 태그 · 요약 찾기" value="${esc(U.q)}" style="width:200px"><span class="sp"></span>
     ${G ? `<button class="btn sm pri" data-lg="new" title="보관소와 상관없이 여기서 직접 기록을 쓴다">＋ 기록</button>` : ''}${G && (d.logDel || []).length ? `<button class="btn sm ghost" data-lg="undel" title="목록에서 뺀 보관소 로그 되살리기">🗑 뺀 것 ${(d.logDel || []).length}</button>` : ''}${G && loose ? `<button class="btn sm ghost" data-lg="folders" title="캠페인이 정해지지 않은 옛 로그 중 이 캠페인 폴더 고르기 (정리기의 「캠페인 없는 로그 가져오기」로 옮기면 필요 없어요)">📁 옛 폴더 ${fs.length ? fs.length + '개' : '없음'}</button>` : ''}<button class="btn sm" data-lg="tool" title="이 캠페인의 로그 정리기 — 로그 넣기 · 정리 · 보관소 올리기">📝 로그 정리기</button><button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
@@ -245,7 +245,7 @@
     const nm = (N().ST.campInfo || {}).name || '';
     const ov = document.createElement('div');
     ov.id = 'lgTool';
-    ov.innerHTML = `<div class="lgtbar"><button class="btn sm" data-lgt="x">← 기록으로</button><b>📝 로그 정리기</b><span class="dim small">${esc(nm)}</span><span class="sp"></span><a class="btn sm ghost" href="${esc(toolUrl(id))}" target="_blank" rel="noopener" title="정리기만 새 창으로">새 창 ↗</a></div><iframe title="로그 정리기" src="${esc(toolUrl(id))}"></iframe>`;
+    ov.innerHTML = `<div class="lgtbar"><button class="btn sm" data-lgt="x">← 로그 저장소로</button><b>📝 로그 정리기</b><span class="dim small">${esc(nm)}</span><span class="sp"></span><a class="btn sm ghost" href="${esc(toolUrl(id))}" target="_blank" rel="noopener" title="정리기만 새 창으로">새 창 ↗</a></div><iframe title="로그 정리기" src="${esc(toolUrl(id))}"></iframe>`;
     document.body.appendChild(ov);
     document.documentElement.classList.add('lgtool-on');
     ov.querySelector('[data-lgt="x"]').onclick = () => {

@@ -103,24 +103,28 @@ window.NT = (() => {
     ['dgp', '던전'],
     ['scen', '루트'],
     ['plan', '일정'],
-    ['logs', '기록'],
+    ['logs', '로그 저장소'],
     ['set', '설정']
   ];
   /* 10-29 망령: 위 탭은 6개 — 자료(항목 · 관계도) · 지도 · 시트 · 일정(일정 · 기록) · 시나리오 · 설정. 화면(VIEWS)과 주소는 그대로라 예전 링크 · 알림도 그대로 간다 */
+  /* 12-06 망령 「자료 앞에 로그 저장소 탭 따로 만들어 · 거기서 보기 쉽도록」: 기록(logs)을 일정 묶음에서 꺼내 자료 바로 앞 탭으로 */
   const TABS = [
     ['rb', '룰북', ['rb']],
+    ['logs', '로그 저장소', ['logs']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map']],
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
     ['graph', '관계도', ['graph']],
-    ['plan', '일정', ['plan', 'logs']],
+    ['plan', '일정', ['plan']],
     ['scen', '시나리오', ['sgplan', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
-  const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS[1];
+  const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
   /* 11-04 21:52 망령 「미사그 대학에 전체 룰북 탭 옮겨 달래 — 자료 왼쪽에 · 테마에 맞게」: 룰북 탭은 꾸밈 「대학」 캠페인에만 (js/rb_ui.js) */
   const rbOn = () => skin() === 'univ';
-  const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
+  /* 12-06 망령 「PL 눈에 시나리오 탭은 안 보이게」: 시나리오 탭(도안 · 조직 · 던전 · 루트)은 GM 만 — PL 눈 보기 · PL 로 앉기에서도 숨는다 */
+  const GM_TABS = ['scen'];
+  const tabOk = ([k]) => (k === 'rb' ? rbOn() : GM_TABS.includes(k) ? gm() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
   const mkOk = v =>
     v === 'rb' ? rbOn() : v === 'awdb' || v === 'cast' || v === 'dgp' || v === 'dgsh' ? gm() : v === 'npc' ? gm() || list('npc').length > 0 : true;
@@ -136,8 +140,9 @@ window.NT = (() => {
   /* 12-01 17:33 망령 「도안은 기본 도안을 푸키먼이 아니라 시노비답게」: 시노비 캠페인의 도안 = sgplan(js/sg_plan.js · GM 만 — 비밀 글이 있다). 망켓몬 도안(blue)은 숨긴다 */
   const SG_GM_VIEWS = ['sgscene', 'sgplan'];
   const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
-  const subOk = v => (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
-  const firstSub = t => t[2].find(subOk) || t[2][0];
+  const subOk = v =>
+    tabOk(tabOf(v)) && (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
+  const firstSub = t => t[2].find(subOk) || (tabOk(t) ? t[2][0] : 'ents');
   const subGet = t => {
     try {
       const v = localStorage.getItem('nt_sub_' + t[0]);
