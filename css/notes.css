@@ -565,6 +565,12 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lg-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--ac,var(--red));animation:lgspin .8s linear infinite}
 @keyframes lgspin{to{transform:rotate(360deg)}}
 .lgmn{display:flex;flex-direction:column;gap:12px}
+/* 12-07 손질 창 아래 GM 일 줄 */
+.lge-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.lge-acts .sp{flex:1}
+/* 12-07 받은편지함 알림 */
+.lg-inbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--gold,#c9a45c);background:var(--panel)}
+.lg-inbox .sp{flex:1}.lg-inbox small{opacity:.75}
 .lgmn-sec{display:flex;flex-direction:column;gap:6px}
 .lgmn-sec>b{font-size:12px;color:var(--mute);font-weight:500}
 #lgView{position:fixed;inset:0;z-index:900;display:flex;align-items:stretch;justify-content:center;padding:18px;background:rgba(8,8,12,0);transition:background .22s ease}

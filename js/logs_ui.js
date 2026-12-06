@@ -16,6 +16,27 @@
   const C = { rows: [], folders: [], at: 0, loading: null, err: '' };
   const U = { q: '', seq: [] };
   const camp = () => (N().ST.campInfo || {}).data || {};
+  /* 12-07 망령 「받은편지함에 기다리는 로그가 있으면 로그 탭에 알림」: 웹툴에서 이 캠페인(또는 캠페인 모름)으로 보낸 로그 중
+    정리기에서 아직 안 불러온 것(정리기가 같은 주소의 localStorage 'mtl-inbox-done' 에 남김) · 보관소에 같은 제목이 없는 것 */
+  async function inboxRows() {
+    const me = N().ST.camp;
+    let done = [];
+    try {
+      done = JSON.parse(localStorage.getItem('mtl-inbox-done') || '[]');
+    } catch (e) {}
+    const titles = new Set((C.rows || []).filter(r => r.camp === me).map(r => r.title));
+    const rows = await N()
+      .DBS()
+      .mtlogInbox()
+      .catch(() => []);
+    return rows.filter(x => (!x.camp || x.camp === me) && !done.includes(x.id) && !titles.has(x.title || ''));
+  }
+  function inboxBar() {
+    const n = (C.inbox || []).length;
+    if (!n || !N().gm()) return '';
+    const who = [...new Set(C.inbox.map(x => x.by).filter(Boolean))].slice(0, 3).join(' · ');
+    return `<div class="lg-inbox"><span>📨 웹툴에서 온 로그 <b>${n}개</b>가 기다려요${who ? ` <small>(${esc(who)})</small>` : ''} — 정리기에서 받아야 여기에 올라와요</span><span class="sp"></span><button class="btn sm pri" data-lg="tool" title="정리기를 열어 「웹툴에서 온 로그」에서 불러오기 (보관소에 올리기를 켠 브라우저에서)">받으러 가기</button></div>`;
+  }
   async function load(force) {
     if (C.loading) return C.loading;
     if (!force && C.at && Date.now() - C.at < 300000) return C;
@@ -47,6 +68,7 @@
             };
           })
           .sort((a, b) => a.ord - b.ord);
+        C.inbox = N().gm() ? await inboxRows() : [];
         C.at = Date.now();
         C.err = '';
       } catch (e) {
@@ -283,7 +305,7 @@
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
    <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
-   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button></div></article>`;
+   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="${k.G ? '손질 — 제목 · 요약 · 세션 잇기 · 숨기기' : '옮기기 · 더 보기'}" draggable="false">⋯</button></div></article>`;
   }
   /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
     카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
@@ -380,6 +402,7 @@
       : '';
     el.innerHTML = `<div class="toolbar lg-tb"><h2>로그</h2><span class="note">${all.length}개${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
    <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm ghost" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button><button class="btn sm ghost" data-lgfx="view" title="카드 크기 · 요약 · 등장인물 얼굴 · 로그 창 꾸미기">⚙ 보기 설정</button><span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
+   ${inboxBar()}
    ${
      !all.length
        ? `<div class="lg-empty">아직 올라온 로그가 없어요.${G ? '<br>「📝 로그 정리기」에서 로그를 넣고 「이 브라우저에서 보관소에 올리기」를 켜면 여기에 카드로 나와요.' : ''}</div>`
@@ -387,7 +410,7 @@
          ? '<div class="lg-empty">찾는 로그가 없어요.</div>'
          : `<div class="lgboard sz-${esc(V.size)} ${V.sum ? '' : 'no-sum'} ${V.who ? '' : 'no-who'}" data-keep>${secs}</div>`
    }
-   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 (휴대폰은 카드의 ⋯) · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
+   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 ${G ? '(카드의 ⋯ = 손질)' : '(휴대폰은 카드의 ⋯)'} · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
     bindList(el);
   }
   function bindList(el) {
@@ -612,11 +635,13 @@
       N().render();
     };
   }
-  /* 카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤) + GM 손질 */
+  /* 카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤).
+    12-07 망령 「폴더 순서 이런 건 드래그로 다 할 수 있는 거잖아. 로그 손질 부분을 바로 뜨게 해」: GM 은 ⋯ 를 누르면 바로 손질 창(세션 잇기 · 숨기기 · 빼기는 그 아래 줄) */
   function cardMenu(id) {
     const r = mine().find(x => x.id === id);
     if (!r) return;
     const G = N().gm();
+    if (G) return edit(id);
     const L = lay();
     const hide = new Set(camp().logHide || []);
     const md = N().openModal(
@@ -924,6 +949,24 @@
     });
     paint();
   }
+  /* 12-07: 손질 창 아래 줄 — 예전 ⋯ 메뉴의 GM 일(세션에 잇기 · PL 에게 숨기기 · 목록에서 빼기). 누르면 창을 닫고 act 로 */
+  function editActsHtml(id, isMt) {
+    if (!id) return '';
+    const hid = new Set(camp().logHide || []).has(id);
+    const pin = isMt ? `<button type="button" class="btn sm" data-ea="pin">📅 세션에 잇기</button>` : '';
+    const hide = isMt ? `<button type="button" class="btn sm" data-ea="hide">${hid ? '👁 PL 에게 다시 보이기' : '🔒 PL 에게 숨기기'}</button>` : '';
+    const del = `<button type="button" class="btn sm ghost danger" data-ea="del">🗑 ${isMt ? '목록에서 빼기' : '지우기'}</button>`;
+    return `<div class="lge-acts">${pin}${hide}<span class="sp"></span>${del}</div>`;
+  }
+  function bindEditActs(md, id) {
+    md.querySelectorAll('[data-ea]').forEach(
+      b =>
+        (b.onclick = () => {
+          N().closeModal();
+          act(b.dataset.ea, { dataset: { id } });
+        })
+    );
+  }
   /* 더하기 · 고치기. id '' = 새 기록, 보관소 로그 id = 덮어쓰기(mt_<id>), lg_… = 직접 쓴 기록 */
   function edit(id) {
     const isMt = !!id && C.rows.some(r => r.id === id);
@@ -971,6 +1014,7 @@
     <label class="lge-f sm2"><span>공개</span>${N().visSelect(id ? (N().doc('logs', id) || {}).vis : 'gm', 'lgV')}</label></div>`
         : ''
     }</div></div>
+   ${editActsHtml(id, isMt)}
    <div class="mfoot">${isMt && N().doc('logs', 'mt_' + id) ? '<button class="btn ghost" id="lgReset" title="고친 것을 버리고 원본대로">원본대로</button>' : ''}<span class="sp"></span><button class="btn ghost" data-x>그만두기</button><button class="btn pri" id="lgOk">저장</button></div>`,
       'wide'
     );
@@ -979,6 +1023,7 @@
       return e ? e.value.trim() : '';
     };
     editLive(md, r, own, o);
+    bindEditActs(md, id);
     const rs = md.querySelector('#lgReset');
     if (rs)
       rs.onclick = async () => {

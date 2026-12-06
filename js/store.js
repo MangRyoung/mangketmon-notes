@@ -347,6 +347,17 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
+    /* 12-07: 웹툴 「정리기에도 올리기」 받은편지함 — 본문(html) 없이 이름표만 */
+    async mtlogInbox() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,title:data->>title,room:data->>room,by:data->>by,at:data->>at,camp:data->>camp')
+        .eq('kind', 'mtloginbox')
+        .order('id', { ascending: false })
+        .limit(60);
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
     /* 10-29 망령 「세션 노트랑 웹툴이랑 로그인 체계를 같게」: 웹툴(오레마스) 계정 그대로. 로그인 · 가입 · 로그아웃은 웹툴 함수(om_*), 캠페인 권한은 nt_* (supabase/patch_2026-10-29_계정.sql) */
     acct: {
       login: (id, pw, dev) => rpc('om_login', { p_id: id, p_pw: pw, p_device: dev || '' }),
@@ -660,6 +671,9 @@ window.NT_STORE = (() => {
     acct: null,
     online: null,
     async mtlogMsgs() {
+      return [];
+    },
+    async mtlogInbox() {
       return [];
     },
     async mtlogMeta() {
