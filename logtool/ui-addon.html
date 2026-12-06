@@ -498,13 +498,13 @@ ${
 <!-- ===== 화면 다듬기 끝 ===== -->
 <!-- ===== 구경 모드 (2026-12-06 망령 「저장소에서 받은 로그를 본인 화면에 맞게 꾸미거나 설정하고 올라온 것들을 구경」) =====
   ?look=1 — 세션 노트 로그 탭의 보는 창이 이렇게 띄운다. 넣기 · 고치기 · 올리기 도구(파일 추가 · 새 폴더 · 디코 · 웹툴 받은편지함 · 올리기 · 선택 저장/삭제 ·
-  붙여넣기 · 오레마스 방 불러오기 · 토큰 그림 · 편집 · 되돌리기 · AI)는 숨기고, 목록 · 등장인물 그림 · 스타일 · 표시 옵션 · 찾기 · 통계 · 인쇄 · 복사 · HTML 저장만 둔다.
+  붙여넣기 · 오레마스 방 불러오기 · 토큰 그림 · 편집 · 되돌리기 · AI)와 목록(노트 로그 탭의 카드가 목록)은 숨기고, 등장인물 그림 · 스타일 · 표시 옵션 · 찾기 · 통계 · 인쇄 · 복사 · HTML 저장만 둔다.
   ?hide=a,b — 그 로그는 목록에서 뺀다 (GM 이 PL 에게 숨긴 것). -->
 <style>
 html.mtl-look .panel .row:has(#fileLogs),html.mtl-look #mtInbox,html.mtl-look .dcbox,html.mtl-look .mtup,html.mtl-look #mtLoose,
 html.mtl-look .selbar,html.mtl-look .panel>details:has(#raw),html.mtl-look #omPanel,html.mtl-look .panel.foldable:has(#fileCamp),
 html.mtl-look #editBtn,html.mtl-look #undoBtn,html.mtl-look #aiBtn,html.mtl-look .mkopen,html.mtl-look .mtbtns .mtren:not(.mtinfo),
-html.mtl-look .li input[type=checkbox],html.mtl-look .brand{display:none !important}
+html.mtl-look .li input[type=checkbox],html.mtl-look .brand,html.mtl-look .rail>section.panel:has(#logList){display:none !important}
 html.mtl-look .rail details.panel>summary{cursor:pointer}
 </style>
 <script>
