@@ -506,6 +506,11 @@ html.mtl-look .selbar,html.mtl-look .panel>details:has(#raw),html.mtl-look #omPa
 html.mtl-look #editBtn,html.mtl-look #undoBtn,html.mtl-look #aiBtn,html.mtl-look .mkopen,html.mtl-look .mtbtns .mtren:not(.mtinfo),
 html.mtl-look .li input[type=checkbox],html.mtl-look .brand,html.mtl-look .rail>section.panel:has(#logList){display:none !important}
 html.mtl-look .rail details.panel>summary{cursor:pointer}
+html.mtl-look:not(.look-set) .rail{display:none !important}
+html.mtl-look:not(.look-set) .app{grid-template-columns:minmax(0,1fr) !important}
+html.mtl-look .ux-rail{display:none !important}
+html.mtl-look .look-set-btn{font-weight:700}
+html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;border-color:transparent}
 </style>
 <script>
 (() => {
@@ -523,6 +528,25 @@ html.mtl-look .rail details.panel>summary{cursor:pointer}
   }
   /* 꾸미는 칸(스타일 · 표시 옵션)은 펼쳐 둔다 */
   for (const d of document.querySelectorAll('.rail details.panel')) if (/스타일|표시 옵션/.test((d.querySelector('summary') || d).textContent)) d.open = true;
+  /* 12-06 망령 「로그 보기 설정은 어딨고」: 처음엔 로그만 넓게 — 「⚙ 보기 설정」을 누르면 왼쪽에 등장인물 · 스타일 · 표시 옵션이 열린다 (세션 노트 보는 창의 단추도 이걸 부른다) */
+  window.MTL_LOOK_SET = on => {
+    const h = document.documentElement;
+    const v = on == null ? !h.classList.contains('look-set') : !!on;
+    h.classList.toggle('look-set', v);
+    const b = document.querySelector('.look-set-btn');
+    if (b) b.textContent = v ? '⚙ 설정 닫기' : '⚙ 보기 설정';
+    return v;
+  };
+  const bar = document.querySelector('.main>.bar');
+  if (bar) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn look-set-btn';
+    b.textContent = '⚙ 보기 설정';
+    b.title = '배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것(잡담 · 주사위 · 시간 …)';
+    b.onclick = () => window.MTL_LOOK_SET();
+    bar.insertBefore(b, bar.firstChild);
+  }
 })();
 </script>
 <!-- ===== 구경 모드 끝 ===== -->

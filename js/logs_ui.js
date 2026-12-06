@@ -14,7 +14,7 @@
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
   const C = { rows: [], folders: [], at: 0, loading: null, err: '' };
-  const U = { q: '', folder: '' };
+  const U = { q: '' };
   const camp = () => (N().ST.campInfo || {}).data || {};
   async function load(force) {
     if (C.loading) return C.loading;
@@ -70,7 +70,7 @@
   };
   const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261206e'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261206f'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -249,10 +249,8 @@
     const m = r.meta || {};
     const sid = r.own ? r.sess : k.pin[r.id];
     const s = sid && k.sess.find(x => x.id === sid);
-    const fd = k.L.folders.find(f => f.id === k.L.at[r.id]);
     const hid = k.hide.has(r.id);
     const chips = [
-      fd && !k.inFolder ? `<span class="lgc-chip">📁 ${esc(fd.name)}</span>` : '',
       s ? `<span class="lgc-chip">📅 ${esc(s.label || '세션')}</span>` : '',
       r.own ? `<span class="lgc-chip">✍ 직접 쓴 기록</span>${N().visBadge(r.vis || 'gm', 'logs', r.id)}` : '',
       hid ? '<span class="lgc-chip gm">🔒 PL 에겐 숨김</span>' : '',
@@ -264,14 +262,44 @@
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${m.summary ? `<p class="lgc-sum">${esc(m.summary)}</p>` : ''}
    <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button></div></article>`;
   }
-  function foldHtml(all, k) {
-    const n = f => all.filter(r => (f === '' ? true : f === NONE ? !k.L.at[r.id] : k.L.at[r.id] === f)).length;
-    const chip = (f, name) =>
-      `<button type="button" class="lgf ${U.folder === f ? 'on' : ''}" data-lgf="${esc(f)}">${name}<small>${n(f)}</small></button>`;
-    const cur = k.L.folders.find(f => f.id === U.folder);
-    return `<div class="lgfold">${chip('', '전체')}${k.L.folders.map(f => chip(f.id, '📁 ' + esc(f.name))).join('')}${k.L.folders.length ? chip(NONE, '분류 안 함') : ''}<button type="button" class="lgf add" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button>${cur ? `<span class="lgf-ed"><button type="button" class="btn xs ghost" data-lgfx="ren">이름 바꾸기</button><button type="button" class="btn xs ghost danger" data-lgfx="del">폴더 지우기</button></span>` : ''}</div>`;
-  }
+  /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
+    카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
   const NONE = '__none';
+  const VIEW_K = 'nt_logview';
+  const BOARD = [
+    ['l', '큰 카드'],
+    ['s', '작은 카드'],
+    ['row', '줄 목록']
+  ];
+  function viewGet() {
+    try {
+      return Object.assign({ size: 'l', sum: 1, who: 1 }, JSON.parse(localStorage.getItem(VIEW_K) || '{}'));
+    } catch (e) {
+      return { size: 'l', sum: 1, who: 1 };
+    }
+  }
+  function viewSet(v) {
+    try {
+      localStorage.setItem(VIEW_K, JSON.stringify(v));
+    } catch (e) {}
+  }
+  function secHtml(f, rows, k, q) {
+    const L = k.L;
+    const none = f.id === NONE;
+    const shut = !q && !!(L.closed || {})[f.id];
+    const head = none
+      ? L.folders.length
+        ? `<header class="lgs-h none" data-lgsh="${NONE}"><span class="lgs-ic">🗂</span><b>분류 안 함</b><small>${rows.length}</small></header>`
+        : ''
+      : `<header class="lgs-h" data-lgsh="${esc(f.id)}" draggable="true" title="눌러서 접고 펴기 · 끌어서 폴더 순서 바꾸기"><button type="button" class="lgs-tog" data-lgtog="${esc(f.id)}" aria-expanded="${!shut}">${shut ? '▸' : '▾'}</button><span class="lgs-ic">📁</span><b>${esc(f.name)}</b><small>${rows.length}</small><span class="sp"></span><button type="button" class="lgs-b mob" data-lgfx="up" data-f="${esc(f.id)}" title="위로">▲</button><button type="button" class="lgs-b mob" data-lgfx="down" data-f="${esc(f.id)}" title="아래로">▼</button><button type="button" class="lgs-b" data-lgfx="ren" data-f="${esc(f.id)}" title="이름 바꾸기">✎</button><button type="button" class="lgs-b" data-lgfx="del" data-f="${esc(f.id)}" title="폴더 지우기 (안의 로그는 「분류 안 함」으로)">🗑</button></header>`;
+    if (none && !rows.length && L.folders.length) return '';
+    const body = shut
+      ? ''
+      : rows.length
+        ? `<div class="lggrid" data-lgs="${esc(f.id)}">${rows.map(r => cardHtml(r, k)).join('')}</div>`
+        : `<div class="lgs-drop" data-lgs="${esc(f.id)}">비어 있어요 — 카드를 여기로 끌어 넣어요 (휴대폰은 카드의 ⋯ → 폴더로)</div>`;
+    return `<section class="lgs ${shut ? 'shut' : ''}" data-lgsec="${esc(f.id)}">${head}${body}</section>`;
+  }
   function render(el) {
     const G = N().gm();
     const d = camp();
@@ -281,44 +309,47 @@
       return;
     }
     const L = lay();
+    const V = viewGet();
     const all = mine();
     const q = U.q.trim().toLowerCase();
-    const shown = sortRows(
-      all
-        .filter(r => !U.folder || (U.folder === NONE ? !L.at[r.id] : L.at[r.id] === U.folder))
-        .filter(r => {
-          if (!q) return true;
-          const m = r.meta || {};
-          return [r.title, m.ep, m.players, m.summary, (m.tags || []).join(' '), (spkOf(r) || []).join(' ')].join(' ').toLowerCase().includes(q);
-        }),
-      L
-    );
+    const hit = r => {
+      if (!q) return true;
+      const m = r.meta || {};
+      return [r.title, m.ep, m.players, m.summary, (m.tags || []).join(' '), (spkOf(r) || []).join(' ')].join(' ').toLowerCase().includes(q);
+    };
+    const shown = sortRows(all.filter(hit), L);
     const k = {
       G,
       L,
+      V,
       pin: d.logPin || {},
       hide: new Set(d.logHide || []),
       sess: N()
         .list('plan')
         .filter(x => x.t === 'sess'),
-      faces: faceMap(),
-      inFolder: !!U.folder
+      faces: faceMap()
     };
+    const known = new Set(L.folders.map(f => f.id));
+    const secs = [...L.folders, { id: NONE }]
+      .map(f => {
+        const rows = shown.filter(r => (f.id === NONE ? !known.has(L.at[r.id]) : L.at[r.id] === f.id));
+        return q && !rows.length ? '' : secHtml(f, rows, k, q);
+      })
+      .join('');
     const loose = C.rows.some(r => !r.camp);
     const gmBtns = G
       ? `<button class="btn sm" data-lg="new" title="보관소와 상관없이 여기서 직접 기록을 쓴다">＋ 기록</button>${(d.logDel || []).length ? `<button class="btn sm ghost" data-lg="undel" title="목록에서 뺀 보관소 로그 되살리기">🗑 뺀 것 ${(d.logDel || []).length}</button>` : ''}${loose ? `<button class="btn sm ghost" data-lg="folders" title="캠페인이 정해지지 않은 옛 로그 중 이 캠페인 폴더 고르기">📁 옛 폴더</button>` : ''}<button class="btn sm pri" data-lg="tool" title="로그 넣기 · 정리 · 보관소 올리기 (정리기 전체 화면)">📝 로그 정리기</button>`
       : '';
     el.innerHTML = `<div class="toolbar lg-tb"><h2>로그</h2><span class="note">${all.length}개${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
-   <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
-   ${foldHtml(all, k)}
+   <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm ghost" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button><button class="btn sm ghost" data-lgfx="view" title="카드 크기 · 요약 · 등장인물 얼굴 · 로그 창 꾸미기">⚙ 보기 설정</button><span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
    ${
      !all.length
        ? `<div class="lg-empty">아직 올라온 로그가 없어요.${G ? '<br>「📝 로그 정리기」에서 로그를 넣고 「이 브라우저에서 보관소에 올리기」를 켜면 여기에 카드로 나와요.' : ''}</div>`
        : !shown.length
-         ? `<div class="lg-empty">${q ? '찾는 로그가 없어요.' : '이 폴더는 비어 있어요 — 카드를 끌어다 위 폴더 칸에 놓아 넣어요.'}</div>`
-         : `<div class="lggrid" data-keep>${shown.map(r => cardHtml(r, k)).join('')}</div>`
+         ? '<div class="lg-empty">찾는 로그가 없어요.</div>'
+         : `<div class="lgboard sz-${esc(V.size)} ${V.sum ? '' : 'no-sum'} ${V.who ? '' : 'no-who'}" data-keep>${secs}</div>`
    }
-   <p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸거나 위 폴더 칸에 놓아 정리해요 (휴대폰은 ⋯) · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''}</p>`;
+   <p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 (휴대폰은 카드의 ⋯) · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''}</p>`;
     bindList(el);
   }
   function bindList(el) {
@@ -354,15 +385,12 @@
         if (b.tagName === 'A' && !e.ctrlKey && !e.metaKey && !e.shiftKey) e.preventDefault();
         return act(b.dataset.lg, b);
       }
-      const f = e.target.closest('[data-lgf]');
-      if (f) {
-        U.folder = f.dataset.lgf;
-        return N().render();
-      }
       const fx = e.target.closest('[data-lgfx]');
-      if (fx) return folderAct(fx.dataset.lgfx);
+      if (fx) return folderAct(fx.dataset.lgfx, fx.dataset.f);
       const mn = e.target.closest('[data-lgmenu]');
       if (mn) return cardMenu(mn.dataset.lgmenu);
+      const sh = e.target.closest('[data-lgsh]');
+      if (sh && sh.dataset.lgsh !== NONE && !e.target.closest('.lgs-b')) return toggleSec(sh.dataset.lgsh);
       if (e.target.closest('a,button,input,select,.visb')) return;
       const c = e.target.closest('[data-lgc]');
       if (c) openRow(c.dataset.lgc);
@@ -373,24 +401,37 @@
     });
     bindDrag(el);
   }
+  function toggleSec(fid) {
+    const L = lay();
+    L.closed = L.closed || {};
+    if (L.closed[fid]) delete L.closed[fid];
+    else L.closed[fid] = 1;
+    laySave(L);
+    N().render();
+  }
   function openRow(id) {
     const r = mine().find(x => x.id === id);
     if (!r) return;
     if (r.own) return read(id);
     openLook(r);
   }
-  /* 끌어서 정리: 카드 위에 놓으면 그 앞으로(내 순서로 바뀜), 폴더 칸에 놓으면 그 폴더로 */
+  /* 끌어서 정리: 카드 → 카드 위(그 앞, 그 카드의 폴더로) · 폴더 머리/폴더 안(그 폴더 맨 뒤로). 폴더 머리 → 다른 폴더 머리 위(그 앞으로) */
   function bindDrag(el) {
     let drag = null;
     const clear = () => el.querySelectorAll('.lg-over,.lg-drag').forEach(x => x.classList.remove('lg-over', 'lg-drag'));
+    const tgtOf = e => {
+      if (!drag) return null;
+      if (drag.k === 'sec') return e.target.closest('[data-lgsh]');
+      return e.target.closest('[data-lgc],[data-lgsh],[data-lgs]');
+    };
     el.addEventListener('dragstart', e => {
-      const c = e.target.closest && e.target.closest('[data-lgc]');
+      const c = e.target.closest && e.target.closest('[data-lgc],[data-lgsh]');
       if (!c) return;
-      drag = c.dataset.lgc;
-      c.classList.add('lg-drag');
+      drag = c.dataset.lgc ? { k: 'card', id: c.dataset.lgc } : { k: 'sec', id: c.dataset.lgsh };
+      (c.closest('.lgs') && drag.k === 'sec' ? c.closest('.lgs') : c).classList.add('lg-drag');
       e.dataTransfer.effectAllowed = 'move';
       try {
-        e.dataTransfer.setData('text/plain', drag);
+        e.dataTransfer.setData('text/plain', drag.id);
       } catch (x) {}
     });
     el.addEventListener('dragend', () => {
@@ -398,9 +439,8 @@
       clear();
     });
     el.addEventListener('dragover', e => {
-      if (!drag) return;
-      const t = e.target.closest('[data-lgc],[data-lgf]');
-      if (!t || t.dataset.lgc === drag) return;
+      const t = tgtOf(e);
+      if (!t || t.dataset.lgc === drag.id || (drag.k === 'sec' && t.dataset.lgsh === drag.id)) return;
       e.preventDefault();
       if (!t.classList.contains('lg-over')) {
         el.querySelectorAll('.lg-over').forEach(x => x.classList.remove('lg-over'));
@@ -408,65 +448,115 @@
       }
     });
     el.addEventListener('drop', e => {
-      if (!drag) return;
-      const t = e.target.closest('[data-lgc],[data-lgf]');
-      const id = drag;
+      const t = tgtOf(e);
+      const dg = drag;
       drag = null;
       clear();
       if (!t) return;
       e.preventDefault();
-      if (t.dataset.lgf != null) return moveTo(id, t.dataset.lgf);
-      moveBefore(id, t.dataset.lgc);
+      if (dg.k === 'sec') return moveFolder(dg.id, t.dataset.lgsh);
+      if (t.dataset.lgc) return moveBefore(dg.id, t.dataset.lgc);
+      moveTo(dg.id, t.dataset.lgsh || t.dataset.lgs);
     });
   }
   function moveTo(id, f) {
-    if (f === '') return;
     const L = lay();
     if (f === NONE) delete L.at[id];
     else L.at[id] = f;
+    const o = sortRows(mine(), L)
+      .map(r => r.id)
+      .filter(x => x !== id);
+    o.push(id);
+    L.order = o;
+    if (L.closed) delete L.closed[f];
     laySave(L);
     N().render();
     N().toast(f === NONE ? '분류를 뺐어요' : `「${(L.folders.find(x => x.id === f) || {}).name || ''}」 폴더로 옮겼어요`);
   }
   function moveBefore(id, before) {
     const L = lay();
-    const ids = sortRows(mine(), L).map(r => r.id);
-    const o = ids.filter(x => x !== id);
-    const i = before ? o.indexOf(before) : -1;
+    const o = sortRows(mine(), L)
+      .map(r => r.id)
+      .filter(x => x !== id);
+    const i = o.indexOf(before);
     o.splice(i < 0 ? o.length : i, 0, id);
     L.order = o;
-    if (U.folder && U.folder !== NONE) L.at[id] = U.folder;
+    if (L.at[before]) L.at[id] = L.at[before];
+    else delete L.at[id];
     laySave(L);
     try {
       localStorage.setItem(SORT_K, 'mine');
     } catch (e) {}
     N().render();
   }
-  async function folderAct(k) {
+  function moveFolder(fid, before) {
+    const L = lay();
+    const f = L.folders.find(x => x.id === fid);
+    if (!f || fid === before) return;
+    const rest = L.folders.filter(x => x !== f);
+    const i = before === NONE ? rest.length : rest.findIndex(x => x.id === before);
+    rest.splice(i < 0 ? rest.length : i, 0, f);
+    L.folders = rest;
+    laySave(L);
+    N().render();
+  }
+  async function folderAct(k, fid) {
+    if (k === 'view') return boardOpts();
     const L = lay();
     if (k === 'new') {
       const nm = await N().promptBox('새 폴더 이름', '', '예: 1장 · 갠플 · 배틀');
-      if (!nm || !nm.trim()) return;
+      if (!nm || !nm.trim()) return '';
       const id = 'lf_' + Date.now().toString(36);
       L.folders.push({ id, name: nm.trim().slice(0, 30) });
       laySave(L);
-      U.folder = id;
-      return N().render();
+      N().render();
+      return id;
     }
-    const f = L.folders.find(x => x.id === U.folder);
-    if (!f) return;
-    if (k === 'ren') {
+    const f = L.folders.find(x => x.id === fid);
+    if (!f) return '';
+    if (k === 'up' || k === 'down') {
+      const i = L.folders.indexOf(f);
+      const j = k === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= L.folders.length) return '';
+      L.folders.splice(i, 1);
+      L.folders.splice(j, 0, f);
+    } else if (k === 'ren') {
       const nm = await N().promptBox('폴더 이름', f.name, '');
-      if (!nm || !nm.trim()) return;
+      if (!nm || !nm.trim()) return '';
       f.name = nm.trim().slice(0, 30);
     } else if (k === 'del') {
-      if (!(await N().confirmBox(`「${f.name}」 폴더를 지울까요? 안의 로그는 「분류 안 함」으로 돌아가요.`))) return;
+      if (!(await N().confirmBox(`「${f.name}」 폴더를 지울까요? 안의 로그는 「분류 안 함」으로 돌아가요.`))) return '';
       L.folders = L.folders.filter(x => x !== f);
       for (const id of Object.keys(L.at)) if (L.at[id] === f.id) delete L.at[id];
-      U.folder = '';
     }
     laySave(L);
     N().render();
+    return '';
+  }
+  /* ⚙ 보기 설정 — 카드 판(크기 · 요약 · 얼굴)은 여기서, 로그 창의 글꼴 · 배경 · 보일 것은 로그를 연 창의 「⚙ 보기 설정」에서 (이 브라우저에 남는다) */
+  function boardOpts() {
+    const V = viewGet();
+    const md = N().openModal(
+      `<div class="mhead"><h2>⚙ 보기 설정</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
+   <div class="lgmn"><div class="lgmn-sec"><b>카드 판</b><div class="row" style="flex-wrap:wrap;gap:6px">${BOARD.map(([v, l]) => `<button class="btn sm ${V.size === v ? 'pri' : ''}" data-vs="${v}">${l}</button>`).join('')}</div>
+   <label class="chk"><input type="checkbox" data-vk="sum" ${V.sum ? 'checked' : ''}> 요약 보이기</label><label class="chk"><input type="checkbox" data-vk="who" ${V.who ? 'checked' : ''}> 등장인물 얼굴 보이기</label></div>
+   <div class="lgmn-sec"><b>로그 창</b><p class="small dim" style="margin:0">배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 잡담 · 주사위 · 시간 같은 보일 것은 로그를 연 창 위쪽 「⚙ 보기 설정」에서 바꿔요. 한 번 바꾸면 다른 로그를 열어도 그대로예요.</p></div></div>`
+    );
+    md.onclick = e => {
+      const b = e.target.closest('[data-vs]');
+      if (!b) return;
+      V.size = b.dataset.vs;
+      viewSet(V);
+      md.querySelectorAll('[data-vs]').forEach(x => x.classList.toggle('pri', x === b));
+      N().render();
+    };
+    md.onchange = e => {
+      const i = e.target.closest('[data-vk]');
+      if (!i) return;
+      V[i.dataset.vk] = i.checked ? 1 : 0;
+      viewSet(V);
+      N().render();
+    };
   }
   /* 카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤) + GM 손질 */
   function cardMenu(id) {
@@ -502,9 +592,8 @@
         return N().render();
       }
       if (k === 'newf') {
-        await folderAct('new');
-        const L2 = lay();
-        if (U.folder && L2.folders.some(f => f.id === U.folder)) moveTo(id, U.folder);
+        const nf = await folderAct('new');
+        if (nf) moveTo(id, nf);
       }
     };
   }
@@ -518,7 +607,7 @@
     const m = r.meta || {};
     const ov = document.createElement('div');
     ov.id = 'lgView';
-    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 왼쪽 「스타일」 · 「표시 옵션」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로">📝 정리기로</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">새 창 ↗</a></div>
+    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span><button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙ 보기 설정</button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로">📝 정리기로</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">새 창 ↗</a></div>
    <div class="lgv-body"><div class="lgv-load"><span class="lg-spin"></span>로그를 펴는 중…</div><iframe title="로그 보기" src="${esc(lookUrl(r.id))}"></iframe></div></div>`;
     document.body.appendChild(ov);
     document.documentElement.classList.add('lgtool-on');
@@ -531,6 +620,11 @@
       if (!b) return;
       if (b.dataset.lgv === 'x') closeLook();
       else if (b.dataset.lgv === 'edit') openTool(r.id);
+      else if (b.dataset.lgv === 'set') {
+        const w = fr.contentWindow;
+        const on = w && w.MTL_LOOK_SET ? w.MTL_LOOK_SET() : false;
+        b.classList.toggle('pri', !!on);
+      }
     };
   }
   function closeLook() {
@@ -733,7 +827,7 @@
           .filter(Boolean)
       };
       const row = Object.assign({}, base, { own: own ? 1 : 0, title: val('#lgT') || '(제목 없음)', meta, body: own ? val('#lgB') : base.body });
-      const k = { G: false, L: lay(), pin: {}, hide: new Set(), sess: [], faces: faceMap(), inFolder: true };
+      const k = { G: false, pin: {}, hide: new Set(), sess: [], faces: faceMap() };
       const pv = md.querySelector('#lgPrev');
       if (pv) pv.innerHTML = cardHtml(row, k).replace('draggable="true"', 'draggable="false"');
       const mn = md.querySelector('#lgMn');
@@ -791,10 +885,10 @@
     const md = N().openModal(
       `<div class="mhead"><h2>${!id ? '새 기록' : isMt ? '로그 손질' : '기록 고치기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
    <div class="lge"><div class="lge-side"><div class="lge-cap">카드 미리 보기</div><div class="lge-prev" id="lgPrev"></div>${isMt ? '<p class="lge-note">이 캠페인에서 보이는 제목 · 요약만 바뀌어요. 보관소의 원본 로그는 그대로예요.</p>' : ''}</div>
-   <div class="lge-form"><label class="lge-f"><span>제목</span><input type="text" id="lgT" class="lge-big" value="${esc(v('title'))}" placeholder="3세션 · 번역소"></label>
-    <div class="lge-row"><label class="lge-f sm"><span>회차</span><input type="text" id="lgE" value="${esc(v('ep'))}" placeholder="③"></label><label class="lge-f"><span>날짜</span><span class="lge-in"><input type="text" id="lgD" value="${esc(v('date'))}" placeholder="2026.10.26"><button type="button" class="btn xs ghost" data-sug="today">오늘</button></span></label></div>
-    <label class="lge-f"><span>참가자 <em>· 로 나눠요</em></span><input type="text" id="lgP" value="${esc(v('players'))}" placeholder="명운 · 소라">${sug(spkPool, 'p')}</label>
-    <label class="lge-f"><span>태그 <em>쉼표로</em></span><input type="text" id="lgG" value="${esc(tags.join(', '))}" placeholder="갠플, 배틀">${sug(tagPool, 'g')}</label>
+   <div class="lge-form"><label class="lge-f"><span>제목</span><input type="text" id="lgT" class="lge-big" value="${esc(v('title'))}" placeholder="예: 3세션 · 번역소"></label>
+    <div class="lge-row"><label class="lge-f sm"><span>회차</span><input type="text" id="lgE" value="${esc(v('ep'))}" placeholder="예: ③"></label><label class="lge-f"><span>날짜</span><span class="lge-in"><input type="text" id="lgD" value="${esc(v('date'))}" placeholder="예: 2026.10.26"><button type="button" class="btn xs ghost" data-sug="today">오늘</button></span></label></div>
+    <label class="lge-f"><span>참가자 <em>· 로 나눠요</em></span><input type="text" id="lgP" value="${esc(v('players'))}" placeholder="${esc(spkPool.length ? '아래 칩을 눌러 넣어요' : '예: 명운 · 소라')}">${sug(spkPool, 'p')}</label>
+    <label class="lge-f"><span>태그 <em>쉼표로</em></span><input type="text" id="lgG" value="${esc(tags.join(', '))}" placeholder="예: 갠플, 배틀">${sug(tagPool, 'g')}</label>
     ${
       own
         ? `<div class="lge-row"><label class="lge-f"><span>묶음 <em>비우면 「직접 쓴 기록」</em></span><input type="text" id="lgF2" list="lgFl" value="${esc(o.folder || '')}"><datalist id="lgFl">${folds.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label>

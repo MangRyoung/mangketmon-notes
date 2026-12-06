@@ -534,15 +534,6 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 /* 12-06 로그 탭 카드 판 · 폴더 칸 · 보는 창 (logs_ui) */
 .lg-tb input[type=search]{width:220px;max-width:42vw}
 .lg-tb select{height:30px}
-.lgfold{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 14px}
-.lgf{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg2);font:inherit;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .15s}
-.lgf small{font-family:var(--mono);font-size:11px;color:var(--mute)}
-.lgf:hover{border-color:var(--ac,var(--red));color:var(--fg)}
-.lgf.on{background:var(--ac,var(--red));border-color:var(--ac,var(--red));color:var(--bg)}
-.lgf.on small{color:inherit;opacity:.8}
-.lgf.add{border-style:dashed;background:transparent}
-.lgf.lg-over{transform:scale(1.08);border-color:var(--ac,var(--red));box-shadow:0 0 0 3px color-mix(in srgb,var(--ac,var(--red)) 30%,transparent)}
-.lgf-ed{display:inline-flex;gap:4px;margin-left:4px}
 .lggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .lgc{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px 16px 12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2,var(--panel)),var(--panel));cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;outline:none;min-width:0}
 .lgc::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--ac,var(--red));opacity:.55;transition:opacity .16s}
@@ -621,3 +612,37 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lge-sug .lgc-chip{cursor:pointer;font:inherit;font-size:12px}
 .lge-sug .lgc-chip:hover{border-color:var(--ac,var(--red));color:var(--fg)}
 @media (max-width:760px){.lge{grid-template-columns:1fr}.lge-side{position:static}}
+
+/* 12-06 로그 탭 폴더 묶음(접고 펴기 · 끌어 옮기기) · 카드 판 크기 */
+.lgboard{display:flex;flex-direction:column;gap:18px}
+.lgs{display:flex;flex-direction:column;gap:10px}
+.lgs-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer;user-select:none;transition:border-color .15s,box-shadow .15s,transform .15s}
+.lgs-h:hover{border-color:var(--ac,var(--red))}
+.lgs-h.none{cursor:default;background:transparent;border-style:dashed}
+.lgs-h b{font-size:15px;color:var(--fg)}
+.lgs-h small{font-family:var(--mono);font-size:11px;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:0 7px}
+.lgs-h .sp{flex:1}
+.lgs-ic{font-size:15px}
+.lgs-tog{width:24px;height:24px;border:0;border-radius:6px;background:var(--bg2);color:var(--fg2);cursor:pointer;font-size:12px}
+.lgs-b{border:0;background:transparent;color:var(--mute);width:28px;height:26px;border-radius:7px;cursor:pointer;font-size:13px}
+.lgs-b:hover{background:var(--bg2);color:var(--fg)}
+.lgs-b.mob{display:none}
+.lgs-h.lg-over{border-color:var(--ac,var(--red));box-shadow:0 0 0 3px color-mix(in srgb,var(--ac,var(--red)) 28%,transparent);transform:translateY(-1px)}
+.lgs.lg-drag{opacity:.4}
+.lgs-drop{padding:18px;text-align:center;font-size:12.5px;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.lgs-drop.lg-over,.lggrid.lg-over{outline:2px dashed var(--ac,var(--red));outline-offset:4px;border-radius:12px}
+.lgboard.sz-s .lggrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.lgboard.sz-s .lgc{padding:10px 12px 8px;gap:5px}
+.lgboard.sz-s .lgc-t{font-size:14px}
+.lgboard.sz-s .lgc-sum{-webkit-line-clamp:2;font-size:12px}
+.lgboard.sz-row .lggrid{grid-template-columns:1fr;gap:6px}
+.lgboard.sz-row .lgc{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 14px;border-radius:10px}
+.lgboard.sz-row .lgc:hover{transform:none}
+.lgboard.sz-row .lgc-hd{order:0;width:150px}
+.lgboard.sz-row .lgc-hd .sp{display:none}
+.lgboard.sz-row .lgc-t{order:1;flex:1;min-width:160px;-webkit-line-clamp:1;font-size:14.5px}
+.lgboard.sz-row .lgc-who{order:2}
+.lgboard.sz-row .lgc-sum{display:none}
+.lgboard.sz-row .lgc-ft{order:3;margin:0;padding:0}
+.lgboard.no-sum .lgc-sum,.lgboard.no-who .lgc-who{display:none}
+@media (max-width:640px){.lgs-b.mob{display:inline-block}.lgboard.sz-row .lgc-hd{width:auto}}
