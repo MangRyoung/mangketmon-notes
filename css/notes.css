@@ -566,8 +566,13 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 @keyframes lgspin{to{transform:rotate(360deg)}}
 .lgmn{display:flex;flex-direction:column;gap:12px}
 /* 12-07 손질 창 아래 GM 일 줄 */
-.lge-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.lge-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2)}
 .lge-acts .sp{flex:1}
+.lge-acts-h{font-size:11px;letter-spacing:.12em;color:var(--mute);margin-right:4px}
+/* 12-07 망령 「편집 버튼은 … 말고 더 눈에 잘 보이면」: GM 카드의 「✏ 손질」 */
+.lgc-ed{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--ac,var(--red));background:color-mix(in srgb,var(--ac,var(--red)) 10%,transparent);border:1px solid color-mix(in srgb,var(--ac,var(--red)) 45%,transparent);transition:background .15s,color .15s}
+.lgc-ed:hover,.lgc-ed:focus-visible{background:var(--ac,var(--red));color:var(--bg)}
+.lgboard.sz-s .lgc-ed span,.lgboard.sz-row .lgc-ed span{display:none}
 /* 12-07 받은편지함 알림 */
 .lg-inbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-left:4px solid var(--gold,#c9a45c);background:var(--panel)}
 .lg-inbox .sp{flex:1}.lg-inbox small{opacity:.75}
@@ -597,27 +602,44 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 #lgTool .lgtbar .dim{display:none}#lgTool .lgtbar b{white-space:nowrap}
 }
 /* 12-06 로그 손질 창 (logs_ui edit · editLive) */
+/* 12-07 망령 「요 ui 는 좀 더 꾸미면 좋겠고」: 손질 창 — 왼쪽 미리 보기 무대 · 오른쪽 구획 상자(기본 · 참가자 · 요약) · 아래 관리 줄 */
+.modal.lgemd{--lge-ac:var(--ac,var(--red));background:linear-gradient(180deg,color-mix(in srgb,var(--lge-ac) 6%,var(--panel)) 0,var(--panel) 160px)}
+.modal.lgemd .mhead h2{display:flex;align-items:center;gap:10px}
+.modal.lgemd .mhead h2::before{content:'✏';display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:14px;background:color-mix(in srgb,var(--lge-ac) 18%,transparent);color:var(--lge-ac);border:1px solid color-mix(in srgb,var(--lge-ac) 45%,transparent)}
 .lge{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
-.lge-side{position:sticky;top:0;display:flex;flex-direction:column;gap:10px}
-.lge-cap{font-size:11.5px;letter-spacing:.08em;color:var(--mute)}
-.lge-prev .lgc{cursor:default}
+.lge-side{position:sticky;top:0;display:flex;flex-direction:column;gap:12px}
+.lge-stage{padding:14px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--lge-ac,var(--red)) 14%,transparent),transparent 70%),var(--bg)}
+.lge-cap{font-size:11px;letter-spacing:.12em;color:var(--lge-ac,var(--mute));margin-bottom:10px;text-align:center}
+.lge-prev .lgc{cursor:default;box-shadow:0 12px 28px rgba(0,0,0,.35)}
 .lge-prev .lgc:hover{transform:none}
-.lge-note{margin:0;font-size:12px;line-height:1.6;color:var(--mute);padding:10px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--line2)}
-.lge-form{display:flex;flex-direction:column;gap:14px;min-width:0}
+.lge-prev .lgc-mn,.lge-prev .lgc-ed{display:none}
+.lge-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;padding:10px 14px;font-size:12.5px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2)}
+.lge-facts dt{color:var(--mute)}
+.lge-facts dd{margin:0;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12px}
+.lge-note{display:flex;gap:8px;margin:0;font-size:12px;line-height:1.6;color:var(--mute);padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--lge-ac,var(--red)) 7%,transparent);border:1px dashed color-mix(in srgb,var(--lge-ac,var(--red)) 35%,var(--line))}
+.lge-note i{font-style:normal;color:var(--lge-ac,var(--red))}
+.lge-form{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lge-box{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg2) 70%,transparent);transition:border-color .15s}
+.lge-box:focus-within{border-color:color-mix(in srgb,var(--lge-ac,var(--red)) 55%,var(--line))}
+.lge-box h4{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;font-weight:700;color:var(--fg);letter-spacing:.02em}
+.lge-box h4 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;font-size:13px;background:var(--bg);border:1px solid var(--line2)}
+.lge-box h4 em{margin-left:auto;font-style:normal;font-weight:400;font-size:11.5px;color:var(--mute);font-family:var(--mono)}
 .lge-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .lge-row .lge-f.sm{max-width:120px}
 .lge-f{display:flex;flex-direction:column;gap:6px;min-width:0}
-.lge-f>span:first-child{font-size:12.5px;font-weight:600;color:var(--fg2)}
+.lge-f>span:first-child{font-size:12px;font-weight:600;color:var(--fg2)}
 .lge-f>span em{font-style:normal;font-weight:400;color:var(--mute);margin-left:4px}
-.lge-f input,.lge-f textarea,.lge-f select{width:100%;border-radius:10px;padding:9px 12px;font-size:14px}
+.lge-f input,.lge-f textarea,.lge-f select{width:100%;border-radius:10px;padding:9px 12px;font-size:14px;background:var(--bg);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.lge-f input:focus,.lge-f textarea:focus,.lge-f select:focus{outline:none;border-color:var(--lge-ac,var(--red));box-shadow:0 0 0 3px color-mix(in srgb,var(--lge-ac,var(--red)) 22%,transparent)}
 .lge-f textarea{resize:vertical;line-height:1.6}
-.lge-big{font-size:17px !important;font-weight:700;padding:11px 14px !important}
+.lge-big{font-size:18px !important;font-weight:700;padding:12px 14px !important}
 .lge-in{display:flex;gap:6px;align-items:center}
 .lge-in input{flex:1}
-.lge-sug{display:flex;flex-wrap:wrap;gap:5px}
-.lge-sug .lgc-chip{cursor:pointer;font:inherit;font-size:12px}
-.lge-sug .lgc-chip:hover{border-color:var(--ac,var(--red));color:var(--fg)}
-@media (max-width:760px){.lge{grid-template-columns:1fr}.lge-side{position:static}}
+.lge-sug{display:flex;flex-wrap:wrap;gap:6px}
+.lge-sug .lgc-chip{cursor:pointer;font:inherit;font-size:12px;padding:3px 10px;transition:background .15s,border-color .15s,color .15s}
+.lge-sug .lgc-chip:hover{border-color:var(--lge-ac,var(--red));background:color-mix(in srgb,var(--lge-ac,var(--red)) 16%,transparent);color:var(--fg)}
+.modal.lgemd .lge-save{min-width:96px}
+@media (max-width:760px){.lge{grid-template-columns:1fr}.lge-side{position:static}.lge-facts{display:none}}
 
 /* 12-06 로그 탭 폴더 묶음(접고 펴기 · 끌어 옮기기) · 카드 판 크기 */
 .lgboard{display:flex;flex-direction:column;gap:18px}

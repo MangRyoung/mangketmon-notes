@@ -305,7 +305,7 @@
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
    <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
-   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="${k.G ? '손질 — 제목 · 요약 · 세션 잇기 · 숨기기' : '옮기기 · 더 보기'}" draggable="false">⋯</button></div></article>`;
+   <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${k.G ? `<button type="button" class="lgc-ed" data-lgmenu="${esc(r.id)}" title="손질 — 제목 · 요약 · 세션 잇기 · 숨기기" draggable="false">✏<span> 손질</span></button>` : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`}</div></article>`;
   }
   /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
     카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
@@ -635,7 +635,8 @@
       N().render();
     };
   }
-  /* 카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤).
+  /* 12-07 망령 「편집 버튼은 … 말고 더 눈에 잘 보이면」: GM 카드에는 ⋯ 대신 「✏ 손질」 단추(cardHtml).
+    카드 ⋯ — 휴대폰에서도 정리할 수 있게 (폴더로 · 맨 앞 · 맨 뒤).
     12-07 망령 「폴더 순서 이런 건 드래그로 다 할 수 있는 거잖아. 로그 손질 부분을 바로 뜨게 해」: GM 은 ⋯ 를 누르면 바로 손질 창(세션 잇기 · 숨기기 · 빼기는 그 아래 줄) */
   function cardMenu(id) {
     const r = mine().find(x => x.id === id);
@@ -949,6 +950,21 @@
     });
     paint();
   }
+  /* 12-07 망령 「요 ui 는 좀 더 꾸미면 좋겠고」: 손질 창 왼쪽 — 카드 미리 보기 무대 · 보관소 원본 이름표 · 안내 */
+  function editSideHtml(r, isMt) {
+    const sp = r && spkInfo(r);
+    const facts = r
+      ? [
+          ['원본 제목', r.title],
+          ['줄 수', r.count + '줄'],
+          ['올린 날', r.created ? new Date(r.created).toLocaleDateString('ko-KR') : ''],
+          ['시간', sp && sp.t ? sp.t.join(' – ') : '']
+        ].filter(x => x[1])
+      : [];
+    const dl = facts.length ? `<dl class="lge-facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : '';
+    const note = isMt ? '<p class="lge-note"><i>ℹ</i>이 캠페인에서 보이는 제목 · 요약만 바뀌어요. 보관소의 원본 로그는 그대로예요.</p>' : '';
+    return `<div class="lge-side"><div class="lge-stage"><div class="lge-cap">✦ 카드 미리 보기</div><div class="lge-prev" id="lgPrev"></div></div>${dl}${note}</div>`;
+  }
   /* 12-07: 손질 창 아래 줄 — 예전 ⋯ 메뉴의 GM 일(세션에 잇기 · PL 에게 숨기기 · 목록에서 빼기). 누르면 창을 닫고 act 로 */
   function editActsHtml(id, isMt) {
     if (!id) return '';
@@ -956,7 +972,7 @@
     const pin = isMt ? `<button type="button" class="btn sm" data-ea="pin">📅 세션에 잇기</button>` : '';
     const hide = isMt ? `<button type="button" class="btn sm" data-ea="hide">${hid ? '👁 PL 에게 다시 보이기' : '🔒 PL 에게 숨기기'}</button>` : '';
     const del = `<button type="button" class="btn sm ghost danger" data-ea="del">🗑 ${isMt ? '목록에서 빼기' : '지우기'}</button>`;
-    return `<div class="lge-acts">${pin}${hide}<span class="sp"></span>${del}</div>`;
+    return `<div class="lge-acts"><span class="lge-acts-h">관리</span>${pin}${hide}<span class="sp"></span>${del}</div>`;
   }
   function bindEditActs(md, id) {
     md.querySelectorAll('[data-ea]').forEach(
@@ -995,28 +1011,28 @@
         : '';
     const md = N().openModal(
       `<div class="mhead"><h2>${!id ? '새 기록' : isMt ? '로그 손질' : '기록 고치기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <div class="lge"><div class="lge-side"><div class="lge-cap">카드 미리 보기</div><div class="lge-prev" id="lgPrev"></div>${isMt ? '<p class="lge-note">이 캠페인에서 보이는 제목 · 요약만 바뀌어요. 보관소의 원본 로그는 그대로예요.</p>' : ''}</div>
-   <div class="lge-form"><label class="lge-f"><span>제목</span><input type="text" id="lgT" class="lge-big" value="${esc(v('title'))}" placeholder="예: 3세션 · 번역소"></label>
-    <div class="lge-row"><label class="lge-f sm"><span>회차</span><input type="text" id="lgE" value="${esc(v('ep'))}" placeholder="예: ③"></label><label class="lge-f"><span>날짜</span><span class="lge-in"><input type="text" id="lgD" value="${esc(v('date'))}" placeholder="예: 2026.10.26"><button type="button" class="btn xs ghost" data-sug="today">오늘</button></span></label></div>
-    <label class="lge-f"><span>참가자 <em>· 로 나눠요</em></span><input type="text" id="lgP" value="${esc(v('players'))}" placeholder="${esc(spkPool.length ? '아래 칩을 눌러 넣어요' : '예: 명운 · 소라')}">${sug(spkPool, 'p')}</label>
-    <label class="lge-f"><span>태그 <em>쉼표로</em></span><input type="text" id="lgG" value="${esc(tags.join(', '))}" placeholder="예: 갠플, 배틀">${sug(tagPool, 'g')}</label>
+   <div class="lge">${editSideHtml(r, isMt)}
+   <div class="lge-form"><section class="lge-box"><h4><i>📝</i>기본</h4><label class="lge-f"><span>제목</span><input type="text" id="lgT" class="lge-big" value="${esc(v('title'))}" placeholder="예: 3세션 · 번역소"></label>
+    <div class="lge-row"><label class="lge-f sm"><span>회차</span><input type="text" id="lgE" value="${esc(v('ep'))}" placeholder="예: ③"></label><label class="lge-f"><span>날짜</span><span class="lge-in"><input type="text" id="lgD" value="${esc(v('date'))}" placeholder="예: 2026.10.26"><button type="button" class="btn xs ghost" data-sug="today">오늘</button></span></label></div></section>
+    <section class="lge-box"><h4><i>👥</i>참가자 · 태그</h4><label class="lge-f"><span>참가자 <em>· 로 나눠요</em></span><input type="text" id="lgP" value="${esc(v('players'))}" placeholder="${esc(spkPool.length ? '아래 칩을 눌러 넣어요' : '예: 명운 · 소라')}">${sug(spkPool, 'p')}</label>
+    <label class="lge-f"><span>태그 <em>쉼표로</em></span><input type="text" id="lgG" value="${esc(tags.join(', '))}" placeholder="예: 갠플, 배틀">${sug(tagPool, 'g')}</label></section>
     ${
       own
-        ? `<div class="lge-row"><label class="lge-f"><span>묶음 <em>비우면 「직접 쓴 기록」</em></span><input type="text" id="lgF2" list="lgFl" value="${esc(o.folder || '')}"><datalist id="lgFl">${folds.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label>
-    <label class="lge-f"><span>세션</span><select id="lgS"><option value="">— 없음 —</option>${sess.map(s => `<option value="${esc(s.id)}" ${o.sess === s.id ? 'selected' : ''}>${esc(s.label || '')} ${esc(s.date || '')} ${esc(s.what || '')}</option>`).join('')}</select></label></div>`
+        ? `<section class="lge-box"><h4><i>📚</i>묶음 · 세션</h4><div class="lge-row"><label class="lge-f"><span>묶음 <em>비우면 「직접 쓴 기록」</em></span><input type="text" id="lgF2" list="lgFl" value="${esc(o.folder || '')}"><datalist id="lgFl">${folds.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label>
+    <label class="lge-f"><span>세션</span><select id="lgS"><option value="">— 없음 —</option>${sess.map(s => `<option value="${esc(s.id)}" ${o.sess === s.id ? 'selected' : ''}>${esc(s.label || '')} ${esc(s.date || '')} ${esc(s.what || '')}</option>`).join('')}</select></label></div></section>`
         : ''
     }
-    <label class="lge-f"><span>요약 <em id="lgMn"></em></span><textarea id="lgM" rows="4" placeholder="무슨 일이 있었는지 두세 줄 — 카드에 보여요">${esc(v('summary'))}</textarea></label>
+    <section class="lge-box"><h4><i>💬</i>요약<em id="lgMn"></em></h4><label class="lge-f"><textarea id="lgM" rows="4" placeholder="무슨 일이 있었는지 두세 줄 — 카드에 보여요">${esc(v('summary'))}</textarea></label></section>
     ${
       own
-        ? `<label class="lge-f"><span>본문 <em>로그를 붙여 넣거나 정리한 글</em></span><textarea id="lgB" rows="8">${esc(o.body || '')}</textarea></label>
+        ? `<section class="lge-box"><h4><i>📜</i>본문 · 링크</h4><label class="lge-f"><span>본문 <em>로그를 붙여 넣거나 정리한 글</em></span><textarea id="lgB" rows="8">${esc(o.body || '')}</textarea></label>
     <div class="lge-row"><label class="lge-f"><span>링크 <em>다른 곳에 둔 로그 · 영상</em></span><input type="text" id="lgU" value="${esc(o.url || '')}" placeholder="https://"></label>
-    <label class="lge-f sm2"><span>공개</span>${N().visSelect(id ? (N().doc('logs', id) || {}).vis : 'gm', 'lgV')}</label></div>`
+    <label class="lge-f sm2"><span>공개</span>${N().visSelect(id ? (N().doc('logs', id) || {}).vis : 'gm', 'lgV')}</label></div></section>`
         : ''
     }</div></div>
    ${editActsHtml(id, isMt)}
-   <div class="mfoot">${isMt && N().doc('logs', 'mt_' + id) ? '<button class="btn ghost" id="lgReset" title="고친 것을 버리고 원본대로">원본대로</button>' : ''}<span class="sp"></span><button class="btn ghost" data-x>그만두기</button><button class="btn pri" id="lgOk">저장</button></div>`,
-      'wide'
+   <div class="mfoot">${isMt && N().doc('logs', 'mt_' + id) ? '<button class="btn ghost" id="lgReset" title="고친 것을 버리고 원본대로">원본대로</button>' : ''}<span class="sp"></span><button class="btn ghost" data-x>그만두기</button><button class="btn pri lge-save" id="lgOk">✓ 저장</button></div>`,
+      'wide lgemd'
     );
     const val = s => {
       const e = md.querySelector(s);
