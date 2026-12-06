@@ -14,7 +14,7 @@
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
   const C = { rows: [], folders: [], at: 0, loading: null, err: '' };
-  const U = { q: '' };
+  const U = { q: '', seq: [] };
   const camp = () => (N().ST.campInfo || {}).data || {};
   async function load(force) {
     if (C.loading) return C.loading;
@@ -70,7 +70,7 @@
   };
   const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261206g'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261206h'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -145,9 +145,15 @@
     return null;
   }
   /* 처음 = GM 정리기의 폴더 · 순서 (저장은 사용자가 처음 바꿀 때) */
+  /* 12-06 검토: 내 정리를 만든 뒤 새로 올라온 로그는 GM 이 정리기에서 넣은 폴더가 내 폴더에도 있으면 거기로 (내가 「분류 안 함」으로 뺀 것 = L.un 은 그대로) */
   function lay() {
     const L = layRead();
-    if (L) return L;
+    if (L) {
+      const mineF = new Set(L.folders.map(f => f.id));
+      const un = new Set(L.un || []);
+      for (const r of C.rows) if (r.folder && !(r.id in L.at) && !un.has(r.id) && mineF.has(r.folder)) L.at[r.id] = r.folder;
+      return L;
+    }
     const at = {};
     for (const r of C.rows) if (r.folder) at[r.id] = r.folder;
     return { folders: C.folders.map(f => ({ id: f.id, name: f.name })), at, order: C.rows.map(r => r.id) };
@@ -175,7 +181,10 @@
     return rows.slice().sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : -1) - (pos.has(b.id) ? pos.get(b.id) : -1) || t(b) - t(a));
   }
   /* 카드의 등장인물: 로그 줄을 한 번 받아 말한 사람 차례(많이 말한 순)를 이 브라우저에 남긴다 — 고친 날이 바뀌면 다시 */
-  const SPK_K = 'nt_logspk';
+  /* 12-06 검토: 요약이 없는 카드가 비어 보여서 — 첫 줄 · 시간대도 같이 남긴다 (판 2) */
+  const SPK_K = 'nt_logspk2';
+  const PEEK_SKIP = ['sys', 'ooc', 'whisper', 'dice', 'bgm', 'img'];
+  const txtOf = m => (m.tokens || []).map(t => (t && t.t === 'text' ? t.v : '')).join('');
   const SPK = { map: null, busy: new Set() };
   function spkMap() {
     if (SPK.map) return SPK.map;
@@ -193,8 +202,13 @@
         .map(x => x.trim())
         .filter(Boolean);
     }
+    const c = spkInfo(r);
+    return c ? c.n : null;
+  }
+  function spkInfo(r) {
+    if (r.own) return null;
     const c = spkMap()[r.id];
-    if (c && c.u === r.updated) return c.n;
+    if (c && c.u === r.updated) return c;
     spkFetch(r);
     return null;
   }
@@ -207,8 +221,12 @@
       .then(ms => {
         const cnt = {};
         for (const m of ms || []) if (m && m.name && m.type !== 'sys' && m.type !== 'ooc') cnt[m.name] = (cnt[m.name] || 0) + 1;
+        const first = (ms || []).find(m => m && m.name && !PEEK_SKIP.includes(m.type) && txtOf(m).trim());
+        const ts = (ms || []).map(m => m && m.ts).filter(Boolean);
         spkMap()[r.id] = {
           u: r.updated,
+          f: first ? (first.name + ' — ' + txtOf(first).trim()).slice(0, 140) : '',
+          t: ts.length ? [ts[0], ts[ts.length - 1]] : null,
           n: Object.entries(cnt)
             .sort((a, b) => b[1] - a[1])
             .slice(0, 8)
@@ -250,21 +268,39 @@
     const sid = r.own ? r.sess : k.pin[r.id];
     const s = sid && k.sess.find(x => x.id === sid);
     const hid = k.hide.has(r.id);
+    const sp = spkInfo(r);
+    const fresh = SEEN.prev && (r.created || 0) > SEEN.prev;
+    const tr = sp && sp.t ? (sp.t[0] === sp.t[1] ? sp.t[0] : sp.t[0] + '–' + sp.t[1]) : '';
+    const peek = m.summary ? `<p class="lgc-sum">${esc(m.summary)}</p>` : sp && sp.f ? `<p class="lgc-sum peek">${esc(sp.f)}</p>` : '';
     const chips = [
+      fresh ? '<span class="lgc-chip new">새로 올라옴</span>' : '',
       s ? `<span class="lgc-chip">📅 ${esc(s.label || '세션')}</span>` : '',
       r.own ? `<span class="lgc-chip">✍ 직접 쓴 기록</span>${N().visBadge(r.vis || 'gm', 'logs', r.id)}` : '',
       hid ? '<span class="lgc-chip gm">🔒 PL 에겐 숨김</span>' : '',
       r.edited && k.G ? '<span class="lgc-chip" title="이 캠페인에서 고친 제목 · 요약 (원본은 그대로)">✏ 고침</span>' : '',
       ...(m.tags || []).map(t => `<span class="lgc-chip tag">#${esc(t)}</span>`)
     ].join('');
-    return `<article class="lgc ${hid ? 'hid' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
-   <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
-   <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${m.summary ? `<p class="lgc-sum">${esc(m.summary)}</p>` : ''}
+    return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
+   <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
+   <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
    <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button></div></article>`;
   }
   /* 12-06 21:34 망령 「폴더는 탭을 저런 식으로 해두면 만들면 어떻게 옮기고 폈다 접었다도 안 되잖음」: 폴더 = 접고 펴는 묶음(lgs).
     카드를 묶음 머리 · 묶음 안에 놓으면 그 폴더로, 카드 위에 놓으면 그 앞으로. 묶음 머리를 끌면 폴더 순서가 바뀐다. 접힘은 L.closed */
   const NONE = '__none';
+  /* 12-06 검토: 지난번에 이 탭을 본 뒤 올라온 로그에 「새로 올라옴」 — 이번에 처음 그릴 때 지난 시각을 꺼내 두고 지금 시각을 적는다 */
+  const SEEN = { camp: '', prev: 0 };
+  function seenTick() {
+    const c = N().ST.camp;
+    if (SEEN.camp === c) return;
+    SEEN.camp = c;
+    try {
+      SEEN.prev = +localStorage.getItem('nt_logseen_' + c) || 0;
+      localStorage.setItem('nt_logseen_' + c, String(Date.now()));
+    } catch (e) {
+      SEEN.prev = 0;
+    }
+  }
   const VIEW_K = 'nt_logview';
   const BOARD = [
     ['l', '큰 카드'],
@@ -308,6 +344,7 @@
       el.innerHTML = `<div class="toolbar"><h2>로그</h2></div><div class="lg-empty"><span class="lg-spin"></span>보관소 목록을 읽는 중…</div>`;
       return;
     }
+    seenTick();
     const L = lay();
     const V = viewGet();
     const all = mine();
@@ -318,6 +355,7 @@
       return [r.title, m.ep, m.players, m.summary, (m.tags || []).join(' '), (spkOf(r) || []).join(' ')].join(' ').toLowerCase().includes(q);
     };
     const shown = sortRows(all.filter(hit), L);
+    U.seq = shown.filter(r => !r.own).map(r => r.id);
     const k = {
       G,
       L,
@@ -349,7 +387,7 @@
          ? '<div class="lg-empty">찾는 로그가 없어요.</div>'
          : `<div class="lgboard sz-${esc(V.size)} ${V.sum ? '' : 'no-sum'} ${V.who ? '' : 'no-who'}" data-keep>${secs}</div>`
    }
-   <p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 (휴대폰은 카드의 ⋯) · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''}</p>`;
+   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 (휴대폰은 카드의 ⋯) · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
     bindList(el);
   }
   function bindList(el) {
@@ -461,8 +499,11 @@
   }
   function moveTo(id, f) {
     const L = lay();
-    if (f === NONE) delete L.at[id];
-    else L.at[id] = f;
+    L.un = (L.un || []).filter(x => x !== id);
+    if (f === NONE) {
+      delete L.at[id];
+      L.un.push(id);
+    } else L.at[id] = f;
     const o = sortRows(mine(), L)
       .map(r => r.id)
       .filter(x => x !== id);
@@ -500,8 +541,21 @@
     laySave(L);
     N().render();
   }
+  function hintOff() {
+    try {
+      return !!localStorage.getItem('nt_loghint');
+    } catch (e) {
+      return false;
+    }
+  }
   async function folderAct(k, fid) {
     if (k === 'view') return boardOpts();
+    if (k === 'hint') {
+      try {
+        localStorage.setItem('nt_loghint', '1');
+      } catch (e) {}
+      return N().render();
+    }
     const L = lay();
     if (k === 'new') {
       const nm = await N().promptBox('새 폴더 이름', '', '예: 1장 · 갠플 · 배틀');
@@ -602,16 +656,26 @@
     const hid = N().gm() ? [] : camp().logHide || [];
     return toolUrl(id) + '&look=1' + (hid.length ? '&hide=' + encodeURIComponent(hid.join(',')) : '');
   };
-  function openLook(r) {
+  /* 12-06 검토: 보는 창에서 앞 · 뒤 로그로 (카드 판에 보이는 차례 그대로 — U.seq) */
+  function lookStep(r, d) {
+    const nav = U.seq.filter(id => mine().some(x => x.id === id));
+    const i = nav.indexOf(r.id);
+    const nx = i < 0 ? null : mine().find(x => x.id === nav[(i + d + nav.length) % nav.length]);
+    if (nx && nx.id !== r.id) openLook(nx, true);
+  }
+  function openLook(r, quick) {
     closeLook();
     const m = r.meta || {};
+    const nav = U.seq.includes(r.id) ? U.seq : [];
     const ov = document.createElement('div');
     ov.id = 'lgView';
-    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span><button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙ 보기 설정</button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로">📝 정리기로</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">새 창 ↗</a></div>
+    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로">📝<span class="lgv-tx"> 정리기로</span></button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
    <div class="lgv-body"><div class="lgv-load"><span class="lg-spin"></span>로그를 펴는 중…</div><iframe title="로그 보기" src="${esc(lookUrl(r.id))}"></iframe></div></div>`;
+    if (quick) ov.classList.add('on', 'quick');
     document.body.appendChild(ov);
     document.documentElement.classList.add('lgtool-on');
     requestAnimationFrame(() => ov.classList.add('on'));
+    ov._row = r;
     const fr = ov.querySelector('iframe');
     fr.onload = () => setTimeout(() => ov.classList.add('ready'), 250);
     ov.onclick = e => {
@@ -619,6 +683,7 @@
       const b = e.target.closest('[data-lgv]');
       if (!b) return;
       if (b.dataset.lgv === 'x') closeLook();
+      else if (b.dataset.lgv === 'prev' || b.dataset.lgv === 'next') lookStep(r, b.dataset.lgv === 'prev' ? -1 : 1);
       else if (b.dataset.lgv === 'edit') openTool(r.id);
       else if (b.dataset.lgv === 'set') {
         const w = fr.contentWindow;
@@ -634,7 +699,10 @@
     if (!document.getElementById('lgTool')) document.documentElement.classList.remove('lgtool-on');
   }
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.getElementById('lgView') && !document.querySelector('.modal')) closeLook();
+    const ov = document.getElementById('lgView');
+    if (!ov || document.querySelector('.modal')) return;
+    if (e.key === 'Escape') closeLook();
+    else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ov._row) lookStep(ov._row, e.key === 'ArrowLeft' ? -1 : 1);
   });
   /* 12-06 로그 정리기를 이 탭 위에 띄운다: 화면 전체를 덮는 판(본문 다시 그리기와 따로 — 노트가 다시 그려도 정리기가 새로 불러와지지 않게).
     정리기의 「노트 그림 잇기」는 MKM_CHARS(이 캠페인 인물 · 이어 둔 제작기 트레이너 · 포켓몬 그림)를 읽는다 */

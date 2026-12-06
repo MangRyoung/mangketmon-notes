@@ -6668,6 +6668,10 @@ html.mtl-look:not(.look-set) .app{grid-template-columns:minmax(0,1fr) !important
 html.mtl-look .ux-rail{display:none !important}
 html.mtl-look .look-set-btn{font-weight:700}
 html.mtl-look.look-embed .look-set-btn{display:none !important}
+@media (max-width:900px){
+html.mtl-look.look-set .rail{position:fixed !important;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;z-index:60;background:var(--bg);border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.35);padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px));display:flex !important}
+html.mtl-look #uxStat,html.mtl-look #uxPrint,html.mtl-look #saveHtml{display:none !important}
+}
 html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;border-color:transparent}
 </style>
 <script>

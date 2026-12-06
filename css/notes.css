@@ -646,3 +646,20 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lgboard.sz-row .lgc-ft{order:3;margin:0;padding:0}
 .lgboard.no-sum .lgc-sum,.lgboard.no-who .lgc-who{display:none}
 @media (max-width:640px){.lgs-b.mob{display:inline-block}.lgboard.sz-row .lgc-hd{width:auto}}
+/* 12-06 검토: 보는 창 앞 · 뒤 · 휴대폰 위 띠 · 새로 올라옴 · 첫 줄 미리 보기 */
+#lgView.quick,#lgView.quick .lgv-box{transition:none}
+#lgView .lgv-nav{display:inline-flex;align-items:center;gap:2px}
+#lgView .lgv-nav small{font-family:var(--mono);font-size:11px;color:var(--mute);min-width:38px;text-align:center}
+#lgView .lgv-nav .btn{font-size:18px;line-height:1;padding:0 10px}
+.lgc-sum.peek{font-style:italic;color:var(--mute)}
+.lgc-sum.peek::before{content:'“'}
+.lgc-chip.new{background:var(--ac,var(--red));border-color:transparent;color:var(--bg);font-weight:700}
+.lgc.fresh{border-color:color-mix(in srgb,var(--ac,var(--red)) 60%,var(--line))}
+.lg-hint .btn{margin-left:4px;vertical-align:1px}
+@media (max-width:640px){
+#lgView .lgv-tx{display:none}
+#lgView .lgv-bar{gap:6px;padding:8px 10px}
+#lgView .lgv-ttl{flex:1 1 auto}
+#lgView .lgv-bar .sp{display:none}
+#lgView .lgv-nav small{display:none}
+}
