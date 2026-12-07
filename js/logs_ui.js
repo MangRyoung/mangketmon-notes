@@ -351,6 +351,178 @@
       localStorage.setItem(VIEW_K, JSON.stringify(v));
     } catch (e) {}
   }
+  /* 12-07 망령 「로그 보기 설정을 여기에다가도 넣어둬야지」: 로그 창(정리기 구경 모드) 꾸미기를 이 ⚙ 창에서도.
+    정리기와 같은 출처라 같은 자리에 쓴다 — 스타일 = IndexedDB 'mtlog'/kv 'style', 보일 것 = localStorage 'mtl-<칸>'.
+    표(테마 · 글꼴 · 칸 이름 · 기본값)는 logtool/src/original.html 의 PRESETS · FONTS · DEF_STYLE · OPTS 와 같게 둔다 */
+  const LOOK_PRESETS = [
+    ['auto', '화면 테마 따라'],
+    ['paper', '흰 종이'],
+    ['night', '밤'],
+    ['vellum', '양피지'],
+    ['ink', '먹'],
+    ['deep', '심해'],
+    ['rose', '벚꽃']
+  ];
+  const LOOK_PRESET_COLORS = {
+    paper: { bg: '#fbfbf8', fg: '#22252b', gm: '#eff0ea' },
+    night: { bg: '#14161d', fg: '#e3e5ec', gm: '#1f2331' },
+    vellum: { bg: '#efe3c8', fg: '#3a2a17', gm: '#e2d1aa' },
+    ink: { bg: '#1b1a18', fg: '#e8e2d6', gm: '#292621' },
+    deep: { bg: '#0f1c24', fg: '#d6e6ee', gm: '#173341' },
+    rose: { bg: '#fbf1f2', fg: '#3b2329', gm: '#f3dfe2' }
+  };
+  const LOOK_COLORS = [
+    ['bg', '배경'],
+    ['fg', '글자'],
+    ['gm', 'GM 상자']
+  ];
+  const LOOK_FONTS = [
+    'IBM Plex Sans KR',
+    'Noto Sans KR',
+    'Nanum Gothic',
+    'Gowun Dodum',
+    'Gowun Batang',
+    'Nanum Myeongjo',
+    'Noto Serif KR',
+    'Hahmlet',
+    'Song Myung',
+    'Nanum Pen Script',
+    'Gaegu',
+    'Jua'
+  ];
+  const LOOK_DEF = { preset: 'auto', colors: null, fBody: 'IBM Plex Sans KR', fGm: 'Gowun Batang', fs: 15, av: 44, lh: 1.7, lw: 860 };
+  const LOOK_RANGES = [
+    ['fs', '글자 크기', 12, 22, 1, v => v + 'px'],
+    ['av', '초상화 크기', 24, 120, 4, v => v + 'px'],
+    ['lh', '줄 간격', 1.3, 2.3, 0.1, v => (+v).toFixed(1)],
+    ['lw', '로그 폭', 560, 1200, 20, v => v + 'px']
+  ];
+  const LOOK_OPTS = [
+    ['optOoc', '잡담(OOC)', 1],
+    ['optWhisper', '귓속말', 1],
+    ['optExpr', '주사위 식', 1],
+    ['optTs', '시간 표시', 1],
+    ['optGroup', '연속 발언 묶기', 1],
+    ['optSys', '시스템 메시지', 1],
+    ['optBgm', 'BGM', 1],
+    ['optCast', '등장인물 목록 펼치기', 0],
+    ['optBcMini', '배틀 카드 간단히', 0]
+  ];
+  const LOOK_MERGE = [
+    ['', '끔'],
+    ['name', '이름 한 번 (줄은 나눠서)'],
+    ['join', '한 문단으로 이어 붙이기']
+  ];
+  function lookKv(mode, fn) {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('mtlog', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onerror = () => res(null);
+        r.onsuccess = () => {
+          const t = r.result.transaction('kv', mode);
+          const q = fn(t.objectStore('kv'));
+          t.oncomplete = () => res(q && q.result);
+          t.onerror = () => res(null);
+        };
+      } catch (e) {
+        res(null);
+      }
+    });
+  }
+  async function lookStyleGet() {
+    return Object.assign({}, LOOK_DEF, (await lookKv('readonly', s => s.get('style'))) || {});
+  }
+  function lookStyleSet(st) {
+    return lookKv('readwrite', s => s.put(st, 'style'));
+  }
+  function lookOptGet(id, def) {
+    try {
+      const v = JSON.parse(localStorage.getItem('mtl-' + id));
+      return v == null ? !!def : !!v;
+    } catch (e) {
+      return !!def;
+    }
+  }
+  function lookOptSet(id, v) {
+    try {
+      localStorage.setItem('mtl-' + id, JSON.stringify(v));
+    } catch (e) {}
+  }
+  function lookMergeGet() {
+    try {
+      return JSON.parse(localStorage.getItem('mtl-merge')) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function lookFontSel(k, cur) {
+    return `<select data-lf="${k}">${LOOK_FONTS.map(f => `<option ${f === cur ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>`;
+  }
+  function lookSetHtml(st) {
+    const sw = LOOK_PRESETS.map(([k, l]) => {
+      const pc = LOOK_PRESET_COLORS[k];
+      const css = pc ? ` style="background:${pc.bg};color:${pc.fg};border-color:${pc.gm}"` : '';
+      return `<button type="button" class="lgl-sw ${st.preset === k ? 'on' : ''}" data-lp="${k}"${css}>${esc(l)}</button>`;
+    }).join('');
+    const rg = LOOK_RANGES.map(
+      ([k, l, mn, mx, sp, f]) =>
+        `<label class="lgl-rg"><span>${l}</span><input type="range" data-lr="${k}" min="${mn}" max="${mx}" step="${sp}" value="${st[k]}"><output>${f(st[k])}</output></label>`
+    ).join('');
+    const op = LOOK_OPTS.map(
+      ([k, l, d]) => `<label class="chk"><input type="checkbox" data-lo="${k}" ${lookOptGet(k, d) ? 'checked' : ''}> ${l}</label>`
+    ).join('');
+    const c = st.colors || { bg: '#ffffff', fg: '#1c2130', gm: '#eef0f6' };
+    const cl = LOOK_COLORS.map(([k, l]) => `<label><span>${l}</span><input type="color" data-lc="${k}" value="${c[k]}"></label>`).join('');
+    return `<div class="lgmn-sec"><b>로그 창 — 배경</b><div class="lgl-sws">${sw}</div><div class="lgl-colors">${cl}</div></div>
+   <div class="lgmn-sec"><b>로그 창 — 글꼴 · 크기</b><div class="lgl-fonts"><label><span>본문</span>${lookFontSel('fBody', st.fBody)}</label><label><span>서술</span>${lookFontSel('fGm', st.fGm)}</label></div>${rg}</div>
+   <div class="lgmn-sec"><b>로그 창 — 보일 것</b><div class="lgl-ops">${op}</div>
+   <label class="lgl-merge"><span>연속 줄 붙이기</span><select data-lm>${LOOK_MERGE.map(([v, l]) => `<option value="${v}" ${lookMergeGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+   <div class="row" style="gap:6px;align-items:center"><button type="button" class="btn sm ghost" data-lreset>스타일 기본값</button><span class="small dim">로그를 연 창 「⚙ 보기 설정」과 같은 설정이에요 — 다음에 여는 로그부터 바뀌어요.</span></div>`;
+  }
+  /* 로그 창 칸을 바꾸면 바로 저장 (정리기가 다음에 열 때 읽는다) */
+  function bindLookSet(md, st) {
+    const save = () => lookStyleSet(st);
+    md.addEventListener('input', e => {
+      if (e.target.closest('[data-lc]')) {
+        st.preset = 'custom';
+        st.colors = {};
+        md.querySelectorAll('[data-lc]').forEach(x => (st.colors[x.dataset.lc] = x.value));
+        md.querySelectorAll('[data-lp]').forEach(x => x.classList.remove('on'));
+        return save();
+      }
+      const r = e.target.closest('[data-lr]');
+      if (!r) return;
+      const R = LOOK_RANGES.find(x => x[0] === r.dataset.lr);
+      st[R[0]] = +r.value;
+      r.nextElementSibling.textContent = R[5](r.value);
+      save();
+    });
+    md.addEventListener('change', e => {
+      const f = e.target.closest('[data-lf]');
+      const o = e.target.closest('[data-lo]');
+      if (f) {
+        st[f.dataset.lf] = f.value;
+        save();
+      }
+      if (o) lookOptSet(o.dataset.lo, !!o.checked);
+      if (e.target.closest('[data-lm]')) lookOptSet('merge', e.target.value);
+    });
+    md.addEventListener('click', e => {
+      const p = e.target.closest('[data-lp]');
+      if (p) {
+        st.preset = p.dataset.lp;
+        st.colors = LOOK_PRESET_COLORS[st.preset] ? { ...LOOK_PRESET_COLORS[st.preset] } : null;
+        md.querySelector('#lglBox').innerHTML = lookSetHtml(st);
+        save();
+      }
+      if (e.target.closest('[data-lreset]')) {
+        Object.assign(st, LOOK_DEF);
+        save();
+        md.querySelector('#lglBox').innerHTML = lookSetHtml(st);
+      }
+    });
+  }
   function secHtml(f, rows, k, q) {
     const L = k.L;
     const none = f.id === NONE;
@@ -629,8 +801,14 @@
       `<div class="mhead"><h2>⚙ 보기 설정</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
    <div class="lgmn"><div class="lgmn-sec"><b>카드 판</b><div class="row" style="flex-wrap:wrap;gap:6px">${BOARD.map(([v, l]) => `<button class="btn sm ${V.size === v ? 'pri' : ''}" data-vs="${v}">${l}</button>`).join('')}</div>
    <label class="chk"><input type="checkbox" data-vk="sum" ${V.sum ? 'checked' : ''}> 요약 보이기</label><label class="chk"><input type="checkbox" data-vk="who" ${V.who ? 'checked' : ''}> 등장인물 얼굴 보이기</label></div>
-   <div class="lgmn-sec"><b>로그 창</b><p class="small dim" style="margin:0">배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 잡담 · 주사위 · 시간 같은 보일 것은 로그를 연 창 위쪽 「⚙ 보기 설정」에서 바꿔요. 한 번 바꾸면 다른 로그를 열어도 그대로예요.</p></div></div>`
+   <div id="lglBox" class="lgl-box"><p class="small dim">로그 창 설정을 읽는 중…</p></div></div>`
     );
+    lookStyleGet().then(st => {
+      const box = md.querySelector('#lglBox');
+      if (!box) return;
+      box.innerHTML = lookSetHtml(st);
+      bindLookSet(md, st);
+    });
     md.onclick = e => {
       const b = e.target.closest('[data-vs]');
       if (!b) return;
