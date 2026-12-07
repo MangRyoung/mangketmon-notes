@@ -545,8 +545,9 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lgc-hd{display:flex;align-items:center;gap:8px;font-size:12px}
 .lgc-hd .sp,.lgc-ft .sp{flex:1}
 .lgc-ep{font-family:var(--head);font-size:18px;line-height:1}
-.lgc-dt{font-family:var(--mono);color:var(--mute)}
-.lgc-n{font-family:var(--mono);font-size:11px;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:1px 8px}
+.lgc-dt{font-family:var(--mono);color:var(--mute);min-width:0}
+/* 12-07 망령 「작은 카드 183 / 줄 이렇게 된 것도」: 줄 수 칩은 한 줄로 */
+.lgc-n{font-family:var(--mono);font-size:11px;color:var(--mute);border:1px solid var(--line2);border-radius:999px;padding:1px 8px;white-space:nowrap;flex:none}
 .lgc-t{margin:0;font-size:16.5px;line-height:1.35;font-weight:700;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
 .lgc-who{display:flex;align-items:center;gap:8px;min-height:28px;font-size:12.5px;color:var(--fg2)}
 .lgc-avs{display:inline-flex;flex:none}
@@ -614,7 +615,6 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lge-prev .lgc:hover{transform:none}
 .lge-prev .lgc-mn,.lge-prev .lgc-ed{display:none}
 .lge-prev .lgc-dt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.lge-prev .lgc-n{white-space:nowrap;flex:none}
 .lge-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;margin:0;padding:10px 14px;font-size:12.5px;border-radius:12px;border:1px solid var(--line2);background:var(--bg2)}
 .lge-facts dt{color:var(--mute)}
 .lge-facts dd{margin:0;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12px}
