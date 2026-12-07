@@ -312,7 +312,7 @@
       ...(m.tags || []).map(t => `<span class="lgc-chip tag">#${esc(t)}</span>`)
     ].join('');
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
-   <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · ${esc(tr)}` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
+   <div class="lgc-hd">${m.ep ? `<b class="lgc-ep">${esc(m.ep)}</b>` : ''}<span class="lgc-dt">${esc(dateOf(r))}${tr ? ` · <span class="lgc-tr">${esc(tr)}</span>` : ''}</span><span class="sp"></span><span class="lgc-n">${r.own && !r.body ? '본문 없음' : r.count + '줄'}</span></div>
    <h3 class="lgc-t">${esc(r.title)}</h3>${whoHtml(r, k.faces)}${peek}
    <div class="lgc-ft">${chips}<span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('logs', r.id, r.title) : ''}${edBtnHtml(r, k.G)}</div></article>`;
   }
