@@ -3504,7 +3504,8 @@ html.embed .rail .logs{max-height:calc(100vh - 330px);min-height:180px}
 .li .mtren:hover{background:var(--sunk);color:var(--fg)}
 .li:hover .mtren,.li.cur .mtren,.li:focus-within .mtren{opacity:1}
 .li .mtren[hidden]{display:none}
-.li .mtsend{opacity:1;color:var(--mka,var(--accent));font-size:.95rem}
+.li .mtsend{opacity:1;width:auto;height:22px;padding:0 7px;font-size:.72rem;font-weight:700;white-space:nowrap;border-radius:99px;color:var(--bg,#fff);background:var(--mka,var(--accent))}
+.li .mtsend:hover{filter:brightness(1.1);background:var(--mka,var(--accent));color:var(--bg,#fff)}
 .li input.mtrn{min-width:0;font:inherit;font-weight:600;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);color:inherit}
 .li.remote .t{font-style:italic;opacity:.85}
 .fd{padding:8px 10px!important;font-weight:600}
@@ -4154,7 +4155,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         const bx = document.createElement('span');
         bx.className = 'mtbtns';
         bx.innerHTML =
-          '<button type="button" class="mtren" title="로그 이름 바꾸기 (제목을 두 번 눌러도 돼요)">✎</button><button type="button" class="mtren mtinfo" title="세션 정보 — 화 · 날짜 · 참가자 · 태그 · 요약 · 보관소">ⓘ</button><button type="button" class="mtren mtsend" title="GM 보관소로 보내기 — 캠페인 세션 노트 로그 탭에 올라가요" hidden>☁</button>';
+          '<button type="button" class="mtren" title="로그 이름 바꾸기 (제목을 두 번 눌러도 돼요)">✎</button><button type="button" class="mtren mtinfo" title="세션 정보 — 화 · 날짜 · 참가자 · 태그 · 요약 · 보관소">ⓘ</button><button type="button" class="mtren mtsend" title="GM 보관소로 보내기 — 캠페인 세션 노트 로그 탭에 올라가요" hidden>☁ 보내기</button>';
         row.appendChild(bx);
       }
       const tt = row.querySelector('.mtx .t');
