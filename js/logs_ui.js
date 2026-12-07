@@ -35,7 +35,47 @@
     const n = (C.inbox || []).length;
     if (!n || !N().gm()) return '';
     const who = [...new Set(C.inbox.map(x => x.by).filter(Boolean))].slice(0, 3).join(' · ');
-    return `<div class="lg-inbox"><span>📨 웹툴에서 온 로그 <b>${n}개</b>가 기다려요${who ? ` <small>(${esc(who)})</small>` : ''} — 정리기에서 받아야 여기에 올라와요</span><span class="sp"></span><button class="btn sm pri" data-lg="tool" title="정리기를 열어 「웹툴에서 온 로그」에서 불러오기 (보관소에 올리기를 켠 브라우저에서)">받으러 가기</button></div>`;
+    return `<div class="lg-inbox"><span>📨 웹툴에서 온 로그 <b>${n}개</b>가 기다려요${who ? ` <small>(${esc(who)})</small>` : ''} </span><span class="sp"></span><button class="btn sm pri" data-lg="inbox" title="누르면 바로 보관소에 올리고 이 목록에 띄워요 (정리기를 보이지 않게 열어 받는다)">📨 받기</button></div>`;
+  }
+  /* 12-08 망령 「받으러 가기가 아니라 누르면 걍 받아졌으면」: 정리기를 안 보이는 창으로 열어 자동 받기(?inbox=&auto=1 — discord-addon inboxAuto).
+    웹툴이 보낼 때 쓰는 inboxAutoImport 와 같은 길 */
+  function inboxImportOne(id) {
+    return new Promise(res => {
+      const f = document.createElement('iframe');
+      f.title = '웹툴 로그 받는 중';
+      f.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:10px;border:0;opacity:0;pointer-events:none';
+      f.src = `${toolUrl('')}&inbox=${encodeURIComponent(id)}&auto=1`;
+      let timer = 0;
+      const done = r => {
+        clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        f.remove();
+        res(r);
+      };
+      const onMsg = ev => {
+        const d = ev.data || {};
+        if (ev.origin === location.origin && d.mtlInbox === id) done({ ok: !!d.ok, msg: d.msg || '' });
+      };
+      timer = setTimeout(() => done({ ok: false, msg: '시간 초과' }), 60000);
+      window.addEventListener('message', onMsg);
+      document.body.appendChild(f);
+    });
+  }
+  async function inboxImport(b) {
+    const L = (C.inbox || []).slice();
+    if (!L.length) return;
+    b.disabled = true;
+    let ok = 0;
+    const bad = [];
+    for (const [i, x] of L.entries()) {
+      b.textContent = `받는 중 ${i + 1}/${L.length}`;
+      const r = await inboxImportOne(x.id);
+      if (r.ok) ok++;
+      else bad.push(r.msg);
+    }
+    N().toast(bad.length ? `${ok}개 받았어요 · ${bad.length}개는 못 받았어요 (${bad[0]})` : `웹툴 로그 ${ok}개를 받았어요`);
+    await load(true);
+    N().render();
   }
   async function load(force) {
     if (C.loading) return C.loading;
@@ -975,6 +1015,7 @@
     if (k === 'open') return openRow(id);
     if (k === 'tool') return openTool('');
     if (!N().gm()) return;
+    if (k === 'inbox') return inboxImport(b);
     if (k === 'new' || k === 'edit') return edit(k === 'new' ? '' : id);
     if (k === 'del') {
       const own = !!N().doc('logs', id) && !String(id).startsWith('mt_');
