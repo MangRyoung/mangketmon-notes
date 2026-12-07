@@ -142,7 +142,6 @@
         if (!o) return r;
         return Object.assign({}, r, {
           title: o.title || r.title,
-          edited: 1,
           meta: Object.assign({}, r.meta || {}, { ep: o.ep, date: o.date, players: o.players, tags: o.tags || [], summary: o.summary })
         });
       });
@@ -304,12 +303,12 @@
     const fresh = SEEN.prev && (r.created || 0) > SEEN.prev;
     const tr = sp && sp.t ? (sp.t[0] === sp.t[1] ? sp.t[0] : sp.t[0] + '–' + sp.t[1]) : '';
     const peek = m.summary ? `<p class="lgc-sum">${esc(m.summary)}</p>` : sp && sp.f ? `<p class="lgc-sum peek">${esc(sp.f)}</p>` : '';
+    /* 12-07 망령 「고침 버튼 왜 두개나 있는데 앞에 고침은 필요 없잖아」: 「✏ 고침」 표시 칩을 걷음 — 손질 단추(edBtnHtml) 하나만 */
     const chips = [
       fresh ? '<span class="lgc-chip new">새로 올라옴</span>' : '',
       s ? `<span class="lgc-chip">📅 ${esc(s.label || '세션')}</span>` : '',
       r.own ? `<span class="lgc-chip">✍ 직접 쓴 기록</span>${N().visBadge(r.vis || 'gm', 'logs', r.id)}` : '',
       hid ? '<span class="lgc-chip gm">🔒 PL 에겐 숨김</span>' : '',
-      r.edited && k.G ? '<span class="lgc-chip" title="이 캠페인에서 고친 제목 · 요약 (원본은 그대로)">✏ 고침</span>' : '',
       ...(m.tags || []).map(t => `<span class="lgc-chip tag">#${esc(t)}</span>`)
     ].join('');
     return `<article class="lgc ${hid ? 'hid' : ''} ${fresh ? 'fresh' : ''}" draggable="true" data-lgc="${esc(r.id)}" tabindex="0" title="눌러서 보기 · 끌어서 정리">
