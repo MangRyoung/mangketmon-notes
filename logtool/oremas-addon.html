@@ -2243,6 +2243,8 @@ html.embed .rail .logs{max-height:calc(100vh - 330px);min-height:180px}
 .li .mtren{all:unset;cursor:pointer;font-size:.8rem;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--muted);opacity:0;transition:opacity .12s}
 .li .mtren:hover{background:var(--sunk);color:var(--fg)}
 .li:hover .mtren,.li.cur .mtren,.li:focus-within .mtren{opacity:1}
+.li .mtren[hidden]{display:none}
+.li .mtsend{opacity:1;color:var(--mka,var(--accent));font-size:.95rem}
 .li input.mtrn{min-width:0;font:inherit;font-weight:600;padding:3px 7px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);color:inherit}
 .li.remote .t{font-style:italic;opacity:.85}
 .fd{padding:8px 10px!important;font-weight:600}
@@ -2729,7 +2731,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     const hint = [...panel.querySelectorAll('p.hint')].find(p => /이 브라우저에 저장/.test(p.textContent));
     if (hint)
       hint.textContent =
-        '로그는 이 브라우저에 두고, 「보관소에 올리기」를 켠 브라우저는 보관소(Supabase)에도 올려요. 다른 기기에서는 목록에 뜨고, 열 때 내려받아요. 등장인물 설정과 스타일은 이 브라우저에만 남아요.';
+        '로그는 이 브라우저에 두고, 「보관소에 올리기」를 켠 브라우저는 보관소(Supabase)에도 올려요. 켜지 않은 브라우저(PL)는 로그마다 ☁ 단추로 GM 보관소에 보낼 수 있어요. 다른 기기에서는 목록에 뜨고, 열 때 내려받아요. 등장인물 설정과 스타일은 이 브라우저에만 남아요.';
   }
   /* 12-06 캠페인 없는 로그 가져오기: 이 브라우저에만 있는 것 + 보관소에서 캠페인이 비어 있는 것을 골라 이 캠페인으로.
     보관소 쪽 것은 「보관소에 올리기」를 켠 브라우저에서만 캠페인을 적어 넣는다(다른 사람 기기에서 남의 보관소를 바꾸지 않게) */
@@ -2797,6 +2799,52 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       renderList();
     };
   }
+  /* 12-07 망령 「PL 들이 로그 보내기 해도 내 쪽 보관소랑 세션 노트에 올 수 있게」: 「보관소에 올리기」를 안 켠 브라우저(PL)는 로그마다 ☁ 단추로 하나씩 보낸다
+    (자동으로 다 올리지는 않는다 — 10-25 결정 그대로). 캠페인을 모르면(?camp= 없이 연 정리기) 세션 노트 캠페인 목록에서 고른다 — 그래야 GM 의 노트 로그 탭에 바로 뜬다 */
+  const canSend = e => !UP() && !!e && !e.remote && !e.nc && !isSample(e.title) && !CL.idx.has(e.id) && !['up', 'wait'].includes(CL.st.get(e.id));
+  async function pickCamp() {
+    let camps = [];
+    try {
+      camps = (await api('nt_camp?select=id,name&order=created_at')) || [];
+    } catch (e) {
+      toast('캠페인 목록을 읽지 못했어요: ' + e.message);
+      return '';
+    }
+    return new Promise(res => {
+      const dl = document.createElement('dialog');
+      dl.className = 'mtdlg';
+      dl.innerHTML = `<h3>어느 캠페인 로그인가요?</h3><p style="font-size:.8rem;color:var(--muted);margin:0 0 8px">고른 캠페인의 세션 노트 「로그」 탭에 올라가요.</p><div style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:4px">${camps
+        .map(c => `<button type="button" class="btn" data-c="${esc(c.id)}" style="justify-content:flex-start">${esc(c.name || c.id)}</button>`)
+        .join('')}</div><div class="acts"><button class="btn" type="button" data-c="">그만두기</button></div>`;
+      document.body.appendChild(dl);
+      dl.showModal();
+      let got = '';
+      dl.onclick = ev => {
+        const b = ev.target.closest('[data-c]');
+        if (!b) return;
+        got = b.dataset.c;
+        dl.close();
+      };
+      dl.onclose = () => {
+        dl.remove();
+        res(got);
+      };
+    });
+  }
+  async function sendOne(id) {
+    const e = S.index.find(x => x.id === id);
+    if (!canSend(e)) return;
+    if (!e.camp && !SC.camp) {
+      const c = await pickCamp();
+      if (!c) return;
+      e.camp = c;
+      await idb.set('index', S.index);
+    }
+    await upload(id);
+    if (CL.st.get(id) === 'ok') toast('보관소로 보냈어요 — GM 의 세션 노트 「로그」 탭에 올라가요');
+    else toast('보내지 못했어요: ' + (CL.err || '다시 해 주세요'));
+    paint();
+  }
   function paint() {
     const hb = $('mtHid');
     if (hb) {
@@ -2846,7 +2894,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         const bx = document.createElement('span');
         bx.className = 'mtbtns';
         bx.innerHTML =
-          '<button type="button" class="mtren" title="로그 이름 바꾸기 (제목을 두 번 눌러도 돼요)">✎</button><button type="button" class="mtren mtinfo" title="세션 정보 — 화 · 날짜 · 참가자 · 태그 · 요약 · 보관소">ⓘ</button>';
+          '<button type="button" class="mtren" title="로그 이름 바꾸기 (제목을 두 번 눌러도 돼요)">✎</button><button type="button" class="mtren mtinfo" title="세션 정보 — 화 · 날짜 · 참가자 · 태그 · 요약 · 보관소">ⓘ</button><button type="button" class="mtren mtsend" title="GM 보관소로 보내기 — 캠페인 세션 노트 로그 탭에 올라가요" hidden>☁</button>';
         row.appendChild(bx);
       }
       const tt = row.querySelector('.mtx .t');
@@ -2877,6 +2925,8 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
           : '<span class="mtb" title="이 브라우저에만 있어요" style="opacity:.5">💻</span>') +
         tags;
       row.classList.toggle('remote', !!e.remote);
+      const sb = row.querySelector('.mtsend');
+      if (sb) sb.hidden = !canSend(e);
     });
   }
   const oList = renderList;
@@ -2901,7 +2951,8 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       e.stopPropagation();
       e.preventDefault();
       const row = b.closest('.li');
-      if (b.classList.contains('mtinfo')) info(row.dataset.id);
+      if (b.classList.contains('mtsend')) sendOne(row.dataset.id);
+      else if (b.classList.contains('mtinfo')) info(row.dataset.id);
       else rename(row.dataset.id, row);
     },
     true
