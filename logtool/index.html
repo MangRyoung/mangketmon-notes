@@ -3553,7 +3553,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       body: JSON.stringify([{ kind, id, data }])
     });
   /* 12-05: 다른 덧붙임(discord-addon 의 「웹툴에서 온 로그」)이 같은 DB 길을 쓰게 */
-  window.MTL_DB = { api, put };
+  window.MTL_DB = { api, put, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
   const UP = () => !!ls.get('mtl-cloud-up', false);
   /* 12-06 캠페인 범위(scope-addon): ?camp= 이면 보관소도 그 캠페인 것만 · 폴더 · 순서는 'tree:<camp>' */
   const SC = window.MTL_SCOPE || { camp: '', name: '' };
@@ -6990,6 +6990,39 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
     setStatus('「' + (row.title || '웹툴 로그') + '」 로그를 불러왔어요.');
     return true;
   }
+  /* 12-07 망령 「PL 들은 정리기 따로 가지 말고 로그 저장이나 보내기 할 때 내 쪽으로 와야지」: 웹툴이 숨은 창으로 ?inbox=<id>&auto=1 을 열면
+   * 받은편지함의 그 로그를 불러와 보관소에 올리고(이 브라우저의 「올리기」 켬 여부와 상관없이 이 한 건만) 받은편지함에서 지운 뒤 부모 창에 알린다.
+   * 실패하면 받은편지함에 그대로 남는다(GM 세션 노트 로그 탭의 「기다려요」 알림 → GM 이 받음) */
+  async function inboxAuto() {
+    var q = new URLSearchParams(location.search);
+    var id = q.get('inbox');
+    if (!id || !q.get('auto')) return;
+    var say = function (ok, msg) {
+      try {
+        window.parent.postMessage({ mtlInbox: id, ok: ok, msg: msg || '' }, location.origin);
+      } catch (e) {}
+    };
+    try {
+      for (var i = 0; i < 80 && !(window.MTL_DB && window.MTL_DB.ready && window.MTL_DB.ready()); i++) await new Promise(function (r) { setTimeout(r, 250); });
+      if (!(window.MTL_DB && window.MTL_DB.upload)) throw new Error('정리기를 준비하지 못했어요');
+      var got = await window.MTL_DB.api('docs?kind=eq.mtloginbox&id=eq.' + encodeURIComponent(id) + '&select=title:data->>title,room:data->>room,camp:data->>camp,html:data->>html');
+      var row = got && got[0];
+      if (!row || !row.html) throw new Error('받은편지함에 그 로그가 없어요');
+      var log = await addLog(row.html, row.title || row.room || '웹툴 로그');
+      if (!log) throw new Error('로그를 읽지 못했어요');
+      var e = S.index.find(function (x) { return x.id === log.id; });
+      if (e && !e.camp && row.camp) e.camp = row.camp;
+      await idb.set('index', S.index);
+      await window.MTL_DB.upload(log.id);
+      if (window.MTL_DB.stOf(log.id) !== 'ok') throw new Error(window.MTL_DB.errOf() || '보관소에 올리지 못했어요');
+      await window.MTL_DB.api('docs?kind=eq.mtloginbox&id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+      markDone(id);
+      say(true, log.title || '');
+    } catch (err) {
+      say(false, err.message);
+    }
+  }
+  setTimeout(inboxAuto, 0);
   function inboxRow(row, done) {
     var kb = Math.round((+row.size || 0) / 1024);
     return (

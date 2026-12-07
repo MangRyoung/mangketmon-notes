@@ -2293,7 +2293,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       body: JSON.stringify([{ kind, id, data }])
     });
   /* 12-05: 다른 덧붙임(discord-addon 의 「웹툴에서 온 로그」)이 같은 DB 길을 쓰게 */
-  window.MTL_DB = { api, put };
+  window.MTL_DB = { api, put, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
   const UP = () => !!ls.get('mtl-cloud-up', false);
   /* 12-06 캠페인 범위(scope-addon): ?camp= 이면 보관소도 그 캠페인 것만 · 폴더 · 순서는 'tree:<camp>' */
   const SC = window.MTL_SCOPE || { camp: '', name: '' };
