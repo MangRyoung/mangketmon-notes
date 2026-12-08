@@ -98,6 +98,10 @@ window.NT = (() => {
     ['sgdb', '시노비 DB'],
     ['sgscene', '장면표'],
     ['sgplan', '도안'],
+    ['mkpc', '조사자 시트'],
+    ['mkteam', '파티'],
+    ['mkcustom', '커스텀 조사자'],
+    ['mkscen', '아컴 시나리오'],
     ['blue', '도안'],
     ['cast', '조직'],
     ['dgp', '던전'],
@@ -114,10 +118,10 @@ window.NT = (() => {
     ['logs', '로그', ['logs']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map']],
-    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
+    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'mkpc', 'mkteam', 'mkcustom']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
-    ['scen', '시나리오', ['tline', 'sgplan', 'blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['tline', 'sgplan', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
@@ -125,7 +129,7 @@ window.NT = (() => {
   const rbOn = () => skin() === 'univ';
   /* 12-06 망령 「PL 눈에 시나리오 탭은 안 보이게」: 시나리오 탭(도안 · 조직 · 던전 · 루트)은 GM 만 — PL 눈 보기 · PL 로 앉기에서도 숨는다 */
   /* 12-09 망령 「시나리오 탭에 타임라인을 만들고 이걸 PL들이 볼 수 있고 수정할 수 있게」: 시나리오 탭은 PL 에게도 뜨되 타임라인(tline · js/tline_ui.js)만 — 나머지(GM_SCEN)는 그대로 GM 만 */
-  const GM_SCEN = ['sgplan', 'blue', 'cast', 'dgp', 'scen'];
+  const GM_SCEN = ['sgplan', 'mkscen', 'blue', 'cast', 'dgp', 'scen'];
   const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
   const mkOk = v =>
@@ -133,7 +137,8 @@ window.NT = (() => {
   /* 12-01 망령 「세션노트/웹툴 방을 시노비가미로도」: 캠페인 설정의 룰 시스템(data.sys) — 'sg' 면 시트 탭이 시노비 화면(js/sg_ui.js)으로 바뀌고 망켓몬 전용 화면은 숨는다 */
   const SYSTEMS = [
     ['', '망켓몬'],
-    ['sg', '시노비가미']
+    ['sg', '시노비가미'],
+    ['mkh', '아컴호러']
   ];
   const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
   const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene', 'sgplan'];
@@ -142,10 +147,20 @@ window.NT = (() => {
   /* 12-01 17:33 망령 「도안은 기본 도안을 푸키먼이 아니라 시노비답게」: 시노비 캠페인의 도안 = sgplan(js/sg_plan.js · GM 만 — 비밀 글이 있다). 망켓몬 도안(blue)은 숨긴다 */
   const SG_GM_VIEWS = ['sgscene', 'sgplan'];
   const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
+  /* 12-09 망령 「DB 는 거기(망캄호러) 두되, 세션 노트 가서 방별로 편하게 제작 · 오리지널 시나리오는 세션 노트의 방 안쪽으로」: 룰 시스템이 아컴호러(mkh)인 방 —
+     조사자 시트 · 파티 · 커스텀 조사자와 아컴 시나리오(GM 만 · 조우 카드와 오리지널 시나리오가 있다)가 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js) */
+  const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkscen'];
+  const otherSys = () => sysOf() === 'sg' || sysOf() === 'mkh';
   const subOk = v =>
     tabOk(tabOf(v)) &&
     (!GM_SCEN.includes(v) || gm()) &&
-    (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
+    (SG_VIEWS.includes(v)
+      ? sgOk(v)
+      : MKH_VIEWS.includes(v)
+        ? sysOf() === 'mkh'
+        : otherSys() && (MK_VIEWS.includes(v) || v === 'blue')
+          ? false
+          : mkOk(v));
   const firstSub = t => t[2].find(subOk) || (tabOk(t) ? t[2][0] : 'ents');
   const subGet = t => {
     try {
