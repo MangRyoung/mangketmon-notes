@@ -101,7 +101,7 @@ window.NT = (() => {
     ['mkpc', '조사자 시트'],
     ['mkteam', '파티'],
     ['mkcustom', '커스텀 조사자'],
-    ['mkscen', '아컴 시나리오'],
+    ['mkscen', '시나리오 · 진행'],
     ['blue', '도안'],
     ['cast', '조직'],
     ['dgp', '던전'],
@@ -129,7 +129,7 @@ window.NT = (() => {
   const rbOn = () => skin() === 'univ';
   /* 12-06 망령 「PL 눈에 시나리오 탭은 안 보이게」: 시나리오 탭(도안 · 조직 · 던전 · 루트)은 GM 만 — PL 눈 보기 · PL 로 앉기에서도 숨는다 */
   /* 12-09 망령 「시나리오 탭에 타임라인을 만들고 이걸 PL들이 볼 수 있고 수정할 수 있게」: 시나리오 탭은 PL 에게도 뜨되 타임라인(tline · js/tline_ui.js)만 — 나머지(GM_SCEN)는 그대로 GM 만 */
-  const GM_SCEN = ['sgplan', 'mkscen', 'blue', 'cast', 'dgp', 'scen'];
+  const GM_SCEN = ['sgplan', 'blue', 'cast', 'dgp', 'scen'];
   const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
   const mkOk = v =>
@@ -148,7 +148,8 @@ window.NT = (() => {
   const SG_GM_VIEWS = ['sgscene', 'sgplan'];
   const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
   /* 12-09 망령 「DB 는 거기(망캄호러) 두되, 세션 노트 가서 방별로 편하게 제작 · 오리지널 시나리오는 세션 노트의 방 안쪽으로」: 룰 시스템이 아컴호러(mkh)인 방 —
-     조사자 시트 · 파티 · 커스텀 조사자와 아컴 시나리오(GM 만 · 조우 카드와 오리지널 시나리오가 있다)가 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js) */
+     조사자 시트 · 파티 · 커스텀 조사자와 시나리오 · 진행이 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js)
+     12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */
   const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkscen'];
   const otherSys = () => sysOf() === 'sg' || sysOf() === 'mkh';
   const subOk = v =>
