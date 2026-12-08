@@ -767,3 +767,26 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 /* 12-09: 하위 탭이 다섯(타임라인 · 도안 · 조직 · 던전 · 루트)이 되어 휴대폰에서 글자가 꺾이던 것 — 꺾지 않고 가로로 넘긴다 */
 .subtabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
 .subtabs button{white-space:nowrap;flex:none}
+/* 12-09 망령 「추가 편집 수정 ui 도 잘 개선」: 타임라인 더하기 · 고치기 창 · 아직 안 이은 로그 띠 */
+.tle{display:flex;flex-direction:column;gap:8px}
+.tle .lbl{margin:0}
+.tle-types{display:flex;flex-wrap:wrap;gap:6px}
+.tle-type{padding:5px 14px;border-radius:999px;border:1px solid var(--line2);border-left-width:4px;background:var(--panel);color:var(--fg2);font:inherit;font-size:13.5px;cursor:pointer}
+.tle-type.t-main{border-left-color:var(--red)}
+.tle-type.t-pro{border-left-color:var(--yel)}
+.tle-type.t-solo{border-left-color:var(--ac,var(--fg2))}
+.tle-type.on{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.tle-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.tle-row>.lbl{flex:1;min-width:150px}
+.tle-row>.tle-date{flex:2;min-width:240px}
+.tle-row>.tle-ord{flex:none;min-width:0;width:96px}
+.tle-dwrap{display:flex;align-items:center;gap:4px}
+.tle-dwrap input{flex:1;min-width:0}
+.tle-dwrap output{min-width:44px;font-size:12px;color:var(--mute);white-space:nowrap}
+.tle-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:-2px}
+.tle-chip{padding:2px 10px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--fg2);font:inherit;font-size:12.5px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tle-chip:hover{border-color:var(--line);color:var(--fg)}
+.tle-chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.tle-ft{margin-top:6px;gap:8px;align-items:center;flex-wrap:wrap}
+.tl-unl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;padding:8px 10px;border:1px dashed var(--line2);border-radius:8px;font-size:13px;color:var(--fg2)}
+.tl-wd{font-size:11px;color:var(--mute);font-family:inherit}

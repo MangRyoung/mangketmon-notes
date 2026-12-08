@@ -111,7 +111,7 @@
   /* 월 · 연 칸의 이름을 누르면 한 단계 확대 */
   const labHtml = g =>
     g.day || !g.k
-      ? `<b>${esc(g.label)}</b>`
+      ? `<b>${esc(g.label)}</b>${g.day && wdOf(g.label) ? `<small class="tl-wd">${wdOf(g.label)[0]}</small>` : ''}`
       : `<button type="button" class="tl-zin" data-tlzin="${zoomGet()[0] === 'y' ? 'm' : 'd'}" title="눌러서 확대"><b>${esc(g.label)}</b> <small>${g.items.length}</small></button>`;
   const cardsHtml = g => g.items.map(g.day ? entryHtml : miniHtml).join('');
   /* 앞 날짜에서 얼마나 지났나 — 연 · 월 · 일이 다 있을 때만 */
@@ -163,7 +163,7 @@
       ? `<select data-tlw title="등장인물로 거르기"><option value="">모든 인물</option>${whos.map(w => `<option ${U.who === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
       : '';
     el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span><div class="seg" title="확대 · 축소 — 묶어 볼 기간">${ZOOMS.map(([k, l]) => `<button type="button" data-tlz="${k}" class="${zoomGet()[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
-   <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>
+   <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>${unlinkedHtml()}
    ${L.length ? (lay === 'line' ? lineHtml(L) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
     bind(el);
     /* 이어 둔 로그의 제목은 로그 목록을 받아야 보인다 — 한 번 받고 다시 그린다 */
@@ -200,7 +200,9 @@
       }
       if (e.target.closest('[data-tladd]')) return edit('');
       const pl = e.target.closest('[data-tlplus]');
-      if (pl) return edit('', pl.dataset.tlplus);
+      if (pl) return edit('', { date: pl.dataset.tlplus });
+      const fl = e.target.closest('[data-tlfrom]');
+      if (fl) return fromLog(fl.dataset.tlfrom);
       const dy = e.target.closest('[data-tlday]');
       if (dy) return moveDay(dy.dataset.tlday);
       const it = e.target.closest('[data-tl]');
@@ -298,57 +300,134 @@
     if (!o.some(v => v[0] === cur)) o.push([cur, visText(cur)]);
     return `<select class="vissel" id="tlV" title="공개 범위">${o.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   }
+  /* ----- 더하기 · 고치기 창 -----
+    12-09 망령 「추가 편집 수정 ui 도 잘 개선하고」: 종류는 눌러 고르는 칩 · 날짜는 ◀ ▶ 로 하루씩(요일 표시) · 시간대 추천 · 등장인물은 눌러 넣는 칩(PC · 자주 나온 이름) ·
+    로그는 아직 안 이은 것부터 · 「저장하고 하나 더」(같은 날짜로 이어 적기) · 「복제」 */
+  const SUBS = ['새벽', '아침', '낮', '오후', '방과 후', '저녁', '밤', '심야'];
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const realDay = k => k.length === 3 && k[0] >= 100 && k[1] >= 1 && k[1] <= 12 && k[2] >= 1 && k[2] <= 31;
+  const wdOf = s => {
+    const k = dateKey(s);
+    return realDay(k) ? WD[new Date(Date.UTC(k[0], k[1] - 1, k[2])).getUTCDay()] + '요일' : '';
+  };
+  /* 날짜 글을 n 일 옮긴다 — 연 · 월 · 일이 다 읽힐 때만 (「1788.09.03」 꼴로 다시 적는다) */
+  function shiftDate(s, n) {
+    const k = dateKey(s);
+    if (!realDay(k)) return s;
+    const d = new Date(Date.UTC(k[0], k[1] - 1, k[2] + n));
+    return `${d.getUTCFullYear()}.${pad2(d.getUTCMonth() + 1)}.${pad2(d.getUTCDate())}`;
+  }
+  /* 등장인물 추천: PC(좌석) 먼저, 그다음 타임라인 · 로그에 자주 나온 이름 */
+  function whoSuggest() {
+    const pcs = (N().ST.seats || []).map(x => N().seatName(x.seat)).filter(Boolean);
+    const cnt = new Map();
+    const add = w => whoList(w).forEach(n => cnt.set(n, (cnt.get(n) || 0) + 1));
+    all().forEach(x => add(x.who));
+    logRows().forEach(r => add((r.meta || {}).players));
+    const used = [...cnt.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]);
+    return [...new Set(pcs.concat(used))].slice(0, 18);
+  }
   function logOptions(cur) {
     const R = logRows();
-    const o = R.map(r => `<option value="${esc(r.id)}" ${r.id === cur ? 'selected' : ''}>${esc(r.title)}</option>`).join('');
+    const linked = new Set(
+      all()
+        .map(x => x.log)
+        .filter(Boolean)
+    );
+    const opt = r => `<option value="${esc(r.id)}" ${r.id === cur ? 'selected' : ''}>${esc(r.title)}</option>`;
+    const free = R.filter(r => !linked.has(r.id) || r.id === cur);
+    const rest = R.filter(r => linked.has(r.id) && r.id !== cur);
     const lost = cur && !R.some(r => r.id === cur) ? `<option value="${esc(cur)}" selected>(목록에 없는 로그)</option>` : '';
-    return `<option value="">잇지 않음</option>${lost}${o}`;
+    return `<option value="">잇지 않음</option>${lost}${free.length ? `<optgroup label="아직 안 이은 로그">${free.map(opt).join('')}</optgroup>` : ''}${rest.length ? `<optgroup label="이미 다른 줄에 이은 로그">${rest.map(opt).join('')}</optgroup>` : ''}`;
   }
   function editHtml(id, x, vis) {
+    const cur = whoList(x.who);
+    const type = x.type || 'main';
     return `<div class="mhead"><h2>${id ? '타임라인 고치기' : '타임라인에 더하기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <div class="mrow"><label class="lbl">종류<select id="tlK">${TYPES.map(([k, l]) => `<option value="${k}" ${(x.type || 'main') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-   <label class="lbl">캠페인 안 날짜<input id="tlD" type="text" value="${esc(x.date || '')}" placeholder="예: 1888.10.03 (비우면 날짜 미정)"></label>
-   <label class="lbl">시간대<input id="tlS" type="text" value="${esc(x.sub || '')}" placeholder="예: 저녁"></label></div>
+   <div class="tle">
+   <div class="tle-types" id="tlK" data-v="${esc(type)}">${TYPES.map(([k, l]) => `<button type="button" class="tle-type t-${k} ${type === k ? 'on' : ''}" data-tlk="${k}">${l}</button>`).join('')}</div>
+   <div class="tle-row"><label class="lbl tle-date">캠페인 안 날짜<span class="tle-dwrap"><button type="button" class="btn sm ghost" data-tlshift="-1" title="하루 앞으로">◀</button><input id="tlD" type="text" value="${esc(x.date || '')}" placeholder="예: 1788.09.03 (비우면 날짜 미정)"><button type="button" class="btn sm ghost" data-tlshift="1" title="하루 뒤로">▶</button><output id="tlWd">${esc(wdOf(x.date))}</output></span></label>
+   <label class="lbl tle-sub">시간대<input id="tlS" type="text" list="tlSubs" value="${esc(x.sub || '')}" placeholder="예: 저녁"><datalist id="tlSubs">${SUBS.map(v => `<option value="${v}">`).join('')}</datalist></label></div>
    <label class="lbl">제목<input id="tlT" type="text" value="${esc(x.title || '')}" placeholder="예: 1화 · 입학식"></label>
-   <label class="lbl">등장인물<input id="tlW" type="text" value="${esc(x.who || '')}" placeholder="A · B"></label>
+   <label class="lbl">등장인물<input id="tlW" type="text" value="${esc(x.who || '')}" placeholder="A · B — 아래 이름을 눌러 넣어요"></label>
+   <div class="tle-chips" id="tlWs">${whoSuggest()
+     .map(n => `<button type="button" class="tle-chip ${cur.includes(n) ? 'on' : ''}" data-tlwho="${esc(n)}">${esc(n)}</button>`)
+     .join('')}</div>
    <label class="lbl">내용<textarea id="tlB" rows="4" placeholder="무슨 일이 있었는지 짧게">${esc(x.body || '')}</textarea></label>
-   <div class="mrow"><label class="lbl">이어 둘 로그<select id="tlL">${logOptions(x.log || '')}</select></label>
-   <label class="lbl">공개 범위${visPick(vis)}</label></div>
-   <p class="small dim" style="margin:0">로그를 고르면 빈 제목 · 등장인물은 그 로그의 것으로 채워요. 날짜가 같은 것끼리는 「순서」 숫자가 작은 것이 위예요.</p>
-   <div class="row" style="margin-top:12px;gap:8px;align-items:center"><label class="lbl" style="width:90px;margin:0">순서<input id="tlO" type="number" value="${+x.order || 0}"></label><span class="sp"></span>${id ? '<button class="btn danger" id="tlDel">지우기</button>' : ''}<button class="btn pri" id="tlOk">${id ? '고치기' : '더하기'}</button></div>`;
+   <div class="tle-row"><label class="lbl">이어 둘 로그<select id="tlL">${logOptions(x.log || '')}</select></label>
+   <label class="lbl">공개 범위${visPick(vis)}</label>
+   <label class="lbl tle-ord" title="같은 날 안에서의 차례 — 작은 숫자가 먼저">같은 날 순서<input id="tlO" type="number" value="${+x.order || 0}"></label></div>
+   <p class="small dim" style="margin:0">로그를 고르면 빈 제목 · 등장인물 · 내용을 그 로그의 것으로 채워요. Enter 로 바로 저장.</p>
+   <div class="row tle-ft">${id ? '<button class="btn danger" id="tlDel">지우기</button><button class="btn ghost" id="tlDup" title="같은 내용으로 새 줄을 하나 더">복제</button>' : ''}<span class="sp"></span>${id ? '' : '<button class="btn" id="tlMore" title="저장하고 같은 날짜로 바로 다음 줄을 적어요">저장하고 하나 더</button>'}<button class="btn pri" id="tlOk">${id ? '고치기' : '더하기'}</button></div></div>`;
   }
-  async function edit(id, date) {
-    if (!canWrite()) return;
-    if (logsMod()) await logsMod().load();
-    const d = id ? N().doc('tl', id) : null;
-    if (id && !d) return;
-    const x = d ? d.data : { type: U.type || 'main', date: date || '' };
-    const md = N().openModal(editHtml(id, x, d ? d.vis : 'pub'));
+  /* 창 안의 칩 · 날짜 단추 · 로그 채우기 */
+  function bindEdit(md) {
+    const D = $('#tlD', md);
+    const W = $('#tlW', md);
+    const wd = () => ($('#tlWd', md).textContent = wdOf(D.value));
+    const chips = () => {
+      const cur = whoList(W.value);
+      md.querySelectorAll('[data-tlwho]').forEach(b => b.classList.toggle('on', cur.includes(b.dataset.tlwho)));
+    };
+    D.addEventListener('input', wd);
+    W.addEventListener('input', chips);
+    md.addEventListener('click', e => {
+      const k = e.target.closest('[data-tlk]');
+      if (k) {
+        $('#tlK', md).dataset.v = k.dataset.tlk;
+        md.querySelectorAll('[data-tlk]').forEach(b => b.classList.toggle('on', b === k));
+      }
+      const sh = e.target.closest('[data-tlshift]');
+      if (sh) {
+        D.value = shiftDate(D.value, +sh.dataset.tlshift);
+        wd();
+      }
+      const w = e.target.closest('[data-tlwho]');
+      if (w) {
+        const cur = whoList(W.value);
+        const n = w.dataset.tlwho;
+        W.value = (cur.includes(n) ? cur.filter(v => v !== n) : cur.concat(n)).join(' · ');
+        chips();
+      }
+    });
     $('#tlL', md).onchange = () => {
       const r = logOf($('#tlL', md).value);
       if (!r) return;
       const m = r.meta || {};
       if (!$('#tlT', md).value.trim()) $('#tlT', md).value = r.title || '';
-      if (!$('#tlW', md).value.trim() && m.players) $('#tlW', md).value = m.players;
+      if (!W.value.trim() && m.players) W.value = m.players;
       if (!$('#tlB', md).value.trim() && m.summary) $('#tlB', md).value = m.summary;
+      chips();
     };
-    $('#tlOk', md).onclick = () => save(id, md, x);
-    /* 빨리 적기: 새 줄은 제목 칸부터 · 한 줄 칸에서 Enter 면 저장 */
-    if (!id) $(date ? '#tlT' : '#tlD', md).focus();
     md.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.isComposing && e.target.matches('input[type=text],input[type=number]')) $('#tlOk', md).click();
     });
-    const del = $('#tlDel', md);
-    if (del)
-      del.onclick = async () => {
-        if (!(await N().confirmBox(`「${x.title || '이 줄'}」을 타임라인에서 지울까요?`, '지우기'))) return;
-        N().closeModal();
-        await N().del('tl', id);
-      };
   }
-  async function save(id, md, old) {
+  /* seed: 새 줄의 처음 값({date, type, title, who, body, log}) — 날짜 옆 ＋ · 복제 · 로그에서 만들기 · 「하나 더」 */
+  async function edit(id, seed) {
+    if (!canWrite()) return;
+    if (logsMod()) await logsMod().load();
+    const d = id ? N().doc('tl', id) : null;
+    if (id && !d) return;
+    const x = d ? d.data : Object.assign({ type: U.type || 'main' }, seed || {});
+    const md = N().openModal(editHtml(id, x, d ? d.vis : (seed && seed.vis) || 'pub'));
+    bindEdit(md);
+    $('#tlOk', md).onclick = () => save(id, md, d ? x : {});
+    if (!id) {
+      $('#tlMore', md).onclick = () => save(id, md, {}, true);
+      $(x.date ? '#tlT' : '#tlD', md).focus();
+      return;
+    }
+    $('#tlDup', md).onclick = () => edit('', Object.assign({}, x, { log: '', vis: d.vis }));
+    $('#tlDel', md).onclick = async () => {
+      if (!(await N().confirmBox(`「${x.title || '이 줄'}」을 타임라인에서 지울까요?`, '지우기'))) return;
+      N().closeModal();
+      await N().del('tl', id);
+    };
+  }
+  async function save(id, md, old, more) {
     const n = Object.assign({}, old, {
-      type: $('#tlK', md).value,
+      type: $('#tlK', md).dataset.v,
       date: $('#tlD', md).value.trim(),
       sub: $('#tlS', md).value.trim(),
       title: $('#tlT', md).value.trim(),
@@ -361,7 +440,29 @@
     if (!n.title) return N().toast('제목을 적어 주세요');
     const vis = $('#tlV', md).value;
     N().closeModal();
-    if (await N().put('tl', id || N().uid('tl_'), n, vis)) N().toast(id ? '고쳤어요' : '타임라인에 더했어요');
+    if (!(await N().put('tl', id || N().uid('tl_'), n, vis))) return;
+    N().toast(id ? '고쳤어요' : '타임라인에 더했어요');
+    if (more) edit('', { date: n.date, type: n.type, vis, order: n.order + 1 });
+  }
+  /* 아직 타임라인에 없는 로그 — 누르면 그 로그로 새 줄을 채워 연다 (날짜만 적으면 끝) */
+  function unlinkedHtml() {
+    if (!canWrite()) return '';
+    const linked = new Set(
+      all()
+        .map(x => x.log)
+        .filter(Boolean)
+    );
+    const R = logRows().filter(r => !linked.has(r.id));
+    if (!R.length) return '';
+    return `<div class="tl-unl"><span>📜 아직 타임라인에 없는 로그 ${R.length}개 — 눌러서 더하기</span>${R.slice(0, 8)
+      .map(r => `<button type="button" class="tle-chip" data-tlfrom="${esc(r.id)}">＋ ${esc(r.title)}</button>`)
+      .join('')}${R.length > 8 ? `<small class="dim">외 ${R.length - 8}개</small>` : ''}</div>`;
+  }
+  function fromLog(id) {
+    const r = logOf(id);
+    if (!r) return;
+    const m = r.meta || {};
+    edit('', { type: /프롤로그/.test(r.title) ? 'pro' : 'solo', log: id, title: r.title, who: m.players || '', body: m.summary || '' });
   }
   /* 로그 탭 카드에 「🗓 캠페인 날짜」 칩을 달 수 있게 — 로그 id → 그 로그를 이어 둔 줄 */
   const ofLog = logId => all().find(x => x.log === logId) || null;
