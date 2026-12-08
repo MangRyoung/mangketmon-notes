@@ -1592,6 +1592,8 @@ window.NT = (() => {
       main.innerHTML = `<div class="empty vfail"><b>「${esc((VIEWS.find(v => v[0] === ST.view) || [])[1] || ST.view)}」 화면을 그리지 못했어요.</b><div class="small dim" style="margin-top:6px;word-break:break-all">${esc((e && e.message) || e)}</div><button class="btn sm" onclick="NT.go('map')">지도로</button></div>`;
     }
   }
+  /* 12-09: PL 눈에는 시나리오 탭에 타임라인뿐이라 탭 이름도 「타임라인」 */
+  const tabName = t => (t[0] === 'scen' && !gm() ? '타임라인' : t[1]);
   function renderTop(top) {
     const c = ST.campInfo || {};
     const role = gm()
@@ -1609,7 +1611,9 @@ window.NT = (() => {
       : '';
     const cur = tabOf(ST.view)[0];
     const tabs = TABS.filter(tabOk)
-      .map(t => `<button data-v="${t[0] === cur ? ST.view : subGet(t)}" data-tab="${t[0]}" class="${t[0] === cur ? 'on' : ''}">${t[1]}</button>`)
+      .map(
+        t => `<button data-v="${t[0] === cur ? ST.view : subGet(t)}" data-tab="${t[0]}" class="${t[0] === cur ? 'on' : ''}">${tabName(t)}</button>`
+      )
       .join('');
     /* 11-03 감우: 휴대폰(640px 이하)에서는 PL 눈 · 🔍 · 🔔 · 웹툴 · 로그인 · 나가기를 「⋯」 메뉴(.topx) 뒤로 — 위 띠가 두 줄 넘게 늘어나던 것 */
     top.innerHTML = `<a class="back" href="#" data-lobby>← 캠페인</a><h1 class="camp name"><b>${esc(c.name || '…')}</b>${c.data && c.data.sub ? `<small>${esc(c.data.sub)}</small>` : ''}</h1>${role}<nav class="tabs" id="sceneTabs">${tabs}</nav><span class="sp"></span><button type="button" class="favtop" data-favdrawer title="즐겨찾기">★</button><span id="ntLive" class="live ${ST.online ? 'on' : ''}" title="${ST.online ? '실시간 연결됨' : '연결 중…'}"></span><button type="button" class="btn xs ghost morebtn" data-topmore title="더 보기" aria-expanded="${document.body.classList.contains('topmore')}">⋯</button><div class="topx">${plv}<button type="button" class="btn xs ghost srchbtn" data-search title="전체 검색 (/)">🔍<span class="xl"> 검색</span></button>
@@ -1917,6 +1921,7 @@ window.NT = (() => {
         ST.seats = [];
       }
       await loadAll();
+      if (window.NT_NOTICE && NT_NOTICE.away) setTimeout(() => NT_NOTICE.away(), 1500);
       await newSysApply();
       /* 11-07: GM 이 지난번 「🪑 PL 로」 앉은 자리 — 아직 있으면 그 자리로 연다 */
       if (ST.role === 'gm') {

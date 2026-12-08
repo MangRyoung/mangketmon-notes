@@ -147,7 +147,7 @@
         ? L.slice(0, 30)
             .map(
               (t, i) =>
-                `<button type="button" class="npi" data-np="go" data-i="${i}"><small>${new Date(t.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · ${t.ev === 'del' ? '지움' : t.ev === 'new' ? '새로' : '고침'}</small><span>${esc(KL[t.kind] || t.kind)} 「${esc(t.name)}」</span></button>`
+                `<button type="button" class="npi" data-np="go" data-i="${i}"><small>${t.away ? new Date(t.at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) + ' ' : ''}${new Date(t.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} · ${t.away ? '비운 사이' : t.ev === 'del' ? '지움' : t.ev === 'new' ? '새로' : '고침'}</small><span>${esc(KL[t.kind] || t.kind)} 「${esc(t.name)}」</span></button>`
             )
             .join('')
         : '<div class="small dim" style="padding:10px">보고 있는 동안 다른 사람이 올리거나 고친 것이 여기 쌓여요.</div>'
@@ -196,5 +196,36 @@
       /* 돌아오면 제목만 원래대로, 수는 종에 남긴다 */ document.title = unread ? `(${unread}) ${baseTitle}` : baseTitle;
     }
   });
-  window.NT_NOTICE = { push, bellHtml, list: L };
+  /* 12-09 망령 「할거 하되 사용량 문제도 고려해둬」(전체 검토 1): 자리를 비운 사이 바뀐 것 — 들어올 때 이미 받은 문서의 고친 시각(updated_at)을
+    이 브라우저가 마지막으로 본 시각(nt_seen_<캠페인>)과 견줘 🔔 목록에 조용히 넣는다. DB 를 더 부르지 않는다(받아 둔 것만 본다) · 처음 온 브라우저는 표시 없이 시각만 적는다 */
+  const AWAY_KINDS = ['ents', 'spots', 'maps', 'pc', 'npc', 'plan', 'logs', 'tl', 'dgs'];
+  const AWAY_MAX = 30;
+  const seenKey = () => 'nt_seen_' + N().ST.camp;
+  function seenMark() {
+    if (!N().ST.camp) return;
+    try {
+      localStorage.setItem(seenKey(), new Date().toISOString());
+    } catch (e) {}
+  }
+  function away() {
+    let seen = '';
+    try {
+      seen = localStorage.getItem(seenKey()) || '';
+    } catch (e) {}
+    seenMark();
+    if (!seen) return;
+    const hit = [];
+    for (const kind of AWAY_KINDS)
+      for (const d of N().list(kind)) if (d._at && d._at > seen && !(kind === 'logs' && String(d.id).startsWith('mt_'))) hit.push({ kind, d });
+    hit.sort((a, b) => (a.d._at < b.d._at ? 1 : -1));
+    for (const { kind, d } of hit.slice(0, AWAY_MAX).reverse())
+      L.unshift({ kind, id: d.id, ev: 'edit', at: +new Date(d._at), name: nameOf(kind, d.id, d) || '', who: d._by || '', away: 1 });
+    while (L.length > 50) L.pop();
+    unread += Math.min(hit.length, AWAY_MAX);
+    paintBell();
+    if (hit.length) toastN(`자리를 비운 사이 바뀐 것이 ${hit.length}개 있어요 — 🔔 에서 봐요`, { ev: 'del' });
+  }
+  document.addEventListener('visibilitychange', () => document.hidden && seenMark());
+  window.addEventListener('pagehide', seenMark);
+  window.NT_NOTICE = { push, bellHtml, list: L, away };
 })();

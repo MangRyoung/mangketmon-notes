@@ -15,6 +15,7 @@ window.NT_SEARCH = (() => {
     npc: 'NPC 시트',
     logs: '기록',
     sess: '세션',
+    tl: '타임라인',
     note: '설계 메모',
     dgs: '던전',
     sec: 'GM 메모',
@@ -29,6 +30,7 @@ window.NT_SEARCH = (() => {
     npc: '🎭',
     logs: '📜',
     sess: '📅',
+    tl: '🗓',
     note: '📝',
     dgs: '⛩',
     sec: '🔒',
@@ -96,6 +98,9 @@ window.NT_SEARCH = (() => {
         body: [l.summary, l.body, txt(l.tags)].join(' ')
       });
     }
+    /* 12-09 타임라인 줄도 찾는다 (이미 받은 문서만 — DB 를 더 부르지 않는다) */
+    for (const x of N().list('tl'))
+      L.push({ kind: 'tl', id: x.id, title: x.title || '타임라인', sub: [x.date, x.sub, x.who].filter(Boolean).join(' · '), body: x.body || '' });
     for (const p of N().list('plan')) {
       if (p.t === 'sess')
         L.push({
@@ -298,7 +303,19 @@ window.NT_SEARCH = (() => {
       return N().go('map');
     }
     if (F) return F.go({ kind: r.kind, id: r.id });
-    N().go(r.kind === 'spots' ? 'map' : r.kind === 'ents' ? 'ents' : r.kind === 'routes' ? 'scen' : r.kind === 'sess' ? 'plan' : r.kind);
+    N().go(
+      r.kind === 'spots'
+        ? 'map'
+        : r.kind === 'ents'
+          ? 'ents'
+          : r.kind === 'routes'
+            ? 'scen'
+            : r.kind === 'sess'
+              ? 'plan'
+              : r.kind === 'tl'
+                ? 'tline'
+                : r.kind
+    );
   }
   return { open, search, index };
 })();

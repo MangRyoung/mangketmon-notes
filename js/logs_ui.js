@@ -1341,7 +1341,8 @@
   }
   /* 알림을 못 받았을 때(잠든 노트북 · 끊긴 연결) — 탭으로 돌아오면 5분 넘은 목록은 다시 받는다 */
   document.addEventListener('visibilitychange', async () => {
-    if (document.hidden || !C.at || Date.now() - C.at < 300000) return;
+    /* 12-09 사용량: 로그 목록을 쓰는 화면(로그 · 타임라인)을 보고 있을 때만 */
+    if (document.hidden || !C.at || Date.now() - C.at < 300000 || !['logs', 'tline'].includes(N().ST.view)) return;
     await load(true);
     if (N().ST.view === 'logs') N().render();
   });

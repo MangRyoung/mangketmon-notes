@@ -77,7 +77,7 @@
     const vis = x._vis || 'pub';
     const ft = [
       ss ? `<button type="button" class="btn xs" data-tlsess="${esc(x.sess)}" title="일정 탭의 세션 보기">📅 ${esc(sessName(ss))}</button>` : '',
-      x.log ? `<button type="button" class="btn xs" data-tllog="${esc(x.log)}">📜 ${lg ? esc(lg.title) : '이어 둔 로그'}</button>` : ''
+      x.log ? `<button type="button" class="btn xs" data-tllog="${esc(x.log)}">📜 ${esc((lg && lg.title) || x.logT || '이어 둔 로그')}</button>` : ''
     ].join('');
     return `<article class="tl-it t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" ${canWrite() ? `draggable="true" title="눌러서 고치기 · 끌어서 다른 날짜로${x._by ? ' · 적은 사람 ' + esc(x._by) : ''}"` : ''}>
    <div class="tl-hd"><span class="tl-type">${esc(typeName(x.type))}</span>${x.sub ? `<span class="tl-sub">${esc(x.sub)}</span>` : ''}<span class="sp"></span><span class="tl-vis ${vis === 'pub' ? 'pub' : 'priv'}" title="공개 범위">${esc(visText(vis))}</span></div>
@@ -219,8 +219,9 @@
    <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>${unlinkedHtml()}
    ${L.length ? (lay === 'line' ? lineHtml(L) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
     bind(el);
-    /* 이어 둔 로그의 제목은 로그 목록을 받아야 보인다 — 한 번 받고 다시 그린다 */
-    if (logsMod() && !logRows().length && !U.asked) {
+    /* 12-09 사용량: 로그 목록(보관소 조회)은 타임라인을 볼 때마다 받지 않는다 — 줄에 적어 둔 로그 제목(logT)을 쓰고,
+      logT 가 없는 옛 줄이 있을 때만 한 번 받는다. 고치기 창 · 「로그에서 더하기」를 누르면 그때 받는다 */
+    if (logsMod() && !logRows().length && !U.asked && A.some(x => x.log && !x.logT)) {
       U.asked = 1;
       logsMod()
         .load()
@@ -253,6 +254,7 @@
       }
       if (e.target.closest('[data-tladd]')) return edit('', { date: nowDate() });
       if (e.target.closest('[data-tlnow]')) return setNow();
+      if (e.target.closest('[data-tlfind]')) return findLogs();
       const se = e.target.closest('[data-tlsess]');
       if (se) return window.NT_FAV && NT_FAV.go({ kind: 'sess', id: se.dataset.tlsess });
       const pl = e.target.closest('[data-tlplus]');
@@ -501,6 +503,7 @@
       who: whoList($('#tlW', md).value).join(' · '),
       body: $('#tlB', md).value.trim(),
       log: $('#tlL', md).value,
+      logT: (logOf($('#tlL', md).value) || {}).title || '',
       sess: $('#tlSs', md).value,
       order: +$('#tlO', md).value || 0,
       _by: N().gm() ? 'GM' : N().seatName(N().me()) || N().me() || ''
@@ -520,6 +523,8 @@
         .map(x => x.log)
         .filter(Boolean)
     );
+    if (!logRows().length)
+      return U.asked ? '' : '<div class="tl-unl"><button type="button" class="tle-chip" data-tlfind>📜 아직 타임라인에 없는 로그 찾기</button></div>';
     const R = logRows().filter(r => !linked.has(r.id));
     if (!R.length) return '';
     return `<div class="tl-unl"><span>📜 아직 타임라인에 없는 로그 ${R.length}개 — 눌러서 더하기</span>${R.slice(0, 8)
@@ -528,6 +533,12 @@
           `<button type="button" class="tle-chip" data-tlfrom="${esc(r.id)}">＋ ${esc(r.title)}${(r.meta || {}).cdate ? ` <small>${esc(r.meta.cdate)}</small>` : ''}</button>`
       )
       .join('')}${R.length > 8 ? `<small class="dim">외 ${R.length - 8}개</small>` : ''}</div>`;
+  }
+  async function findLogs() {
+    U.asked = 1;
+    if (logsMod()) await logsMod().load();
+    N().render();
+    if (!logRows().length) N().toast('보관소에 로그가 없어요');
   }
   function fromLog(id) {
     const r = logOf(id);
