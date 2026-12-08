@@ -1464,6 +1464,16 @@
   const PTC = ['#c0392b', '#2e7dbd', '#3f9a5a', '#c98a1b', '#8e4fb3', '#2a9d9b'];
   const RVQ = { E: -2, D: -1, C: 0, B: 1, A: 2, AA: 3, AAA: 4, S: 5 };
   /* 10-30 망령 「서머리에 여전히 메인 3/4」: 제작기에서 다시 저장하기 전 문서(mainV 없음)는 사본 · base 가 옛 기본 4 — 메인 보유 = (4 면 2) + 덤프 수로 고쳐 읽는다 */
+  /* 12-08 망령 「통솔형은 서브 2체 등록 할 수 있게」: 통솔 A 이상(A- · A+ · AA 포함)이면 서브 후보 2체 — 제작기 subMax 와 같게 */
+  const subMaxOf = tid => {
+    const t = MK().trainer(tid);
+    return (RVQ[String(((t && t.ranks) || {})['통솔'] || '').replace(/[+-]/g, '')] ?? -9) >= RVQ.A ? 2 : 1;
+  };
+  const subTip = tid => {
+    const n = subMaxOf(tid);
+    const many = n > 1 ? ' — 통솔 A 이상 · 나설 때 1체만' : '';
+    return `서브로 — 2명이서 3+3 으로 합칠 때 각성체 2체와 같이 데려가는 PL 포켓몬 (트레이너마다 ${n}체${many} · 프라이드는 각성체(보조) 이하 · 기술점은 PL 4체 몫의 1/4 까지)`;
+  };
   const ptDump = t => ['지시', '육성', '통솔', '능력'].filter(q => (RVQ[String((t.ranks || {})[q] || '').replace(/[+-]+$/, '')] ?? 0) < 0).length;
   function ptMainFix(t, items) {
     if (t.mainV) return items;
@@ -1645,7 +1655,7 @@
       const pid = b.dataset.sub,
         tid = b.dataset.tid;
       let on = false;
-      b.disabled = true; /* 11-11 서브 켜고 끄기 — 같은 트레이너의 다른 서브는 끔 */
+      b.disabled = true; /* 11-11 서브 켜고 끄기 — 같은 트레이너의 다른 서브는 끔 (12-08 통솔 A 이상은 2체까지 — 넘치면 먼저 정한 것부터) */
       try {
         await MK().edit('pokemon', pid, d => {
           on = !d.sub;
@@ -1653,11 +1663,13 @@
           else delete d.sub;
         });
         if (on) {
-          for (const q of MK().mons(tid))
-            if (q && q.id !== pid && q.sub)
-              await MK().edit('pokemon', q.id, d => {
-                delete d.sub;
-              });
+          const others = MK()
+            .mons(tid)
+            .filter(q => q && q.id !== pid && q.sub);
+          while (others.length > subMaxOf(tid) - 1)
+            await MK().edit('pokemon', others.shift().id, d => {
+              delete d.sub;
+            });
         }
         await MK().load(true);
         N().render();
@@ -1854,7 +1866,7 @@
         : '';
     const sbtn = m =>
       E && !N().ST.plView && !isAw(m)
-        ? `<button type="button" class="btn xs ${m.sub ? '' : 'ghost'} ptm-bnb pmbn pmsub" data-sub="${esc(m.id)}" data-tid="${esc(id)}" title="${m.sub ? '서브 해제' : '서브로 — 2명이서 3+3 으로 합칠 때 각성체 2체와 같이 데려가는 PL 포켓몬 (트레이너마다 1체 · 프라이드는 각성체(보조) 이하 · 기술점은 PL 4체 몫의 1/4 까지)'}">${m.sub ? '서브 ✓' : '서브'}</button>`
+        ? `<button type="button" class="btn xs ${m.sub ? '' : 'ghost'} ptm-bnb pmbn pmsub" data-sub="${esc(m.id)}" data-tid="${esc(id)}" title="${m.sub ? '서브 해제' : subTip(id)}">${m.sub ? '서브 ✓' : '서브'}</button>`
         : '';
     const uParty = () => {
       const G0 = N().gm();
