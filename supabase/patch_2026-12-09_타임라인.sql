@@ -3,6 +3,11 @@
 -- PL 은 제 눈에 보이는 줄만 고치고, 공개 또는 본인 전용으로만 둔다(GM만 줄은 PL 에게 보이지도 않는다).
 -- Supabase SQL Editor 에서 이 파일을 통째로 한 번 실행한다. 앞 패치(2026-12-07 로그손질)의 nt_put · nt_del 을 바탕으로 PL 조건에 kind 'tl' 만 늘었다.
 
+-- 12-09 02:20: 12-07 로그손질 패치가 실행되지 않은 DB 에서도 돌도록 nt_pl_logfix 를 여기서도 만든다 (없으면 PL 저장이 전부 막힌다)
+create or replace function public.nt_pl_logfix(p_kind text, p_id text) returns boolean
+language sql immutable as $$ select p_kind = 'logs' and p_id like 'mt\_%' $$;
+grant execute on function public.nt_pl_logfix(text, text) to anon, authenticated;
+
 create or replace function public.nt_put(p_camp text, p_secret text, p_kind text, p_id text, p_data jsonb, p_vis text default null)
 returns timestamptz language plpgsql security definer set search_path = public as $$
 declare w text; v text; cur nt_docs%rowtype; t timestamptz;
