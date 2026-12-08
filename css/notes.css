@@ -790,3 +790,7 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .tle-ft{margin-top:6px;gap:8px;align-items:center;flex-wrap:wrap}
 .tl-unl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;padding:8px 10px;border:1px dashed var(--line2);border-radius:8px;font-size:13px;color:var(--fg2)}
 .tl-wd{font-size:11px;color:var(--mute);font-family:inherit}
+/* 12-09 타임라인 「지금」 깃발 */
+.tl-now{font-family:var(--body,inherit);font-size:11px;padding:0 7px;border-radius:999px;background:var(--yel);color:#1a1408;font-weight:600;white-space:nowrap}
+.tlx-ax.now i,.tl-day.now .tl-date i{background:var(--yel);box-shadow:0 0 0 2px var(--yel)}
+.tlx-lab{flex-wrap:wrap;justify-content:center}

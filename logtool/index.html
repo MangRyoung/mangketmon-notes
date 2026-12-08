@@ -7019,11 +7019,17 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
     try {
       for (var i = 0; i < 80 && !(window.MTL_DB && window.MTL_DB.ready && window.MTL_DB.ready()); i++) await new Promise(function (r) { setTimeout(r, 250); });
       if (!(window.MTL_DB && window.MTL_DB.upload)) throw new Error('정리기를 준비하지 못했어요');
-      var got = await window.MTL_DB.api('docs?kind=eq.mtloginbox&id=eq.' + encodeURIComponent(id) + '&select=title:data->>title,room:data->>room,camp:data->>camp,html:data->>html');
+      var got = await window.MTL_DB.api('docs?kind=eq.mtloginbox&id=eq.' + encodeURIComponent(id) + '&select=title:data->>title,room:data->>room,camp:data->>camp,cdate:data->>cdate,html:data->>html');
       var row = got && got[0];
       if (!row || !row.html) throw new Error('받은편지함에 그 로그가 없어요');
       var log = await addLog(row.html, row.title || row.room || '웹툴 로그');
       if (!log) throw new Error('로그를 읽지 못했어요');
+      /* 12-09: 웹툴 로그 저장 창에 적은 「캠페인 안 날짜」 → 로그 meta.cdate (세션 노트 타임라인이 읽는다) */
+      if (row.cdate) {
+        log.meta = Object.assign({}, log.meta || {}, { cdate: row.cdate });
+        if (S.logs[log.id] && S.logs[log.id] !== log) S.logs[log.id].meta = log.meta;
+        await idb.set('log:' + log.id, log);
+      }
       var e = S.index.find(function (x) { return x.id === log.id; });
       if (e && !e.camp && row.camp) e.camp = row.camp;
       await idb.set('index', S.index);

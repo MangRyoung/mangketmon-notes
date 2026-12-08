@@ -55,15 +55,36 @@
   const logRows = () => (logsMod() && logsMod().rows ? logsMod().rows() : []);
   const logOf = id => logRows().find(r => r.id === id);
   const visText = v => (v === 'pub' || !v ? '👥 공개' : v === 'gm' ? '🔒 GM만' : '👤 ' + (N().seatName(v.slice(3)) || 'PL') + '만');
+  /* 12-09 망령 「할거 해」(검토 1 · 2): 「지금」 = 캠페인 설정 tlNow(GM 이 정하는 캠페인의 현재 날짜 — 선표에 깃발 · 새 줄 기본 날짜) ·
+    세션 잇기 = 줄의 sess(일정 탭 세션 id) — 줄에 「📅 1화」 칩, 일정 탭 세션 보기에 캠페인 날짜 */
+  const nowDate = () => String(((N().ST.campInfo || {}).data || {}).tlNow || '').trim();
+  const sessRows = () =>
+    N()
+      .list('plan')
+      .filter(x => x.t === 'sess')
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const sessName = d => ((d.label || '') + ' ' + (d.what || '')).trim() || '세션';
+  async function setNow() {
+    if (!N().gm()) return;
+    const v = await N().promptBox('캠페인의 「지금」 날짜', nowDate(), '예: 1788.09.25 (비우면 표시 안 함)');
+    if (v == null) return;
+    await N().campPatch({ tlNow: v.trim() || null });
+    N().render();
+  }
   function entryHtml(x) {
     const lg = x.log && logOf(x.log);
+    const ss = x.sess && N().data('plan', x.sess);
     const vis = x._vis || 'pub';
-    return `<article class="tl-it t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" ${canWrite() ? 'draggable="true" title="눌러서 고치기 · 끌어서 다른 날짜로"' : ''}>
+    const ft = [
+      ss ? `<button type="button" class="btn xs" data-tlsess="${esc(x.sess)}" title="일정 탭의 세션 보기">📅 ${esc(sessName(ss))}</button>` : '',
+      x.log ? `<button type="button" class="btn xs" data-tllog="${esc(x.log)}">📜 ${lg ? esc(lg.title) : '이어 둔 로그'}</button>` : ''
+    ].join('');
+    return `<article class="tl-it t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" ${canWrite() ? `draggable="true" title="눌러서 고치기 · 끌어서 다른 날짜로${x._by ? ' · 적은 사람 ' + esc(x._by) : ''}"` : ''}>
    <div class="tl-hd"><span class="tl-type">${esc(typeName(x.type))}</span>${x.sub ? `<span class="tl-sub">${esc(x.sub)}</span>` : ''}<span class="sp"></span><span class="tl-vis ${vis === 'pub' ? 'pub' : 'priv'}" title="공개 범위">${esc(visText(vis))}</span></div>
    <h3 class="tl-t">${esc(x.title || '(제목 없음)')}</h3>
    ${x.who ? `<div class="tl-who">${whoList(x.who).map(esc).join(' · ')}</div>` : ''}
    ${x.body ? `<p class="tl-body">${esc(x.body)}</p>` : ''}
-   ${x.log ? `<div class="tl-ft"><button type="button" class="btn xs" data-tllog="${esc(x.log)}">📜 ${lg ? esc(lg.title) : '이어 둔 로그'}</button></div>` : ''}</article>`;
+   ${ft ? `<div class="tl-ft">${ft}</div>` : ''}</article>`;
   }
   /* 12-09 망령 「기간별로 볼 수 있게 확대 축소도」: 묶는 단위 — 일(날짜 그대로) · 월 · 연. 월 · 연은 한 줄짜리 작은 카드로 줄여 보여 준다 */
   const ZOOMS = [
@@ -101,6 +122,30 @@
       if (last && last.k === k) last.items.push(x);
       else G.push({ k, key, label: groupLabel(x, key, n), items: [x], day: n >= 3 });
     }
+    return withNow(G, n);
+  }
+  /* 「지금」 깃발: 같은 칸이 있으면 그 칸에, 없으면 차례에 맞는 자리에 빈 칸을 끼운다 */
+  function withNow(G, n) {
+    const full = dateKey(nowDate());
+    if (!full.length) return G;
+    const key = full.slice(0, n);
+    const k = key.join('.');
+    const hit = G.find(g => g.k === k);
+    if (hit) {
+      hit.now = true;
+      return G;
+    }
+    const before = g => {
+      if (!g.key.length) return false;
+      for (let i = 0; i < 3; i++) {
+        const d = (g.key[i] ?? 0) - (key[i] ?? 0);
+        if (d) return d < 0;
+      }
+      return true;
+    };
+    let at = 0;
+    while (at < G.length && before(G[at])) at++;
+    G.splice(at, 0, { k, key, label: groupLabel({ date: nowDate() }, key, n), items: [], day: n >= 3, now: true });
     return G;
   }
   /* 월 · 연으로 볼 때의 한 줄 카드 */
@@ -109,7 +154,9 @@
     return `<article class="tl-it mini t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" title="${esc(typeName(x.type))}${x.who ? ' · ' + esc(x.who) : ''}"><small>${esc(String(x.date || '').trim())}</small><b>${esc(x.title || '(제목 없음)')}</b>${vis === 'pub' ? '' : '<i>🔒</i>'}${x.log ? `<button type="button" class="tl-mlog" data-tllog="${esc(x.log)}" title="이어 둔 로그 보기">📜</button>` : ''}</article>`;
   }
   /* 월 · 연 칸의 이름을 누르면 한 단계 확대 */
-  const labHtml = g =>
+  const nowFlag = g => (g.now ? '<span class="tl-now" title="캠페인의 지금">📍 지금</span>' : '');
+  const labHtml = g => nowFlag(g) + labHtml0(g);
+  const labHtml0 = g =>
     g.day || !g.k
       ? `<b>${esc(g.label)}</b>${g.day && wdOf(g.label) ? `<small class="tl-wd">${wdOf(g.label)[0]}</small>` : ''}`
       : `<button type="button" class="tl-zin" data-tlzin="${zoomGet()[0] === 'y' ? 'm' : 'd'}" title="눌러서 확대"><b>${esc(g.label)}</b> <small>${g.items.length}</small></button>`;
@@ -136,20 +183,26 @@
   function lineHtml(L) {
     const G = groupsOf(L);
     return `<div class="tlx" data-tlx>${G.map((g, i) => {
-      const cards = `<div class="tlx-cards">${cardsHtml(g)}</div>`;
+      const cards = g.items.length ? `<div class="tlx-cards">${cardsHtml(g)}</div>` : '';
       const gap = i ? gapOf(G[i - 1].key, g.key) : null;
       const up = i % 2 === 0;
       const day = g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : '';
-      return `<div class="tlx-slot up" ${day}>${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${gap && gap.far ? 'far' : ''}" ${day}>${gap ? `<span class="tlx-gap">${gap.far ? '⋯ ' : ''}${esc(gap.t)}${gap.far ? ' ⋯' : ''}</span>` : ''}<i></i><span class="tlx-lab">${labHtml(g)}${dayTools(g)}</span></div><div class="tlx-slot down" ${day}>${up ? '' : cards}</div>`;
+      return `<div class="tlx-slot up" ${day}>${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${g.now ? 'now' : ''} ${gap && gap.far ? 'far' : ''}" ${day}>${gap ? `<span class="tlx-gap">${gap.far ? '⋯ ' : ''}${esc(gap.t)}${gap.far ? ' ⋯' : ''}</span>` : ''}<i></i><span class="tlx-lab">${labHtml(g)}${dayTools(g)}</span></div><div class="tlx-slot down" ${day}>${up ? '' : cards}</div>`;
     }).join('')}</div>`;
   }
   function groupsHtml(L) {
     const G = groupsOf(L);
     return G.map(
       g =>
-        `<section class="tl-day ${g.k ? '' : 'none'}" ${g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : ''}><div class="tl-date"><i></i>${labHtml(g)}${dayTools(g)}</div><div class="tl-items">${cardsHtml(g)}</div></section>`
+        `<section class="tl-day ${g.k ? '' : 'none'} ${g.now ? 'now' : ''}" ${g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : ''}><div class="tl-date"><i></i>${labHtml(g)}${dayTools(g)}</div><div class="tl-items">${cardsHtml(g)}</div></section>`
     ).join('');
   }
+  const nowBtn = () =>
+    N().gm()
+      ? `<button type="button" class="btn sm ghost" data-tlnow title="캠페인의 현재 날짜 — 선표에 「지금」 깃발이 서고 새 줄의 기본 날짜가 돼요">📍 지금 ${esc(nowDate() || '정하기')}</button>`
+      : nowDate()
+        ? `<span class="small dim" title="캠페인의 현재 날짜">📍 지금 ${esc(nowDate())}</span>`
+        : '';
   function render(el) {
     const A = all();
     const L = shown();
@@ -162,7 +215,7 @@
     const whoSel = whos.length
       ? `<select data-tlw title="등장인물로 거르기"><option value="">모든 인물</option>${whos.map(w => `<option ${U.who === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
       : '';
-    el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span><div class="seg" title="확대 · 축소 — 묶어 볼 기간">${ZOOMS.map(([k, l]) => `<button type="button" data-tlz="${k}" class="${zoomGet()[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
+    el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span>${nowBtn()}<div class="seg" title="확대 · 축소 — 묶어 볼 기간">${ZOOMS.map(([k, l]) => `<button type="button" data-tlz="${k}" class="${zoomGet()[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
    <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>${unlinkedHtml()}
    ${L.length ? (lay === 'line' ? lineHtml(L) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
     bind(el);
@@ -198,7 +251,10 @@
         laySet(ly.dataset.tllay);
         return N().render();
       }
-      if (e.target.closest('[data-tladd]')) return edit('');
+      if (e.target.closest('[data-tladd]')) return edit('', { date: nowDate() });
+      if (e.target.closest('[data-tlnow]')) return setNow();
+      const se = e.target.closest('[data-tlsess]');
+      if (se) return window.NT_FAV && NT_FAV.go({ kind: 'sess', id: se.dataset.tlsess });
       const pl = e.target.closest('[data-tlplus]');
       if (pl) return edit('', { date: pl.dataset.tlplus });
       const fl = e.target.closest('[data-tlfrom]');
@@ -325,7 +381,11 @@
     all().forEach(x => add(x.who));
     logRows().forEach(r => add((r.meta || {}).players));
     const used = [...cnt.entries()].sort((x, y) => y[1] - x[1]).map(x => x[0]);
-    return [...new Set(pcs.concat(used))].slice(0, 18);
+    const npcs = N()
+      .list('npc')
+      .map(x => x.name)
+      .filter(Boolean);
+    return [...new Set(pcs.concat(used, npcs))].slice(0, 30);
   }
   function logOptions(cur) {
     const R = logRows();
@@ -355,6 +415,9 @@
      .join('')}</div>
    <label class="lbl">내용<textarea id="tlB" rows="4" placeholder="무슨 일이 있었는지 짧게">${esc(x.body || '')}</textarea></label>
    <div class="tle-row"><label class="lbl">이어 둘 로그<select id="tlL">${logOptions(x.log || '')}</select></label>
+   <label class="lbl">일정 탭 세션<select id="tlSs"><option value="">잇지 않음</option>${sessRows()
+     .map(d => `<option value="${esc(d.id)}" ${d.id === x.sess ? 'selected' : ''}>${esc(sessName(d))}</option>`)
+     .join('')}</select></label>
    <label class="lbl">공개 범위${visPick(vis)}</label>
    <label class="lbl tle-ord" title="같은 날 안에서의 차례 — 작은 숫자가 먼저">같은 날 순서<input id="tlO" type="number" value="${+x.order || 0}"></label></div>
    <p class="small dim" style="margin:0">로그를 고르면 빈 제목 · 등장인물 · 내용을 그 로그의 것으로 채워요. Enter 로 바로 저장.</p>
@@ -399,6 +462,10 @@
       if (!$('#tlB', md).value.trim() && m.summary) $('#tlB', md).value = m.summary;
       chips();
     };
+    $('#tlSs', md).onchange = () => {
+      const d = N().data('plan', $('#tlSs', md).value);
+      if (d && !$('#tlT', md).value.trim()) $('#tlT', md).value = sessName(d);
+    };
     md.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.isComposing && e.target.matches('input[type=text],input[type=number]')) $('#tlOk', md).click();
     });
@@ -418,11 +485,11 @@
       $(x.date ? '#tlT' : '#tlD', md).focus();
       return;
     }
-    $('#tlDup', md).onclick = () => edit('', Object.assign({}, x, { log: '', vis: d.vis }));
+    $('#tlDup', md).onclick = () => edit('', Object.assign({}, x, { log: '', sess: '', vis: d.vis }));
     $('#tlDel', md).onclick = async () => {
       if (!(await N().confirmBox(`「${x.title || '이 줄'}」을 타임라인에서 지울까요?`, '지우기'))) return;
       N().closeModal();
-      await N().del('tl', id);
+      if ((await N().del('tl', id)) && N().toastUndo) N().toastUndo('타임라인에서 지웠어요');
     };
   }
   async function save(id, md, old, more) {
@@ -434,6 +501,7 @@
       who: whoList($('#tlW', md).value).join(' · '),
       body: $('#tlB', md).value.trim(),
       log: $('#tlL', md).value,
+      sess: $('#tlSs', md).value,
       order: +$('#tlO', md).value || 0,
       _by: N().gm() ? 'GM' : N().seatName(N().me()) || N().me() || ''
     });
@@ -455,16 +523,27 @@
     const R = logRows().filter(r => !linked.has(r.id));
     if (!R.length) return '';
     return `<div class="tl-unl"><span>📜 아직 타임라인에 없는 로그 ${R.length}개 — 눌러서 더하기</span>${R.slice(0, 8)
-      .map(r => `<button type="button" class="tle-chip" data-tlfrom="${esc(r.id)}">＋ ${esc(r.title)}</button>`)
+      .map(
+        r =>
+          `<button type="button" class="tle-chip" data-tlfrom="${esc(r.id)}">＋ ${esc(r.title)}${(r.meta || {}).cdate ? ` <small>${esc(r.meta.cdate)}</small>` : ''}</button>`
+      )
       .join('')}${R.length > 8 ? `<small class="dim">외 ${R.length - 8}개</small>` : ''}</div>`;
   }
   function fromLog(id) {
     const r = logOf(id);
     if (!r) return;
     const m = r.meta || {};
-    edit('', { type: /프롤로그/.test(r.title) ? 'pro' : 'solo', log: id, title: r.title, who: m.players || '', body: m.summary || '' });
+    edit('', {
+      type: /프롤로그/.test(r.title) ? 'pro' : 'solo',
+      log: id,
+      date: m.cdate || '',
+      title: r.title,
+      who: m.players || '',
+      body: m.summary || ''
+    });
   }
   /* 로그 탭 카드에 「🗓 캠페인 날짜」 칩을 달 수 있게 — 로그 id → 그 로그를 이어 둔 줄 */
   const ofLog = logId => all().find(x => x.log === logId) || null;
-  N().MOD.tline = { render, ofLog };
+  const ofSess = sid => all().filter(x => x.sess === sid);
+  N().MOD.tline = { render, ofLog, ofSess };
 })();

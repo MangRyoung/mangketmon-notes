@@ -300,6 +300,12 @@
     return `<a class="chip xs wh" href="${esc(w)}" target="_blank" rel="noopener" title="${esc(w)}">🔗 ${esc(l)}</a>`;
   };
   /* PL · 구경: 세션 자세히 (읽기만) */
+  /* 12-09 타임라인(js/tline_ui.js)에 이 세션을 이어 둔 줄이 있으면 캠페인 안 날짜를 보여 준다 */
+  function tlDates(id) {
+    const M = N().MOD.tline;
+    const L = M ? M.ofSess(id) : [];
+    return L.length ? `<dt>캠페인 날짜</dt><dd>${L.map(x => esc(x.date || '날짜 미정') + (x.sub ? ' ' + esc(x.sub) : '')).join(' · ')}</dd>` : '';
+  }
   function viewSess(id) {
     const s = N().data('plan', id);
     if (!s) return;
@@ -307,7 +313,7 @@
     const logs = N().MOD.logs ? N().MOD.logs.logsOf(id) : [];
     N()
       .openModal(`<div class="mhead"><h2>세션 ${esc(s.label || '')}${s.st ? `<small class="stt ${s.st}" style="font-size:12px;margin-left:8px">${SST[s.st] || ''}</small>` : ''}</h2><span class="sp"></span>${window.NT_FAV ? NT_FAV.btn('sess', id, (s.label || '') + ' ' + (s.what || '')) : ''}<button class="btn ghost" data-x>닫기</button></div>
-   <dl class="sview">${p ? `<dt>부</dt><dd>${esc(p.title || '')}</dd>` : ''}<dt>언제</dt><dd>${s.date ? `<b>${fmtD(s.date)}</b>${s.time ? ' ' + esc(s.time) : ''}${s.dur ? ` <span class="dim">· ${s.dur}분</span>` : ''}` : '<span class="dim">날짜 미정</span>'}</dd>${s.kind ? `<dt>종류</dt><dd>${esc(s.kind)}</dd>` : ''}${s.where ? `<dt>어디서</dt><dd>${isUrl(s.where) ? `<a href="${esc(s.where)}" target="_blank" rel="noopener">${esc(s.where)}</a>` : esc(s.where)}</dd>` : ''}${s.what ? `<dt>무엇을</dt><dd class="pre">${esc(s.what)}</dd>` : ''}${s.memo ? `<dt>메모</dt><dd class="pre">${esc(s.memo)}</dd>` : ''}${logs.length ? `<dt>기록</dt><dd class="row" style="gap:4px;flex-wrap:wrap">${logs.map(l => (l.own ? `<a class="chip xs" href="#" data-lgread="${esc(l.id)}">✍ ${esc(l.title)}</a>` : `<a class="chip xs" href="${esc(N().MOD.logs.viewUrl(l.id))}" target="_blank" rel="noopener">📜 ${esc(l.title)}</a>`)).join('')}</dd>` : ''}</dl>
+   <dl class="sview">${p ? `<dt>부</dt><dd>${esc(p.title || '')}</dd>` : ''}<dt>언제</dt><dd>${s.date ? `<b>${fmtD(s.date)}</b>${s.time ? ' ' + esc(s.time) : ''}${s.dur ? ` <span class="dim">· ${s.dur}분</span>` : ''}` : '<span class="dim">날짜 미정</span>'}</dd>${tlDates(id)}${s.kind ? `<dt>종류</dt><dd>${esc(s.kind)}</dd>` : ''}${s.where ? `<dt>어디서</dt><dd>${isUrl(s.where) ? `<a href="${esc(s.where)}" target="_blank" rel="noopener">${esc(s.where)}</a>` : esc(s.where)}</dd>` : ''}${s.what ? `<dt>무엇을</dt><dd class="pre">${esc(s.what)}</dd>` : ''}${s.memo ? `<dt>메모</dt><dd class="pre">${esc(s.memo)}</dd>` : ''}${logs.length ? `<dt>기록</dt><dd class="row" style="gap:4px;flex-wrap:wrap">${logs.map(l => (l.own ? `<a class="chip xs" href="#" data-lgread="${esc(l.id)}">✍ ${esc(l.title)}</a>` : `<a class="chip xs" href="${esc(N().MOD.logs.viewUrl(l.id))}" target="_blank" rel="noopener">📜 ${esc(l.title)}</a>`)).join('')}</dd>` : ''}</dl>
    <div class="row" style="margin-top:12px"><span class="sp"></span>${s.date ? `<a class="btn sm ghost" target="_blank" rel="noopener" href="${gcal(s)}">📅 Google 캘린더에</a>` : ''}</div>`);
   }
   function sessHtml() {
