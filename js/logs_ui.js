@@ -132,7 +132,7 @@
   };
   const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261207c'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261208p'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -1317,9 +1317,33 @@
     },
     true
   );
+  /* 12-08 망령 「로그 보관소 새로고침 하니 갱신은 되는데 세션 노트에서 자체적으로 도달하거나 알람은 안 오네」:
+    정리기가 보관소에 올리면 실시간 알림(t:'mtlog')이 온다 → 목록을 다시 받고, 이 캠페인에서 보이는 새 로그면 알림(🔔 · 토스트 · 숨은 탭이면 브라우저 알림) */
+  async function arrived(p) {
+    await load(true);
+    const r = p.id && mine().find(x => x.id === p.id);
+    if (r && p.isNew && window.NT_NOTICE) NT_NOTICE.push('mtlog', r.id, 'new', { title: r.title });
+    if (N().ST.view === 'logs') N().render();
+  }
+  /* 웹툴이 보낸 로그가 자동으로 못 올라가 받은편지함에 남았다(t:'mtinbox') — GM 에게만 알림 */
+  async function inboxArrived(p) {
+    if (!N().gm()) return;
+    await load(true);
+    if (window.NT_NOTICE) NT_NOTICE.push('mtinbox', p.id, 'new', { title: (p.title || '로그') + (p.by ? ' · ' + p.by : '') });
+    if (N().ST.view === 'logs') N().render();
+  }
+  /* 알림을 못 받았을 때(잠든 노트북 · 끊긴 연결) — 탭으로 돌아오면 5분 넘은 목록은 다시 받는다 */
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !C.at || Date.now() - C.at < 300000) return;
+    await load(true);
+    if (N().ST.view === 'logs') N().render();
+  });
   N().MOD.logs = {
     render,
     load,
+    arrived,
+    inboxArrived,
+    openRow,
     folders: () => C.folders,
     inFolder: f => C.rows.filter(r => (r.folder || '') === f),
     logsOf: sid => {

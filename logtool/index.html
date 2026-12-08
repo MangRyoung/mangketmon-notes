@@ -3552,6 +3552,18 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify([{ kind, id, data }])
     });
+  /* 12-08 망령 「세션 노트에서 자체적으로 도달하거나 알람은 안 오네」: 보관소에 올리면 그 캠페인 노트(실시간 채널 nt:<캠페인>)에 알린다.
+    DB 를 거치지 않는 broadcast 한 번(Realtime REST) — 노트 app.js onPing 의 t:'mtlog' 가 받는다 */
+  async function pingNotes(camp, payload) {
+    if (!camp) return;
+    try {
+      await fetch(`${OM.url}/realtime/v1/api/broadcast`, {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, H),
+        body: JSON.stringify({ messages: [{ topic: 'nt:' + camp, event: 'nt', payload }] })
+      });
+    } catch (e) {}
+  }
   /* 12-05: 다른 덧붙임(discord-addon 의 「웹툴에서 온 로그」)이 같은 DB 길을 쓰게 */
   window.MTL_DB = { api, put, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
   const UP = () => !!ls.get('mtl-cloud-up', false);
@@ -3683,8 +3695,10 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         data.messages = await cloudMessages(log, true);
         await put('mtlog', id, data);
       }
+      const isNew = !CL.idx.has(id);
       CL.idx.set(id, { u: data.updated, title: data.title });
       setSt(id, 'ok');
+      pingNotes(data.camp, { t: 'mtlog', id, title: data.title, isNew });
     } catch (err) {
       CL.err = /57014/.test(err.message)
         ? '보관소가 이 로그를 시간 안에 받지 못했어요 (한 건이 너무 큼, 약 ' + Math.round(JSON.stringify(data).length / 1024) + 'KB). ' + err.message

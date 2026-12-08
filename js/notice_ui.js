@@ -23,6 +23,8 @@
     sec: 'GM 메모',
     links: '이음선',
     logs: '기록',
+    mtlog: '로그',
+    mtinbox: '웹툴에서 온 로그',
     dgs: '던전'
   };
   const nameOf = (kind, id, d) => {
@@ -47,6 +49,7 @@
       return (N().seatName(seat) || seat) + (String(id).startsWith('wk_') ? ' · 평소 되는 요일' : ' · ' + String(id).split('_')[0]);
     }
     if (kind === 'logs') return d.title || '기록';
+    if (kind === 'mtlog' || kind === 'mtinbox') return d.title || '로그';
     if (kind === 'dgs') return d.n || '던전';
     if (kind === 'sec') return String(id);
     if (kind === 'pcp') return N().seatName(id) || id;
@@ -106,6 +109,12 @@
   }
   function go(t) {
     if (t.kind === 'dgs' && window.NT_DG) return NT_DG.openEd(t.id);
+    /* 12-08 보관소에 새로 올라온 로그 — 로그 탭으로 가서 그 로그를 연다 */
+    if (t.kind === 'mtlog' || t.kind === 'mtinbox') {
+      N().go('logs');
+      const M = N().MOD.logs;
+      return t.kind === 'mtlog' && M && M.openRow(t.id);
+    }
     const g = goOf(t.kind, t.id);
     if (g.kind === 'tab') return N().go(g.id);
     if (window.NT_FAV) NT_FAV.go(g);

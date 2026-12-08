@@ -1015,6 +1015,11 @@ window.NT = (() => {
           }
           return;
         }
+        /* 12-08: 로그 정리기가 보관소에 올렸다 (logtool oremas-addon pingNotes) */
+        if (p.t === 'mtlog' || p.t === 'mtinbox') {
+          if (MOD.logs) MOD.logs[p.t === 'mtlog' ? 'arrived' : 'inboxArrived'](p);
+          return;
+        }
         if (p.t === 'mk') {
           if (window.NT_MAKER)
             try {
