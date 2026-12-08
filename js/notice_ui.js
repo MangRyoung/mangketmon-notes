@@ -23,6 +23,7 @@
     sec: 'GM 메모',
     links: '이음선',
     logs: '기록',
+    tl: '타임라인',
     mtlog: '로그',
     mtinbox: '웹툴에서 온 로그',
     dgs: '던전'
@@ -49,6 +50,7 @@
       return (N().seatName(seat) || seat) + (String(id).startsWith('wk_') ? ' · 평소 되는 요일' : ' · ' + String(id).split('_')[0]);
     }
     if (kind === 'logs') return d.title || '기록';
+    if (kind === 'tl') return d.title || '';
     if (kind === 'mtlog' || kind === 'mtinbox') return d.title || '로그';
     if (kind === 'dgs') return d.n || '던전';
     if (kind === 'sec') return String(id);
@@ -67,6 +69,7 @@
     }
     if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };
+    if (kind === 'tl') return { kind: 'tab', id: 'tline' };
     if (kind === 'logs') return String(id).startsWith('mt_') ? { kind: 'tab', id: 'logs' } : { kind: 'logs', id };
     return { kind, id };
   };

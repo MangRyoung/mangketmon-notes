@@ -102,6 +102,7 @@ window.NT = (() => {
     ['cast', '조직'],
     ['dgp', '던전'],
     ['scen', '루트'],
+    ['tline', '타임라인'],
     ['plan', '일정'],
     ['logs', '로그'],
     ['set', '설정']
@@ -116,15 +117,16 @@ window.NT = (() => {
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
-    ['scen', '시나리오', ['sgplan', 'blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['tline', 'sgplan', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
   /* 11-04 21:52 망령 「미사그 대학에 전체 룰북 탭 옮겨 달래 — 자료 왼쪽에 · 테마에 맞게」: 룰북 탭은 꾸밈 「대학」 캠페인에만 (js/rb_ui.js) */
   const rbOn = () => skin() === 'univ';
   /* 12-06 망령 「PL 눈에 시나리오 탭은 안 보이게」: 시나리오 탭(도안 · 조직 · 던전 · 루트)은 GM 만 — PL 눈 보기 · PL 로 앉기에서도 숨는다 */
-  const GM_TABS = ['scen'];
-  const tabOk = ([k]) => (k === 'rb' ? rbOn() : GM_TABS.includes(k) ? gm() : k !== 'set' || gm() || me());
+  /* 12-09 망령 「시나리오 탭에 타임라인을 만들고 이걸 PL들이 볼 수 있고 수정할 수 있게」: 시나리오 탭은 PL 에게도 뜨되 타임라인(tline · js/tline_ui.js)만 — 나머지(GM_SCEN)는 그대로 GM 만 */
+  const GM_SCEN = ['sgplan', 'blue', 'cast', 'dgp', 'scen'];
+  const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
   const mkOk = v =>
     v === 'rb' ? rbOn() : v === 'awdb' || v === 'cast' || v === 'dgp' || v === 'dgsh' ? gm() : v === 'npc' ? gm() || list('npc').length > 0 : true;
@@ -141,7 +143,9 @@ window.NT = (() => {
   const SG_GM_VIEWS = ['sgscene', 'sgplan'];
   const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
   const subOk = v =>
-    tabOk(tabOf(v)) && (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
+    tabOk(tabOf(v)) &&
+    (!GM_SCEN.includes(v) || gm()) &&
+    (SG_VIEWS.includes(v) ? sgOk(v) : sysOf() === 'sg' && (MK_VIEWS.includes(v) || v === 'blue') ? false : mkOk(v));
   const firstSub = t => t[2].find(subOk) || (tabOk(t) ? t[2][0] : 'ents');
   const subGet = t => {
     try {
@@ -547,7 +551,8 @@ window.NT = (() => {
       .map(([id, d]) => Object.assign({ id, _vis: d.vis, _at: d.updated_at }, d.data));
   /* 11-22 망령 「GM만으로 돌려도 그 자리에 앉아 있는 사람에겐 권한도 있고 보이기도」: 자기 자리 PC 시트(pc · pcp, id = 자리)는 「GM만」이어도 그 자리 PL 이 보고 고친다 (서버 nt_can_see2 와 같은 규칙 · GM 메모 sec 는 그대로 GM만) */
   const canSee = (vis, k, id) => vis === 'pub' || gm() || (me() && (vis === 'pl:' + me() || ((k === 'pc' || k === 'pcp') && id === me())));
-  const canEdit = (k, id) => gm() || !!(me() && (((k === 'pc' || k === 'pcp') && id === me()) || (k === 'avail' && String(id).endsWith('_' + me()))));
+  const canEdit = (k, id) =>
+    gm() || !!(me() && (((k === 'pc' || k === 'pcp') && id === me()) || (k === 'avail' && String(id).endsWith('_' + me())) || k === 'tl'));
   const visLabel = v =>
     v === 'pub' ? '모두' : v === 'gm' ? 'GM만' : v && v.startsWith('pl:') ? 'PL 전용 · ' + (seatName(v.slice(3)) || v.slice(3)) : v;
   const seatName = s => {

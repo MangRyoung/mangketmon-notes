@@ -707,3 +707,27 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lgl-rg{display:grid;grid-template-columns:76px 1fr 52px;align-items:center;gap:8px}
 .lgl-rg input{width:100%}.lgl-rg output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 .lgl-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}
+/* 12-09 망령 「시나리오 탭에 타임라인」: 캠페인 안 날짜 연표 (js/tline_ui.js) */
+.tl-help{margin:2px 0 12px}
+.tl{position:relative;max-width:860px;padding-left:18px;border-left:2px solid var(--line2)}
+.tl-day{position:relative;margin:0 0 18px}
+.tl-date{display:flex;align-items:center;gap:8px;margin:0 0 8px -27px;font-family:var(--mono)}
+.tl-date i{width:14px;height:14px;border-radius:50%;background:var(--red);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line2);flex:none}
+.tl-date b{font-size:14px;letter-spacing:.02em}
+.tl-day.none .tl-date i{background:var(--mute)}
+.tl-items{display:flex;flex-direction:column;gap:8px}
+.tl-it{background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--mute);border-radius:8px;padding:9px 12px;cursor:pointer}
+.tl-it:hover,.tl-it:focus-visible{border-color:var(--line);outline:none}
+.tl-it.t-main{border-left-color:var(--red)}
+.tl-it.t-pro{border-left-color:var(--yel)}
+.tl-it.t-solo{border-left-color:var(--ac,var(--fg2))}
+.tl-it.priv{border-style:dashed;border-left-style:solid}
+.tl-hd{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.tl-type{padding:0 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg2);white-space:nowrap}
+.tl-vis{white-space:nowrap}
+.tl-vis.priv{color:var(--red2)}
+.tl-t{margin:4px 0 2px;font-size:16px}
+.tl-who{font-size:13px;color:var(--fg2)}
+.tl-body{margin:6px 0 0;font-size:13.5px;line-height:1.6;white-space:pre-wrap;color:var(--fg2)}
+.tl-ft{margin-top:8px}
+@media (max-width:600px){.tl{padding-left:14px}.tl-date{margin-left:-23px}}

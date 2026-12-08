@@ -168,6 +168,12 @@
           a.created - b.created
       );
   }
+  /* 12-09 타임라인에 이어 둔 로그면 카드에 캠페인 안 날짜 칩 (js/tline_ui.js) */
+  function tlChip(id) {
+    const M = N().MOD.tline;
+    const x = M && M.ofLog(id);
+    return x ? `<span class="lgc-chip" title="타임라인: ${esc(x.title || '')}">🗓 ${esc(x.date || '날짜 미정')}</span>` : '';
+  }
   function mine() {
     const d = camp();
     const fs = d.logFolders || [];
@@ -347,6 +353,7 @@
     const chips = [
       fresh ? '<span class="lgc-chip new">새로 올라옴</span>' : '',
       s ? `<span class="lgc-chip">📅 ${esc(s.label || '세션')}</span>` : '',
+      tlChip(r.id),
       r.own ? `<span class="lgc-chip">✍ 직접 쓴 기록</span>${N().visBadge(r.vis || 'gm', 'logs', r.id)}` : '',
       hid ? '<span class="lgc-chip gm">🔒 PL 에겐 숨김</span>' : '',
       ...(m.tags || []).map(t => `<span class="lgc-chip tag">#${esc(t)}</span>`)
@@ -1343,6 +1350,7 @@
     load,
     arrived,
     inboxArrived,
+    rows: mine,
     openRow,
     folders: () => C.folders,
     inFolder: f => C.rows.filter(r => (r.folder || '') === f),
