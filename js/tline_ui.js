@@ -16,7 +16,7 @@
   ];
   const typeName = k => (TYPES.find(t => t[0] === k) || TYPES[3])[1];
   const LAY_K = 'nt_tllay';
-  const U = { type: '', who: '', lay: '' };
+  const U = { type: '', who: '', lay: '', zoom: '' };
   /* 12-09 망령 「타임라인이니 선표로 배치하는 게 가독성이 낫지 않겠어?」: 기본은 선표(가로 선 위아래로 엇갈린 카드) — 좁은 화면은 목록이 기본, 고른 것은 이 브라우저에 */
   function layGet() {
     if (U.lay) return U.lay;
@@ -58,45 +58,96 @@
   function entryHtml(x) {
     const lg = x.log && logOf(x.log);
     const vis = x._vis || 'pub';
-    return `<article class="tl-it t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0">
+    return `<article class="tl-it t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" ${canWrite() ? 'draggable="true" title="눌러서 고치기 · 끌어서 다른 날짜로"' : ''}>
    <div class="tl-hd"><span class="tl-type">${esc(typeName(x.type))}</span>${x.sub ? `<span class="tl-sub">${esc(x.sub)}</span>` : ''}<span class="sp"></span><span class="tl-vis ${vis === 'pub' ? 'pub' : 'priv'}" title="공개 범위">${esc(visText(vis))}</span></div>
    <h3 class="tl-t">${esc(x.title || '(제목 없음)')}</h3>
    ${x.who ? `<div class="tl-who">${whoList(x.who).map(esc).join(' · ')}</div>` : ''}
    ${x.body ? `<p class="tl-body">${esc(x.body)}</p>` : ''}
    ${x.log ? `<div class="tl-ft"><button type="button" class="btn xs" data-tllog="${esc(x.log)}">📜 ${lg ? esc(lg.title) : '이어 둔 로그'}</button></div>` : ''}</article>`;
   }
+  /* 12-09 망령 「기간별로 볼 수 있게 확대 축소도」: 묶는 단위 — 일(날짜 그대로) · 월 · 연. 월 · 연은 한 줄짜리 작은 카드로 줄여 보여 준다 */
+  const ZOOMS = [
+    ['y', '연', 1],
+    ['m', '월', 2],
+    ['d', '일', 3]
+  ];
+  const ZOOM_K = 'nt_tlzoom';
+  function zoomGet() {
+    if (!U.zoom)
+      try {
+        U.zoom = localStorage.getItem(ZOOM_K) || '';
+      } catch (e) {}
+    return ZOOMS.find(z => z[0] === U.zoom) || ZOOMS[2];
+  }
+  function zoomSet(v) {
+    U.zoom = v;
+    try {
+      localStorage.setItem(ZOOM_K, v);
+    } catch (e) {}
+  }
+  const pad2 = n => String(n).padStart(2, '0');
+  function groupLabel(x, key, n) {
+    if (!key.length) return '날짜 미정';
+    if (n >= 3) return String(x.date).trim();
+    return n === 1 || key.length < 2 ? key[0] + '년' : key[0] + '.' + pad2(key[1]);
+  }
   function groupsOf(L) {
+    const n = zoomGet()[2];
     const G = [];
     for (const x of L) {
-      const k = dateKey(x.date).join('.');
+      const key = dateKey(x.date).slice(0, n);
+      const k = key.join('.');
       const last = G[G.length - 1];
       if (last && last.k === k) last.items.push(x);
-      else G.push({ k, key: dateKey(x.date), label: k ? String(x.date).trim() : '날짜 미정', items: [x] });
+      else G.push({ k, key, label: groupLabel(x, key, n), items: [x], day: n >= 3 });
     }
     return G;
   }
-  /* 앞 날짜에서 얼마나 지났나 — 연 · 월 · 일이 다 있을 때만 */
-  function gapText(a, b) {
-    if (!a || a.length < 3 || b.length < 3) return '';
-    const d = Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5);
-    if (!(d > 0)) return '';
-    return d < 60 ? `+${d}일` : d < 730 ? `약 ${Math.round(d / 30)}개월 뒤` : `약 ${Math.round(d / 365)}년 뒤`;
+  /* 월 · 연으로 볼 때의 한 줄 카드 */
+  function miniHtml(x) {
+    const vis = x._vis || 'pub';
+    return `<article class="tl-it mini t-${esc(x.type || 'ev')} ${vis === 'pub' ? '' : 'priv'}" data-tl="${esc(x.id)}" tabindex="0" title="${esc(typeName(x.type))}${x.who ? ' · ' + esc(x.who) : ''}"><small>${esc(String(x.date || '').trim())}</small><b>${esc(x.title || '(제목 없음)')}</b>${vis === 'pub' ? '' : '<i>🔒</i>'}${x.log ? `<button type="button" class="tl-mlog" data-tllog="${esc(x.log)}" title="이어 둔 로그 보기">📜</button>` : ''}</article>`;
   }
+  /* 월 · 연 칸의 이름을 누르면 한 단계 확대 */
+  const labHtml = g =>
+    g.day || !g.k
+      ? `<b>${esc(g.label)}</b>`
+      : `<button type="button" class="tl-zin" data-tlzin="${zoomGet()[0] === 'y' ? 'm' : 'd'}" title="눌러서 확대"><b>${esc(g.label)}</b> <small>${g.items.length}</small></button>`;
+  const cardsHtml = g => g.items.map(g.day ? entryHtml : miniHtml).join('');
+  /* 앞 날짜에서 얼마나 지났나 — 연 · 월 · 일이 다 있을 때만 */
+  /* 12-09 망령 「선이 너무 길어지지 않도록 너무 빈 공간은 적당히 끊게」: 칸 너비는 늘 같고, 사이가 멀면(두 달 이상) 선을 끊어 「⋯ 약 10년 뒤 ⋯」로 적는다 */
+  function gapOf(a, b) {
+    if (!a || !a.length || !b.length || a.length !== b.length) return null;
+    if (a.length < 3) {
+      const m = (b[0] - a[0]) * 12 + ((b[1] || 1) - (a[1] || 1));
+      if (m < 2) return null;
+      return { t: m < 24 ? `+${m}개월` : `약 ${Math.round(m / 12)}년 뒤`, far: m >= (a.length === 1 ? 36 : 6) };
+    }
+    const d = Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 864e5);
+    if (!(d > 0)) return null;
+    return { t: d < 60 ? `+${d}일` : d < 730 ? `약 ${Math.round(d / 30)}개월 뒤` : `약 ${Math.round(d / 365)}년 뒤`, far: d >= 60 };
+  }
+  /* 12-09 망령 「추가 수정 편집 쉬워야 돼고」: 날짜 옆 ＋(그 날짜로 바로 더하기) · 날짜 글을 누르면 그날 줄을 한꺼번에 옮김 · 카드를 끌어 다른 날짜에 놓으면 날짜가 바뀜 */
+  const dayTools = g =>
+    canWrite() && g.day
+      ? `<button type="button" class="tl-dbtn" data-tlday="${esc(g.k ? g.label : '')}" title="날짜 고치기 — 이날의 줄을 한꺼번에 옮겨요">✎</button><button type="button" class="tl-dbtn" data-tlplus="${esc(g.k ? g.label : '')}" title="이 날짜에 더하기">＋</button>`
+      : '';
   /* 선표: 날짜마다 한 칸(위 칸 · 선 · 아래 칸) — 카드는 날짜마다 위아래로 엇갈린다 */
   function lineHtml(L) {
     const G = groupsOf(L);
     return `<div class="tlx" data-tlx>${G.map((g, i) => {
-      const cards = `<div class="tlx-cards">${g.items.map(entryHtml).join('')}</div>`;
-      const gap = i ? gapText(G[i - 1].key, g.key) : '';
+      const cards = `<div class="tlx-cards">${cardsHtml(g)}</div>`;
+      const gap = i ? gapOf(G[i - 1].key, g.key) : null;
       const up = i % 2 === 0;
-      return `<div class="tlx-slot up">${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${up ? 'up' : 'down'}">${gap ? `<span class="tlx-gap">${esc(gap)}</span>` : ''}<i></i><b>${esc(g.label)}</b></div><div class="tlx-slot down">${up ? '' : cards}</div>`;
+      const day = g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : '';
+      return `<div class="tlx-slot up" ${day}>${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${gap && gap.far ? 'far' : ''}" ${day}>${gap ? `<span class="tlx-gap">${gap.far ? '⋯ ' : ''}${esc(gap.t)}${gap.far ? ' ⋯' : ''}</span>` : ''}<i></i><span class="tlx-lab">${labHtml(g)}${dayTools(g)}</span></div><div class="tlx-slot down" ${day}>${up ? '' : cards}</div>`;
     }).join('')}</div>`;
   }
   function groupsHtml(L) {
     const G = groupsOf(L);
     return G.map(
       g =>
-        `<section class="tl-day ${g.k ? '' : 'none'}"><div class="tl-date"><i></i><b>${esc(g.label)}</b></div><div class="tl-items">${g.items.map(entryHtml).join('')}</div></section>`
+        `<section class="tl-day ${g.k ? '' : 'none'}" ${g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : ''}><div class="tl-date"><i></i>${labHtml(g)}${dayTools(g)}</div><div class="tl-items">${cardsHtml(g)}</div></section>`
     ).join('');
   }
   function render(el) {
@@ -111,7 +162,7 @@
     const whoSel = whos.length
       ? `<select data-tlw title="등장인물로 거르기"><option value="">모든 인물</option>${whos.map(w => `<option ${U.who === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>`
       : '';
-    el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
+    el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span><div class="seg" title="확대 · 축소 — 묶어 볼 기간">${ZOOMS.map(([k, l]) => `<button type="button" data-tlz="${k}" class="${zoomGet()[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
    <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>
    ${L.length ? (lay === 'line' ? lineHtml(L) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
     bind(el);
@@ -132,15 +183,30 @@
         U.type = f.dataset.tlf;
         return N().render();
       }
+      const zm = e.target.closest('[data-tlz]');
+      if (zm) {
+        zoomSet(zm.dataset.tlz);
+        return N().render();
+      }
+      const lb = e.target.closest('[data-tlzin]');
+      if (lb) {
+        zoomSet(lb.dataset.tlzin);
+        return N().render();
+      }
       const ly = e.target.closest('[data-tllay]');
       if (ly) {
         laySet(ly.dataset.tllay);
         return N().render();
       }
       if (e.target.closest('[data-tladd]')) return edit('');
+      const pl = e.target.closest('[data-tlplus]');
+      if (pl) return edit('', pl.dataset.tlplus);
+      const dy = e.target.closest('[data-tlday]');
+      if (dy) return moveDay(dy.dataset.tlday);
       const it = e.target.closest('[data-tl]');
       if (it) (canEdit(it.dataset.tl) ? edit : view)(it.dataset.tl);
     });
+    bindDrag(el);
     /* 선표는 가로로 길다 — 마우스 휠(세로)을 가로 넘김으로 */
     const tx = el.querySelector('[data-tlx]');
     if (tx)
@@ -158,6 +224,50 @@
       U.who = e.target.value;
       N().render();
     });
+  }
+  /* 카드를 끌어 다른 날짜 칸(선표의 칸 · 목록의 날짜 묶음)에 놓으면 그 날짜로 */
+  function bindDrag(el) {
+    if (!canWrite()) return;
+    let id = '';
+    const clear = () => el.querySelectorAll('.tl-over').forEach(x => x.classList.remove('tl-over'));
+    el.addEventListener('dragstart', e => {
+      const it = e.target.closest('[data-tl]');
+      if (!it) return;
+      id = it.dataset.tl;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+    });
+    el.addEventListener('dragover', e => {
+      const d = id && e.target.closest('[data-tldrop]');
+      if (!d) return;
+      e.preventDefault();
+      clear();
+      el.querySelectorAll('[data-tldrop]').forEach(x => x.dataset.tldrop === d.dataset.tldrop && x.classList.add('tl-over'));
+    });
+    el.addEventListener('dragend', () => {
+      id = '';
+      clear();
+    });
+    el.addEventListener('drop', async e => {
+      const d = id && e.target.closest('[data-tldrop]');
+      if (!d) return;
+      e.preventDefault();
+      const to = d.dataset.tldrop;
+      const moved = id;
+      id = '';
+      const cur = N().data('tl', moved);
+      if (!cur || dateKey(cur.date).join('.') === dateKey(to).join('.')) return clear();
+      if (await N().patch('tl', moved, x => void (x.date = to))) N().toast(`「${cur.title || ''}」 → ${to || '날짜 미정'}`);
+    });
+  }
+  /* 날짜 글 고치기 — 그날의 (내 눈에 보이는) 줄을 한꺼번에 옮긴다 */
+  async function moveDay(from) {
+    const k = dateKey(from).join('.');
+    const L = all().filter(x => dateKey(x.date).join('.') === k);
+    const to = await N().promptBox(`날짜 고치기 — ${L.length}줄을 한꺼번에`, from, '예: 1788.09.03 (비우면 날짜 미정)');
+    if (to == null || to.trim() === from) return;
+    for (const x of L) await N().patch('tl', x.id, d => void (d.date = to.trim()));
+    N().toast(`${L.length}줄을 ${to.trim() || '날짜 미정'}(으)로 옮겼어요`);
   }
   /* PL 은 제 눈에 보이는 것을 고친다(서버도 같다) · 구경은 보기만 */
   const canEdit = id => canWrite() && !!N().doc('tl', id);
@@ -207,12 +317,12 @@
    <p class="small dim" style="margin:0">로그를 고르면 빈 제목 · 등장인물은 그 로그의 것으로 채워요. 날짜가 같은 것끼리는 「순서」 숫자가 작은 것이 위예요.</p>
    <div class="row" style="margin-top:12px;gap:8px;align-items:center"><label class="lbl" style="width:90px;margin:0">순서<input id="tlO" type="number" value="${+x.order || 0}"></label><span class="sp"></span>${id ? '<button class="btn danger" id="tlDel">지우기</button>' : ''}<button class="btn pri" id="tlOk">${id ? '고치기' : '더하기'}</button></div>`;
   }
-  async function edit(id) {
+  async function edit(id, date) {
     if (!canWrite()) return;
     if (logsMod()) await logsMod().load();
     const d = id ? N().doc('tl', id) : null;
     if (id && !d) return;
-    const x = d ? d.data : { type: U.type || 'main' };
+    const x = d ? d.data : { type: U.type || 'main', date: date || '' };
     const md = N().openModal(editHtml(id, x, d ? d.vis : 'pub'));
     $('#tlL', md).onchange = () => {
       const r = logOf($('#tlL', md).value);
@@ -223,6 +333,11 @@
       if (!$('#tlB', md).value.trim() && m.summary) $('#tlB', md).value = m.summary;
     };
     $('#tlOk', md).onclick = () => save(id, md, x);
+    /* 빨리 적기: 새 줄은 제목 칸부터 · 한 줄 칸에서 Enter 면 저장 */
+    if (!id) $(date ? '#tlT' : '#tlD', md).focus();
+    md.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.isComposing && e.target.matches('input[type=text],input[type=number]')) $('#tlOk', md).click();
+    });
     const del = $('#tlDel', md);
     if (del)
       del.onclick = async () => {
