@@ -764,3 +764,6 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .tl-mlog{border:0;background:none;padding:0;cursor:pointer;font-size:12px}
 .tl-zin{border:0;background:none;padding:0;color:inherit;font:inherit;cursor:zoom-in}
 .tl-zin small{color:var(--mute);font-size:11px}
+/* 12-09: 하위 탭이 다섯(타임라인 · 도안 · 조직 · 던전 · 루트)이 되어 휴대폰에서 글자가 꺾이던 것 — 꺾지 않고 가로로 넘긴다 */
+.subtabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.subtabs button{white-space:nowrap;flex:none}
