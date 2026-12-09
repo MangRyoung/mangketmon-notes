@@ -12,11 +12,11 @@
     }
   };
   let stage = get();
-  /* 12-10 망령 「스탠딩 크기 조금 줄이자 … 이것도 보기 설정에」: 스탠딩 칸 너비(px) — 기본 130, 이 브라우저에 기억. 좁은 화면에서는 화면 너비의 24% 까지만 */
+  /* 12-10 망령 「스탠딩 크기 조금 줄이자 … 이것도 보기 설정에」: 스탠딩 칸 너비(px) — 이 브라우저에 기억 (12-10 00:58 「기본 스탠딩 크기 최소치로」: 기본 70). 좁은 화면에서는 화면 너비의 24% 까지만 */
   const WKEY = 'mtl-stageW';
   const W_MIN = 70;
   const W_MAX = 200;
-  const W_DEF = 130;
+  const W_DEF = 70;
   const getW = () => {
     let v = W_DEF;
     try {
@@ -25,6 +25,19 @@
     return Math.max(W_MIN, Math.min(W_MAX, v));
   };
   let standW = getW();
+  /* 12-10 00:58 망령 「말풍선 너비도 좀 줄인 뒤에 보기 설정에서 조절」: 대사창 너비 상한(px) — 기본 520, 이 브라우저에 기억 */
+  const DKEY = 'mtl-stageDlg';
+  const D_MIN = 280;
+  const D_MAX = 900;
+  const D_DEF = 520;
+  const getD = () => {
+    let v = D_DEF;
+    try {
+      v = +localStorage.getItem(DKEY) || D_DEF;
+    } catch (e) {}
+    return Math.max(D_MIN, Math.min(D_MAX, v));
+  };
+  let dlgW = getD();
   /* 12-10 망령 「보기 설정에서 아예 꺼서 포트가 나오는 가독성 좋은 형태로도」: 스탠딩을 끄면 대사창 · 나레이션 창은 그대로, 그림은 초상(초상화 크기 설정을 따름)으로 */
   const SKEY = 'mtl-stageStand';
   let standOn = true;
@@ -62,7 +75,7 @@
   window.MTL_ST_SAME = (a, b) => !live() || !standOn || standOf(a) === standOf(b);
 
   $('logcss').textContent += `
-.log.stage{--stw:min(var(--stmax,130px),24vw);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
+.log.stage{--stw:min(var(--stmax,70px),24vw);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
 .log.stage .grp,.log.stage .gm{--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
 .log.stage.stage-port{--stw:calc(var(--av) * 1.5)}
 .log.stage.stage-port .entries{gap:14px}
@@ -71,7 +84,7 @@
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
 .log.stage .grp[data-st]:not(.emote)>.av{height:calc(var(--stw) * 1.5);border-radius:0;background-color:transparent;background-image:var(--st) !important;background-size:auto 150%;color:transparent;
   -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
-.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{position:relative;background:var(--dlg);border:2px solid var(--spk);border-radius:4px 16px 16px 16px;padding:20px 18px 12px;margin:0 0 8px -10px;
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{position:relative;background:var(--dlg);border:2px solid var(--spk);border-radius:4px 16px 16px 16px;padding:20px 18px 12px;margin:0 0 8px -10px;width:min(100%,var(--dlgw,520px));box-sizing:border-box;
   box-shadow:4px 5px 0 color-mix(in srgb,var(--spk) 28%,transparent)}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .who{position:absolute;left:12px;top:-15px;background:var(--spk);color:var(--surface);padding:2px 14px 3px;border-radius:3px;font-size:.9em;letter-spacing:.02em;
   transform:skewX(-8deg);box-shadow:2px 2px 0 color-mix(in srgb,var(--fg) 30%,transparent);flex-wrap:nowrap;max-width:calc(100% - 24px)}
@@ -93,7 +106,7 @@
     const r = prev.apply(this, arguments);
     if (r && live()) {
       r.cls = (r.cls || 'log') + ' stage' + (standOn ? '' : ' stage-port');
-      r.style = (r.style ? r.style + ';' : '') + `--stmax:${standW}px`;
+      r.style = (r.style ? r.style + ';' : '') + `--stmax:${standW}px;--dlgw:${dlgW}px`;
       r.html = r.html.replace(/style="--h:([\d.]+)" data-st="([^"]+)"/g, (x, h, u) => `style="--h:${h};--st:url(&quot;${u}&quot;)" data-st`);
     }
     return r;
@@ -135,6 +148,25 @@
       renderLog();
     };
     sz.style.display = standOn ? 'flex' : 'none';
+    const dz = document.createElement('label');
+    dz.title = '무대처럼 보기의 대사창 너비 (화면이 좁으면 화면에 맞춰 줄어요)';
+    dz.innerHTML = `대사창 너비 <input type="range" id="optStageDlg" min="${D_MIN}" max="${D_MAX}" step="20" style="flex:1;min-width:80px"> <span></span>`;
+    dz.style.cssText = 'grid-column:1 / -1;display:flex;align-items:center;gap:8px;white-space:nowrap';
+    sz.after(dz);
+    const dg = dz.querySelector('input');
+    const showD = () => {
+      dz.lastElementChild.textContent = dlgW + 'px';
+    };
+    dg.value = dlgW;
+    showD();
+    dg.oninput = () => {
+      dlgW = +dg.value || D_DEF;
+      showD();
+      try {
+        localStorage.setItem(DKEY, String(dlgW));
+      } catch (e) {}
+      renderLog();
+    };
     const rg = sz.querySelector('input');
     const show = () => {
       sz.lastElementChild.textContent = standW + 'px';
