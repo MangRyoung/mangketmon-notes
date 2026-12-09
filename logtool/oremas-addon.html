@@ -30,6 +30,12 @@
   /* 12-05 웹툴 안의 상대 주소(img/extra/… 엑스트라 실루엣)는 웹툴 사이트 주소를 붙인다 — 예전에 저장한 로그 HTML 에도 그 꼴로 남아 있다 */
   const siteImg = u => (u && /^(\.\/)?img\//.test(u) ? OREMAS_SITE + u.replace(/^\.\//, '') : u || '');
   const SAFE_SRC = /^(https?:\/\/|data:image\/)/i; /* 그림 주소는 http(s) · data:image 만 (javascript: 같은 주소는 버린다) */
+  /* 12-10 망령 「용량적으론 괜찮아?」: 줄마다 붙는 스탠딩 주소(m.st)는 공유 저장소 앞머리를 떼고 '~stands/…' 꼴로 줄여 둔다 (줄당 30자쯤). 그릴 때 full 로 되돌린다 */
+  const ST_BASE = OM.url + '/storage/v1/object/public/oremas/';
+  window.MTL_ST_URL = {
+    short: u => (String(u).startsWith(ST_BASE) ? '~' + String(u).slice(ST_BASE.length) : String(u)),
+    full: u => (String(u || '').startsWith('~') ? ST_BASE + String(u).slice(1) : String(u || ''))
+  };
   const DICE_TITLE = /\d*d\d+|[«»=]|rolled|굴림|판정/i;
 
   /* 내보낸 HTML 에도 그림 · 링크 모양이 들어가게 #logcss 에 덧붙인다 */
@@ -1228,7 +1234,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
         name: d.sms ? `📱 ${name}` : name,
         type: d.ch === 'ooc' ? 'ooc' : narr ? 'emote' : 'say' /* 오레마스 잡담 창(ch:'ooc') → OOC */,
         tokens: tk,
-        ...(d.su && SAFE_SRC.test(String(d.su)) ? { st: String(d.su) } : {}) /* 12-10 무대 판: 그 줄의 스탠딩 그림 (웹툴 로그 파일의 su) */,
+        ...(d.su && SAFE_SRC.test(String(d.su)) ? { st: window.MTL_ST_URL.short(d.su) } : {}) /* 12-10 무대 판: 그 줄의 스탠딩 그림 (웹툴 로그 파일의 su) */,
         _k: d.k || '',
         _as: d.as || '',
         _from: d.from || '',
@@ -1307,7 +1313,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       const s = (x && x.stands) || [];
       const a = s[m._sx != null ? +m._sx : (x && +x.standActive) || 0];
       const u = siteImg((a && a.src) || '');
-      if (u && SAFE_SRC.test(u)) m.st = u;
+      if (u && SAFE_SRC.test(u)) m.st = window.MTL_ST_URL.short(u);
     }
   }
   /* 초상은 메시지마다 asset 으로만 잇는다 (전역 이름 표에 넣지 않으니 다른 방의 같은 이름 그림으로 바뀌지 않는다) */

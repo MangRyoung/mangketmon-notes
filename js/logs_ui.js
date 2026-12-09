@@ -132,7 +132,7 @@
   };
   const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261210b'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261210c'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -981,6 +981,35 @@
         }
       } catch (e) {}
     }
+    return out;
+  };
+  /* 12-10 망령 「옛 로그도 세워줘」: 정리기 무대 판(stage-addon)이 스탠딩 기록이 없는 줄에 세울 이름 → 기본 스탠딩.
+    이미 받아 둔 것만 쓴다(추가 조회 없음): 이어 둔 제작기 트레이너 · 포켓몬 → 노트 PC · NPC 시트 → 인물 항목의 스탠딩 그림 */
+  window.MKM_STANDS = () => {
+    const out = [];
+    const add = (name, x) => {
+      const L = (x && x.stands) || [];
+      const a = L[+x.standActive || 0] || L[0];
+      if (name && a && a.src) out.push({ name: String(name), src: String(a.src) });
+    };
+    const MK = window.NT_MAKER;
+    if (MK && MK.linkedTrainers) {
+      try {
+        for (const t of MK.linkedTrainers()) {
+          add(t.name, t);
+          for (const m of MK.mons(t.id) || []) add(m.name, m);
+        }
+      } catch (e) {}
+    }
+    for (const k of ['pc', 'npc'])
+      N()
+        .list(k)
+        .forEach(x => add(x.name || x.title, x));
+    N()
+      .list('ents')
+      .forEach(e => {
+        if (e.title && e.photo) out.push({ name: String(e.title), src: String(e.photo) });
+      });
     return out;
   };
   function openTool(id) {

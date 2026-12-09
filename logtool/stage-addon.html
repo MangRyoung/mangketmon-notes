@@ -14,16 +14,41 @@
   let stage = get();
   const live = () => stage && !S.edit;
   const escA = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  window.MTL_ST = m => (live() && m && m.st && /^https?:\/\//i.test(m.st) ? ` data-st="${escA(m.st)}"` : '');
-  window.MTL_ST_SAME = (a, b) => !live() || ((a && a.st) || '') === ((b && b.st) || '');
+  /* 12-10 망령 「옛 로그도 세워줘」: 줄에 스탠딩 기록(m.st)이 없으면 세션 노트가 주는 이름 → 기본 스탠딩 표(parent.MKM_STANDS)에서 찾는다.
+    노트 보는 창 · 노트 안 정리기에서만 (혼자 열린 정리기는 표가 없다). 표정은 못 살리고 지금의 기본 스탠딩 */
+  const nameKey = t =>
+    String(t || '')
+      .replace(/^📱 /, '')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+  let book = null;
+  const standBook = () => {
+    if (book) return book;
+    book = new Map();
+    try {
+      const host = window.parent !== window && typeof window.parent.MKM_STANDS === 'function' ? window.parent : null;
+      for (const c of host ? host.MKM_STANDS() || [] : []) if (c && c.name && c.src && !book.has(nameKey(c.name))) book.set(nameKey(c.name), String(c.src));
+    } catch (e) {}
+    return book;
+  };
+  const standOf = m => {
+    if (!m || (m.type !== 'say' && m.type !== 'emote')) return '';
+    const u = m.st ? window.MTL_ST_URL.full(m.st) : m.type === 'say' ? standBook().get(nameKey(m.name)) || '' : '';
+    return /^https?:\/\//i.test(u) ? u : '';
+  };
+  window.MTL_ST = m => {
+    const u = live() ? standOf(m) : '';
+    return u ? ` data-st="${escA(u)}"` : '';
+  };
+  window.MTL_ST_SAME = (a, b) => !live() || standOf(a) === standOf(b);
 
   $('logcss').textContent += `
-.log.stage{--stw:clamp(84px,22vw,150px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
+.log.stage{--stw:clamp(96px,26vw,176px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
 .log.stage .grp,.log.stage .gm{--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
 .log.stage .entries{gap:18px}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)){grid-template-columns:var(--stw) minmax(0,1fr);gap:0;align-items:end}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
-.log.stage .grp[data-st]:not(.emote)>.av{height:calc(var(--stw) * 1.38);border-radius:0;background-color:transparent;background-image:var(--st) !important;background-size:auto 190%;color:transparent;
+.log.stage .grp[data-st]:not(.emote)>.av{height:calc(var(--stw) * 1.5);border-radius:0;background-color:transparent;background-image:var(--st) !important;background-size:auto 150%;color:transparent;
   -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{position:relative;background:var(--dlg);border:2px solid var(--spk);border-radius:4px 16px 16px 16px;padding:20px 18px 12px;margin:0 0 8px -10px;
   box-shadow:4px 5px 0 color-mix(in srgb,var(--spk) 28%,transparent)}
