@@ -1,0 +1,73 @@
+<!-- ===== 무대 판 (2026-12-10 망령 「웹툴의 대사나 나레이션 창과 스탠딩을 살려 로그도 그런 느낌으로」) =====
+  표시 옵션 「무대처럼 보기」: 대사는 이름표가 붙은 대사창 + 그 줄의 스탠딩(m.st — 없으면 초상), 지문은 나레이션 창. 배틀 카드 · 주사위 · 잡담 · 귓속말은 그대로.
+  원본 buildLog 에는 build.py 가 MTL_ST(줄 묶음에 data-st) · MTL_ST_SAME(스탠딩이 바뀌면 묶음을 끊음)을 끼워 넣는다. 편집 모드에서는 꺼진다. -->
+<script>
+(() => {
+  const KEY = 'mtl-optStage';
+  const get = () => {
+    try {
+      return localStorage.getItem(KEY) !== '0';
+    } catch (e) {
+      return true;
+    }
+  };
+  let stage = get();
+  const live = () => stage && !S.edit;
+  const escA = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  window.MTL_ST = m => (live() && m && m.st && /^https?:\/\//i.test(m.st) ? ` data-st="${escA(m.st)}"` : '');
+  window.MTL_ST_SAME = (a, b) => !live() || ((a && a.st) || '') === ((b && b.st) || '');
+
+  $('logcss').textContent += `
+.log.stage{--stw:clamp(84px,22vw,150px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface));--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
+.log.stage .entries{gap:18px}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)){grid-template-columns:var(--stw) minmax(0,1fr);gap:0;align-items:end}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
+.log.stage .grp[data-st]:not(.emote)>.av{height:calc(var(--stw) * 1.38);border-radius:0;background-color:transparent;background-image:var(--st) !important;background-size:auto 190%;color:transparent;
+  -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{position:relative;background:var(--dlg);border:2px solid var(--spk);border-radius:4px 16px 16px 16px;padding:20px 18px 12px;margin:0 0 8px -10px;
+  box-shadow:4px 5px 0 color-mix(in srgb,var(--spk) 28%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .who{position:absolute;left:12px;top:-15px;background:var(--spk);color:var(--surface);padding:2px 14px 3px;border-radius:3px;font-size:.9em;letter-spacing:.02em;
+  transform:skewX(-8deg);box-shadow:2px 2px 0 color-mix(in srgb,var(--fg) 30%,transparent);flex-wrap:nowrap;max-width:calc(100% - 24px)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .who .ts{color:inherit;opacity:.75;font-weight:400}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .line{margin:4px 0 0}
+.log.stage .grp.emote,.log.stage .gm{display:block;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fg) 9%,var(--surface)) 12%,color-mix(in srgb,var(--fg) 9%,var(--surface)) 88%,transparent);
+  border-block:1px solid color-mix(in srgb,var(--fg) 22%,var(--surface));border-radius:0;padding:14px clamp(18px,7%,64px);text-align:center}
+.log.stage .grp.emote>.av{display:none}
+.log.stage .grp.emote .line{font-style:normal;color:var(--fg);margin:0}
+.log.stage .grp.emote .line i{font-style:normal}
+.log.stage .grp.emote b.n{display:block;font-size:.72em;font-weight:600;letter-spacing:.08em;opacity:.8;margin-bottom:2px}
+.log.stage .gm .who{justify-content:center}
+@media (max-width:560px){.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{padding:18px 12px 10px;margin-left:-6px}}
+@media print{.log.stage .grp{break-inside:avoid}}`;
+
+  /* 묶음의 data-st 주소를 그 묶음의 --st 로 옮긴다 (CSS 가 attr() 를 그림 주소로 못 읽어서) */
+  const prev = buildLog;
+  buildLog = function () {
+    const r = prev.apply(this, arguments);
+    if (r && live()) {
+      r.cls = (r.cls || 'log') + ' stage';
+      r.html = r.html.replace(/style="--h:([\d.]+)" data-st="([^"]+)"/g, (x, h, u) => `style="--h:${h};--st:url(&quot;${u}&quot;)" data-st`);
+    }
+    return r;
+  };
+
+  const tg = document.querySelector('#optCast') && document.querySelector('#optCast').closest('.toggles');
+  if (tg) {
+    const lb = document.createElement('label');
+    lb.title = '웹툴 무대처럼 — 대사는 이름표 달린 대사창과 스탠딩, 지문은 나레이션 창으로 (편집 중에는 꺼져요)';
+    lb.innerHTML = '<input type="checkbox" id="optStage"> 무대처럼 보기 (대사창 · 스탠딩)';
+    tg.insertBefore(lb, tg.firstChild);
+    const c = lb.firstChild;
+    c.checked = stage;
+    c.onchange = () => {
+      stage = c.checked;
+      try {
+        localStorage.setItem(KEY, stage ? '1' : '0');
+      } catch (e) {}
+      renderLog();
+    };
+  }
+  if (typeof curLog === 'function' && curLog()) renderLog();
+})();
+</script>
+<!-- ===== 무대 판 끝 ===== -->

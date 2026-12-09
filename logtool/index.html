@@ -666,7 +666,7 @@ function buildLog(log,{edit=false,exp=false,audio={}}={}){
   const groups=[];
   for(const m of vis){
     const g=groups.at(-1);
-    if(o.optGroup&&g&&m.type==='say'&&g.type==='say'&&g.name===m.name)g.items.push(m);
+    if(o.optGroup&&g&&m.type==='say'&&g.type==='say'&&g.name===m.name&&(!window.MTL_ST_SAME||MTL_ST_SAME(g.items[0],m)))g.items.push(m);
     else groups.push({type:m.type,name:m.name,to:m.to,items:[m]});
   }
   const resolve=imgResolver(log);const used=new Map();
@@ -686,12 +686,12 @@ function buildLog(log,{edit=false,exp=false,audio={}}={}){
     const c=g.name?cfg(g.name):null;const disp=c?esc(c.name):'';const h=c?c.h:220;
     const ts=m0.ts?`<span class="ts">${esc(m0.ts)}</span>`:'';
     if(g.type==='sys')return`<div class="sys">${g.items.map(m=>line(m,ts?ts+' ':'')).join('')}</div>`;
-    if(g.type==='emote')return`<div class="grp emote" style="--h:${h}">${av(m0,c)}<div>${line(m0,c?`<b class="n">${disp}</b> `:'')}</div></div>`;
+    if(g.type==='emote')return`<div class="grp emote" style="--h:${h}"${window.MTL_ST?MTL_ST(m0):''}>${av(m0,c)}<div>${line(m0,c?`<b class="n">${disp}</b> `:'')}</div></div>`;
     const lines=g.items.map(m=>line(m)).join('');
     if(c&&c.gm&&g.type==='say'){const k=resolve(m0);return`<div class="gm" style="--h:${h}"><div class="who">${k?`<span class="tk gm-av ${tkCls(k)}"></span>`:''}${disp} ${ts}</div>${lines}</div>`}
     const tag=g.type==='whisper'?`<span class="tag">귓속말${g.to?' → '+esc(cfg(g.to).name):''}</span>`:g.type==='ooc'?'<span class="tag">OOC</span>':'';
     const cls=g.type==='whisper'?'whisper':g.type==='ooc'?'ooc':'';
-    return`<div class="grp" style="--h:${h}">${av(m0,c)}<div class="${cls}" style="min-width:0"><div class="who">${disp} ${tag} ${ts}</div>${lines}</div></div>`;
+    return`<div class="grp" style="--h:${h}"${window.MTL_ST?MTL_ST(m0):''}>${av(m0,c)}<div class="${cls}" style="min-width:0"><div class="who">${disp} ${tag} ${ts}</div>${lines}</div></div>`;
   }).join('');
   const spk=[...new Set(vis.filter(m=>m.name).map(m=>m.name))];
   const rolls=vis.reduce((n,m)=>n+(m.tokens||[]).filter(t=>t.t==='roll').length,0);
@@ -2488,9 +2488,11 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
         name: d.sms ? `📱 ${name}` : name,
         type: d.ch === 'ooc' ? 'ooc' : narr ? 'emote' : 'say' /* 오레마스 잡담 창(ch:'ooc') → OOC */,
         tokens: tk,
+        ...(d.su && SAFE_SRC.test(String(d.su)) ? { st: String(d.su) } : {}) /* 12-10 무대 판: 그 줄의 스탠딩 그림 (웹툴 로그 파일의 su) */,
         _k: d.k || '',
         _as: d.as || '',
         _from: d.from || '',
+        _sx: d.sx,
         _nc: HEXC(d.sty && d.sty.nc)
       };
     }
@@ -2501,6 +2503,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       delete m._k;
       delete m._as;
       delete m._from;
+      delete m._sx;
       delete m._nc;
     });
 
@@ -2544,6 +2547,28 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       out[m.name] = u || '';
     }
     return out;
+  }
+  /* 12-10 망령 「로그도 웹툴 대사창 · 스탠딩 느낌으로」: 방을 바로 불러올 때 줄마다 그때의 스탠딩 그림 주소(m.st)를 붙인다 — 무대 판(stage-addon)이 쓴다.
+    화자 찾기는 portraitMap 과 같은 차례. 표정 번호가 없으면 지금 서 있는 칸, -1(초상으로 말함)이면 안 붙인다 */
+  function linkStands(state, msgs) {
+    const ro = state.roster || {};
+    const T = ro.trainers || {};
+    const M = ro.mons || {};
+    const N = Object.values((state.graph || {}).nodes || {});
+    const byName = n => Object.values(T).find(x => x.name === n) || N.find(x => x.name === n) || null;
+    for (const m of msgs) {
+      if (m.st || (m.type !== 'say' && m.type !== 'emote') || +m._sx === -1) continue;
+      const k = m._k;
+      let x = null;
+      if (k && k.startsWith('pm:')) x = M[k.slice(3)];
+      else if (k && k.startsWith('npc:')) x = byName(k.slice(4));
+      else if (k && k !== 'gm' && k !== 'me' && T[k]) x = T[k];
+      if (!x) x = byName(m._as || m.name.replace(/^📱 /, ''));
+      const s = (x && x.stands) || [];
+      const a = s[m._sx != null ? +m._sx : (x && +x.standActive) || 0];
+      const u = siteImg((a && a.src) || '');
+      if (u && SAFE_SRC.test(u)) m.st = u;
+    }
   }
   /* 초상은 메시지마다 asset 으로만 잇는다 (전역 이름 표에 넣지 않으니 다른 방의 같은 이름 그림으로 바뀌지 않는다) */
   async function linkPortraits(map, msgs) {
@@ -2656,6 +2681,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       }
       applyNameColors(msgs);
       say('초상을 잇는 중…');
+      linkStands(state, msgs);
       const pr = await linkPortraits(portraitMap(state, msgs), msgs);
       await linkCardImgs(msgs);
       strip(msgs);
@@ -6780,6 +6806,80 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
 })();
 </script>
 <!-- ===== 구경 모드 끝 ===== -->
+
+<!-- ===== 무대 판 (2026-12-10 망령 「웹툴의 대사나 나레이션 창과 스탠딩을 살려 로그도 그런 느낌으로」) =====
+  표시 옵션 「무대처럼 보기」: 대사는 이름표가 붙은 대사창 + 그 줄의 스탠딩(m.st — 없으면 초상), 지문은 나레이션 창. 배틀 카드 · 주사위 · 잡담 · 귓속말은 그대로.
+  원본 buildLog 에는 build.py 가 MTL_ST(줄 묶음에 data-st) · MTL_ST_SAME(스탠딩이 바뀌면 묶음을 끊음)을 끼워 넣는다. 편집 모드에서는 꺼진다. -->
+<script>
+(() => {
+  const KEY = 'mtl-optStage';
+  const get = () => {
+    try {
+      return localStorage.getItem(KEY) !== '0';
+    } catch (e) {
+      return true;
+    }
+  };
+  let stage = get();
+  const live = () => stage && !S.edit;
+  const escA = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  window.MTL_ST = m => (live() && m && m.st && /^https?:\/\//i.test(m.st) ? ` data-st="${escA(m.st)}"` : '');
+  window.MTL_ST_SAME = (a, b) => !live() || ((a && a.st) || '') === ((b && b.st) || '');
+
+  $('logcss').textContent += `
+.log.stage{--stw:clamp(84px,22vw,150px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface));--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
+.log.stage .entries{gap:18px}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)){grid-template-columns:var(--stw) minmax(0,1fr);gap:0;align-items:end}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
+.log.stage .grp[data-st]:not(.emote)>.av{height:calc(var(--stw) * 1.38);border-radius:0;background-color:transparent;background-image:var(--st) !important;background-size:auto 190%;color:transparent;
+  -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{position:relative;background:var(--dlg);border:2px solid var(--spk);border-radius:4px 16px 16px 16px;padding:20px 18px 12px;margin:0 0 8px -10px;
+  box-shadow:4px 5px 0 color-mix(in srgb,var(--spk) 28%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .who{position:absolute;left:12px;top:-15px;background:var(--spk);color:var(--surface);padding:2px 14px 3px;border-radius:3px;font-size:.9em;letter-spacing:.02em;
+  transform:skewX(-8deg);box-shadow:2px 2px 0 color-mix(in srgb,var(--fg) 30%,transparent);flex-wrap:nowrap;max-width:calc(100% - 24px)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .who .ts{color:inherit;opacity:.75;font-weight:400}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)) .line{margin:4px 0 0}
+.log.stage .grp.emote,.log.stage .gm{display:block;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fg) 9%,var(--surface)) 12%,color-mix(in srgb,var(--fg) 9%,var(--surface)) 88%,transparent);
+  border-block:1px solid color-mix(in srgb,var(--fg) 22%,var(--surface));border-radius:0;padding:14px clamp(18px,7%,64px);text-align:center}
+.log.stage .grp.emote>.av{display:none}
+.log.stage .grp.emote .line{font-style:normal;color:var(--fg);margin:0}
+.log.stage .grp.emote .line i{font-style:normal}
+.log.stage .grp.emote b.n{display:block;font-size:.72em;font-weight:600;letter-spacing:.08em;opacity:.8;margin-bottom:2px}
+.log.stage .gm .who{justify-content:center}
+@media (max-width:560px){.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{padding:18px 12px 10px;margin-left:-6px}}
+@media print{.log.stage .grp{break-inside:avoid}}`;
+
+  /* 묶음의 data-st 주소를 그 묶음의 --st 로 옮긴다 (CSS 가 attr() 를 그림 주소로 못 읽어서) */
+  const prev = buildLog;
+  buildLog = function () {
+    const r = prev.apply(this, arguments);
+    if (r && live()) {
+      r.cls = (r.cls || 'log') + ' stage';
+      r.html = r.html.replace(/style="--h:([\d.]+)" data-st="([^"]+)"/g, (x, h, u) => `style="--h:${h};--st:url(&quot;${u}&quot;)" data-st`);
+    }
+    return r;
+  };
+
+  const tg = document.querySelector('#optCast') && document.querySelector('#optCast').closest('.toggles');
+  if (tg) {
+    const lb = document.createElement('label');
+    lb.title = '웹툴 무대처럼 — 대사는 이름표 달린 대사창과 스탠딩, 지문은 나레이션 창으로 (편집 중에는 꺼져요)';
+    lb.innerHTML = '<input type="checkbox" id="optStage"> 무대처럼 보기 (대사창 · 스탠딩)';
+    tg.insertBefore(lb, tg.firstChild);
+    const c = lb.firstChild;
+    c.checked = stage;
+    c.onchange = () => {
+      stage = c.checked;
+      try {
+        localStorage.setItem(KEY, stage ? '1' : '0');
+      } catch (e) {}
+      renderLog();
+    };
+  }
+  if (typeof curLog === 'function' && curLog()) renderLog();
+})();
+</script>
+<!-- ===== 무대 판 끝 ===== -->
 
 <!-- ── discord-addon.html — 바깥에서 오는 로그: 디스코드 링크로 불러오기 · 웹툴에서 온 로그 목록 (2026-12-05) ──
   12-05 망령 「디코에 올라오는 플레이 로그를 … 불러오기 버튼을 로그 정리기에」 · 「봇은 못 부를거 같은데」:

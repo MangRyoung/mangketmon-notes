@@ -1228,9 +1228,11 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
         name: d.sms ? `📱 ${name}` : name,
         type: d.ch === 'ooc' ? 'ooc' : narr ? 'emote' : 'say' /* 오레마스 잡담 창(ch:'ooc') → OOC */,
         tokens: tk,
+        ...(d.su && SAFE_SRC.test(String(d.su)) ? { st: String(d.su) } : {}) /* 12-10 무대 판: 그 줄의 스탠딩 그림 (웹툴 로그 파일의 su) */,
         _k: d.k || '',
         _as: d.as || '',
         _from: d.from || '',
+        _sx: d.sx,
         _nc: HEXC(d.sty && d.sty.nc)
       };
     }
@@ -1241,6 +1243,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       delete m._k;
       delete m._as;
       delete m._from;
+      delete m._sx;
       delete m._nc;
     });
 
@@ -1284,6 +1287,28 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       out[m.name] = u || '';
     }
     return out;
+  }
+  /* 12-10 망령 「로그도 웹툴 대사창 · 스탠딩 느낌으로」: 방을 바로 불러올 때 줄마다 그때의 스탠딩 그림 주소(m.st)를 붙인다 — 무대 판(stage-addon)이 쓴다.
+    화자 찾기는 portraitMap 과 같은 차례. 표정 번호가 없으면 지금 서 있는 칸, -1(초상으로 말함)이면 안 붙인다 */
+  function linkStands(state, msgs) {
+    const ro = state.roster || {};
+    const T = ro.trainers || {};
+    const M = ro.mons || {};
+    const N = Object.values((state.graph || {}).nodes || {});
+    const byName = n => Object.values(T).find(x => x.name === n) || N.find(x => x.name === n) || null;
+    for (const m of msgs) {
+      if (m.st || (m.type !== 'say' && m.type !== 'emote') || +m._sx === -1) continue;
+      const k = m._k;
+      let x = null;
+      if (k && k.startsWith('pm:')) x = M[k.slice(3)];
+      else if (k && k.startsWith('npc:')) x = byName(k.slice(4));
+      else if (k && k !== 'gm' && k !== 'me' && T[k]) x = T[k];
+      if (!x) x = byName(m._as || m.name.replace(/^📱 /, ''));
+      const s = (x && x.stands) || [];
+      const a = s[m._sx != null ? +m._sx : (x && +x.standActive) || 0];
+      const u = siteImg((a && a.src) || '');
+      if (u && SAFE_SRC.test(u)) m.st = u;
+    }
   }
   /* 초상은 메시지마다 asset 으로만 잇는다 (전역 이름 표에 넣지 않으니 다른 방의 같은 이름 그림으로 바뀌지 않는다) */
   async function linkPortraits(map, msgs) {
@@ -1396,6 +1421,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       }
       applyNameColors(msgs);
       say('초상을 잇는 중…');
+      linkStands(state, msgs);
       const pr = await linkPortraits(portraitMap(state, msgs), msgs);
       await linkCardImgs(msgs);
       strip(msgs);

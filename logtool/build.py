@@ -19,6 +19,11 @@ _ui = root / 'ui-addon.html'
 if _ui.exists():
     addon = addon + '\n' + _ui.read_text(encoding='utf-8')
 
+# 무대 판 — 대사창 · 스탠딩 (2026-12-10)
+_st = root / 'stage-addon.html'
+if _st.exists():
+    addon = addon + '\n' + _st.read_text(encoding='utf-8')
+
 # 디코 링크로 불러오기 (2026-12-05)
 _dc = root / 'discord-addon.html'
 if _dc.exists():
@@ -34,6 +39,14 @@ for a, b in (
     ("S.index=(await idb.get('index'))||[];", "S.index=MTL_SCOPE.inIndex((await idb.get('index'))||[]);"),
     ("S.folders=(await idb.get('folders'))||[];", "S.folders=MTL_SCOPE.inFolders((await idb.get('folders'))||[]);"),
     ("async set(k,v){mem.set(k,v);", "async set(k,v){v=MTL_SCOPE.out(k,v);mem.set(k,v);"),
+):
+    assert base.count(a) == 1, '원본에서 바뀜: ' + a
+    base = base.replace(a, b)
+# 0-2) 무대 판(2026-12-10): 줄 묶음에 그 줄의 스탠딩(data-st)을 싣고, 스탠딩이 바뀌면 묶음을 끊는다 (stage-addon.html 의 MTL_ST · MTL_ST_SAME)
+for a, b in (
+    ("g.name===m.name)g.items.push(m);", "g.name===m.name&&(!window.MTL_ST_SAME||MTL_ST_SAME(g.items[0],m)))g.items.push(m);"),
+    ('`<div class="grp emote" style="--h:${h}">', '`<div class="grp emote" style="--h:${h}"${window.MTL_ST?MTL_ST(m0):\'\'}>'),
+    ('`<div class="grp" style="--h:${h}">', '`<div class="grp" style="--h:${h}"${window.MTL_ST?MTL_ST(m0):\'\'}>'),
 ):
     assert base.count(a) == 1, '원본에서 바뀜: ' + a
     base = base.replace(a, b)
