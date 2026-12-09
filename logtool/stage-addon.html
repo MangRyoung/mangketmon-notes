@@ -18,7 +18,8 @@
   window.MTL_ST_SAME = (a, b) => !live() || ((a && a.st) || '') === ((b && b.st) || '');
 
   $('logcss').textContent += `
-.log.stage{--stw:clamp(84px,22vw,150px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface));--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
+.log.stage{--stw:clamp(84px,22vw,150px);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
+.log.stage .grp,.log.stage .gm{--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
 .log.stage .entries{gap:18px}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)){grid-template-columns:var(--stw) minmax(0,1fr);gap:0;align-items:end}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
