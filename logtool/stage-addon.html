@@ -96,6 +96,7 @@
     const lb = document.createElement('label');
     lb.title = '웹툴 무대처럼 — 대사는 이름표 달린 대사창과 스탠딩, 지문은 나레이션 창으로 (편집 중에는 꺼져요)';
     lb.innerHTML = '<input type="checkbox" id="optStage"> 무대처럼 보기 (대사창 · 스탠딩)';
+    lb.style.gridColumn = '1 / -1';
     tg.insertBefore(lb, tg.firstChild);
     const c = lb.firstChild;
     c.checked = stage;
@@ -108,7 +109,8 @@
     };
     const sz = document.createElement('label');
     sz.title = '무대처럼 보기의 스탠딩 크기';
-    sz.innerHTML = `스탠딩 크기 <input type="range" id="optStageW" min="${W_MIN}" max="${W_MAX}" step="10" style="vertical-align:middle;width:120px"> <span></span>`;
+    sz.innerHTML = `스탠딩 크기 <input type="range" id="optStageW" min="${W_MIN}" max="${W_MAX}" step="10" style="flex:1;min-width:80px"> <span></span>`;
+    sz.style.cssText = 'grid-column:1 / -1;display:flex;align-items:center;gap:8px;white-space:nowrap';
     lb.after(sz);
     const rg = sz.querySelector('input');
     const show = () => {
