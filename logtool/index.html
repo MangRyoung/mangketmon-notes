@@ -6840,6 +6840,12 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
     return Math.max(W_MIN, Math.min(W_MAX, v));
   };
   let standW = getW();
+  /* 12-10 망령 「보기 설정에서 아예 꺼서 포트가 나오는 가독성 좋은 형태로도」: 스탠딩을 끄면 대사창 · 나레이션 창은 그대로, 그림은 초상(초상화 크기 설정을 따름)으로 */
+  const SKEY = 'mtl-stageStand';
+  let standOn = true;
+  try {
+    standOn = localStorage.getItem(SKEY) !== '0';
+  } catch (e) {}
   const live = () => stage && !S.edit;
   const escA = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   /* 12-10 망령 「옛 로그도 세워줘」: 줄에 스탠딩 기록(m.st)이 없으면 세션 노트가 주는 이름 → 기본 스탠딩 표(parent.MKM_STANDS)에서 찾는다.
@@ -6865,14 +6871,16 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
     return /^https?:\/\//i.test(u) ? u : '';
   };
   window.MTL_ST = m => {
-    const u = live() ? standOf(m) : '';
+    const u = live() && standOn ? standOf(m) : '';
     return u ? ` data-st="${escA(u)}"` : '';
   };
-  window.MTL_ST_SAME = (a, b) => !live() || standOf(a) === standOf(b);
+  window.MTL_ST_SAME = (a, b) => !live() || !standOn || standOf(a) === standOf(b);
 
   $('logcss').textContent += `
 .log.stage{--stw:min(var(--stmax,130px),24vw);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
 .log.stage .grp,.log.stage .gm{--spk:hsl(var(--h) var(--spk-s) var(--spk-l))}
+.log.stage.stage-port{--stw:calc(var(--av) * 1.5)}
+.log.stage.stage-port .entries{gap:14px}
 .log.stage .entries{gap:18px}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)){grid-template-columns:var(--stw) minmax(0,1fr);gap:0;align-items:end}
 .log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>.av{width:var(--stw);height:var(--stw);border-radius:14px;align-self:end;font-size:calc(var(--stw) * .34);background-size:cover;background-position:top center;filter:none}
@@ -6899,7 +6907,7 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
   buildLog = function () {
     const r = prev.apply(this, arguments);
     if (r && live()) {
-      r.cls = (r.cls || 'log') + ' stage';
+      r.cls = (r.cls || 'log') + ' stage' + (standOn ? '' : ' stage-port');
       r.style = (r.style ? r.style + ';' : '') + `--stmax:${standW}px`;
       r.html = r.html.replace(/style="--h:([\d.]+)" data-st="([^"]+)"/g, (x, h, u) => `style="--h:${h};--st:url(&quot;${u}&quot;)" data-st`);
     }
@@ -6922,11 +6930,26 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
       } catch (e) {}
       renderLog();
     };
+    const sw = document.createElement('label');
+    sw.title = '끄면 스탠딩 대신 초상이 작게 나와 한 화면에 더 많이 읽혀요 (초상 크기는 스타일의 「초상화 크기」)';
+    sw.innerHTML = '<input type="checkbox" id="optStageStand"> 스탠딩 세우기 (끄면 초상)';
+    sw.style.gridColumn = '1 / -1';
+    lb.after(sw);
+    sw.firstChild.checked = standOn;
     const sz = document.createElement('label');
     sz.title = '무대처럼 보기의 스탠딩 크기';
     sz.innerHTML = `스탠딩 크기 <input type="range" id="optStageW" min="${W_MIN}" max="${W_MAX}" step="10" style="flex:1;min-width:80px"> <span></span>`;
     sz.style.cssText = 'grid-column:1 / -1;display:flex;align-items:center;gap:8px;white-space:nowrap';
-    lb.after(sz);
+    sw.after(sz);
+    sw.firstChild.onchange = () => {
+      standOn = sw.firstChild.checked;
+      sz.style.display = standOn ? 'flex' : 'none';
+      try {
+        localStorage.setItem(SKEY, standOn ? '1' : '0');
+      } catch (e) {}
+      renderLog();
+    };
+    sz.style.display = standOn ? 'flex' : 'none';
     const rg = sz.querySelector('input');
     const show = () => {
       sz.lastElementChild.textContent = standW + 'px';
