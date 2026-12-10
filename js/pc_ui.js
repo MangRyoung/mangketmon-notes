@@ -15,6 +15,7 @@
   const CLS0 = [
     ['pc', 'PC', '#d22a2a'],
     ['guest', '객원', '#d9891c'],
+    ['pvp', 'PVP', '#8a5cd6'],
     ['npc', 'NPC', '#2f6fd0']
   ];
   const clsL = () => (CL() ? CL().L : CLS0);

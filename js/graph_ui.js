@@ -25,8 +25,8 @@
     ? null
     : {
         of: (k, p) => (k === 'ents' ? 'ent' : k === 'npc' ? 'npc' : 'pc'),
-        name: c => ({ pc: 'PC', guest: '객원', npc: 'NPC' })[c] || '항목',
-        color: c => ({ pc: '#d22a2a', guest: '#d9891c', npc: '#2f6fd0' })[c] || '#8e8e8e',
+        name: c => ({ pc: 'PC', guest: '객원', pvp: 'PVP', npc: 'NPC' })[c] || '항목',
+        color: c => ({ pc: '#d22a2a', guest: '#d9891c', pvp: '#8a5cd6', npc: '#2f6fd0' })[c] || '#8e8e8e',
         shown: () => true,
         chips: () => '',
         bindChips: () => {}
@@ -82,7 +82,7 @@
   }
   const clsOfNode = e => e._cls || (C().of ? C().of('ents', e) : 'ent'); /* 11-19: 「인물」 항목은 NPC 로 (cls.js) */
   const clsCount = () => {
-    const o = { pc: 0, guest: 0, npc: 0, ent: 0 };
+    const o = { pc: 0, guest: 0, pvp: 0, npc: 0, ent: 0 };
     for (const e of N().list('ents').concat(sheetNodes())) if (!plView() || e._vis === 'pub') o[clsOfNode(e)] = (o[clsOfNode(e)] || 0) + 1;
     return o;
   };

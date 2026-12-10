@@ -43,7 +43,7 @@
   const pcs = () =>
     N()
       .list('pc')
-      .filter(x => x && x.name && x.cls !== 'guest'); /* 객원(cls guest) 시트는 스포트라이트 · 서랍 · 점검에서 뺀다 */
+      .filter(x => x && x.name && x.cls !== 'guest' && x.cls !== 'pvp'); /* 객원(cls guest) · PVP 시트는 스포트라이트 · 서랍 · 점검에서 뺀다 */
   const nm = (kind, id) => {
     const d = N().data(kind, id);
     return d ? d.name || d.title || '' : '';

@@ -419,6 +419,7 @@ select.pccls{font-size:11px;padding:1px 4px;height:auto;margin-left:4px;vertical
 .seg.clsf button:not(.on) .kdot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c)}
 .seg.clsf small{font-size:10px;opacity:.7}
 .mnpc.pcf.cls-guest{border-color:#d9891c}
+.mnpc.pcf.cls-pvp{border-color:#8a5cd6}
 /* 10-30 객원 칸 (지시 · 육성 · 통솔 · 능력) */
 .pcsubs{display:flex;flex-direction:column;gap:6px;padding-left:4px}
 .pcsub{border-left:1px dashed var(--c,var(--line2));padding-left:8px}

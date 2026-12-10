@@ -65,7 +65,7 @@
   /* 10-30 망령 「PC · 객원 · NPC 로 거르기」: cls = 시트 분류(js/cls.js) · 항목 인물은 'ent'. 지도 위 얼굴 · 장소 목록 얼굴만 거른다 (장소 칸의 「인물 배치」 목록은 다 보인다) */
   const CL = () => window.NT_CLS;
   const clsOf = (k, p) => (CL() ? CL().of(k, p) : k === 'ents' ? 'ent' : k === 'npc' ? 'npc' : 'pc');
-  const clsName = c => (CL() ? CL().name(c) : { pc: 'PC', guest: '객원', npc: 'NPC' }[c] || '항목');
+  const clsName = c => (CL() ? CL().name(c) : { pc: 'PC', guest: '객원', pvp: 'PVP', npc: 'NPC' }[c] || '항목');
   const clsShown = x => !CL() || CL().shown('map', x.cls);
   function people() {
     const MK = window.NT_MAKER;
@@ -907,7 +907,7 @@
       if (!x) return '';
       const t = window.NT_MAKER && NT_MAKER.trainer(x.id);
       const rk = (t && t.ranks) || {};
-      return `<div class="mph ent" style="--c:${x.cls === 'npc' ? '#8e8e8e' : x.cls === 'guest' ? '#d9891c' : '#e4002b'}"><span class="mpbig" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc([...(x.name || '?')][0] || '?')}</span><div style="min-width:0;flex:1"><h4>${esc(x.name || '')}</h4><div class="mpm">${esc(x.sub || '')}</div></div><button type="button" class="mpx" data-pop="close" title="닫기">✕</button></div>
+      return `<div class="mph ent" style="--c:${x.cls === 'npc' ? '#8e8e8e' : x.cls === 'guest' ? '#d9891c' : x.cls === 'pvp' ? '#8a5cd6' : '#e4002b'}"><span class="mpbig" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc([...(x.name || '?')][0] || '?')}</span><div style="min-width:0;flex:1"><h4>${esc(x.name || '')}</h4><div class="mpm">${esc(x.sub || '')}</div></div><button type="button" class="mpx" data-pop="close" title="닫기">✕</button></div>
     ${t ? `<div class="mpm">${['지시', '육성', '통솔', '능력'].map(k => `${k} <b>${esc(rk[k] || '-')}</b>`).join(' · ')}</div>` : ''}
     ${stPane(x, P.id)}
     <div class="mpa"><span class="sp"></span><button type="button" class="btn xs" data-pop="sheet" data-id="${esc(P.id)}">시트에서 보기</button>${canPlace(x) && P.at ? `<button type="button" class="btn xs ghost" data-pop="unplace" data-id="${esc(P.id)}">이 장소에서 빼기</button>` : ''}${P.at && N().data('spots', P.at) ? `<button type="button" class="btn xs ghost" data-pop="spot" data-id="${esc(P.at)}">📍 ${esc(N().data('spots', P.at).name || '')}</button>` : ''}</div>`;
