@@ -151,8 +151,25 @@
   };
   const W = 1600,
     H = 1000;
-  const BW = 2200,
-    BH = 1400;
+  /* 12-10 망령 「정리 눌렀는데 이 꼬라지는」: 보드 크기 = 기본 2200×1400 의 캠페인 boardK 배. 카드가 많아 다 안 들어가면 정리가 키워 저장한다(카드 자리는 W×H 비율이라 그대로 따라 늘어난다) */
+  const BW0 = 2200,
+    BH0 = 1400;
+  let BW = BW0,
+    BH = BH0;
+  const boardK = () => Math.max(1, Math.min(3, +((N().ST.campInfo || {}).data || {}).boardK || 1));
+  function setBoardK(k) {
+    BW = Math.round(BW0 * k);
+    BH = Math.round(BH0 * k);
+  }
+  /* 카드 n 장 · 무리 g 개가 겹치지 않고 들어가는 가장 작은 배수 (지금 배수보다 작게는 안 줄인다 — 거른 카드가 겹치지 않게) */
+  function needBoardK(n, g, CW, CH, M) {
+    for (const k of [1, 1.25, 1.5, 1.75, 2, 2.5, 3]) {
+      const cols = Math.floor((BW0 * k - 2 * M + 10) / (CW + 10));
+      const rows = Math.floor((BH0 * k - 2 * M + 14) / (CH + 14));
+      if (k >= boardK() && cols * rows >= Math.ceil(n * 1.2) + g) return k;
+    }
+    return 3;
+  }
   /* 11-03: 보드 실 종류 — 보통 · 우호 · 적대 · 애정 · 비밀 저마다 색 · 점선 (board.css .str.*) */ const BK = k =>
     k === 'rival' ? 'doubt' : k === 'secret' ? 'secret' : k === 'ally' ? 'ally' : k === 'love' ? 'love' : 'tie';
   let BOARD = null;
@@ -976,6 +993,7 @@
       M = 70;
     const ids = new Set(list.map(e => e.id));
     const E = rels().filter(r => ids.has(r.a) && ids.has(r.b) && r.a !== r.b);
+    const k0 = boardK();
     const MK =
       window.NT_MAKER; /* 11-14 망령 「정리 눌렀는데 꼴이 이게 뭐야」: 미사그 인물 21명이 전부 NPC 분류라 한 무리(cls:npc)로 가운데에 뭉쳤고, 밀어내기가 둥근 거리(205)라 세로로 긴 카드(136×190)가 위아래로 겹쳤다.
      → 편(소속)이 있는 카드는 편마다 한 무리 · 밀어내기는 카드 네모 크기대로 · 마지막에 겹침만 푸는 손질 · 끝나면 화면 맞춤 */
@@ -1006,6 +1024,8 @@
       if (a !== b) W2[wk(a, b)] = (W2[wk(a, b)] || 0) + 1;
     }
     const wOf = (a, b) => W2[wk(a, b)] || 0;
+    const kNeed = needBoardK(list.length, G.size, CW, CH, M);
+    setBoardK(kNeed);
     /* 무리 순서: 가장 큰 무리부터, 이미 놓은 무리와 실이 많은 무리를 옆에 */
     const keys = [...G.keys()];
     const mid = keys.filter(k => k === 'cls:npc');
@@ -1143,16 +1163,18 @@
       undo.push({ kind: k, id: e.id, data: N().clone(dd.data), vis: dd.vis });
       rows.push({ kind: k, id: e.id, data: Object.assign(N().clone(dd.data), { gx, gy }), vis: dd.vis });
     }
-    if (!rows.length) return N().toast('이미 정리돼 있어요');
-    const n = await N().putMany(rows);
+    if (!rows.length && kNeed === k0) return N().toast('이미 정리돼 있어요');
+    if (kNeed !== k0) await N().campPatch({ boardK: kNeed });
+    const n = rows.length ? await N().putMany(rows) : 1;
     if (!n) return;
     setTimeout(() => {
       try {
         N().fitView && N().fitView();
       } catch (e) {}
     }, 80);
-    N().toast(`카드 ${rows.length}장을 묶음별로 정리했어요 (${G.size}무리)`, {
+    N().toast(`카드 ${rows.length}장을 묶음별로 정리했어요 (${G.size}무리)${kNeed !== k0 ? ` · 보드를 ${kNeed}배로 넓혔어요` : ''}`, {
       undo: async () => {
+        if (kNeed !== k0) await N().campPatch({ boardK: k0 });
         const m = await N().putMany(undo);
         N().toast(m ? '옛 자리로 되돌렸어요' : '되돌리지 못했어요');
       }
@@ -1198,6 +1220,7 @@
     return P;
   }
   function renderBoard(el) {
+    setBoardK(boardK());
     const G = N().gm();
     const all = N().list('ents');
     const list = nodes().filter(e => e._cls || ['인물', '조직', '기타', '이벤트', 'PC', 'NPC'].includes(e.type) || e.face);
