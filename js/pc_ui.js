@@ -38,6 +38,8 @@
   /* 10-30 망령 「객원 폴더는 지시 · 육성 · 통솔 · 능력으로 세분화」: 객원 = 자질 칸 넷으로 한 번 더 나눈다.
     칸 = 시트 문서의 gsub (GM 이 고른 것), 비어 있으면 제작기 자질 중 가장 높은 것 (같으면 지시 → 육성 → 통솔 → 능력 순). 자질이 없으면 「미정」 */
   const QS = ['지시', '육성', '통솔', '능력'];
+  /* 12-10 망령 「객원은 그냥 PC처럼 통합시키고 PVP를 자질로 나눠」: 자질 칸으로 나누는 분류 = PVP (객원은 PC 처럼 한 칸) */
+  const GSUB_CLS = 'pvp';
   const rkScore = v => {
     const m = /^\s*(AA|A|B|C|D)\s*([+-]?)/i.exec(String(v || ''));
     if (!m) return -1;
@@ -63,7 +65,7 @@
   const nsubAuto = p => (MK() && MK().trainer(p.id) ? '트레이너' : '민간인');
   const nsubOf = p => (NQS.includes(p && p.nsub) ? p.nsub : nsubAuto(p));
   const SUB = {
-    guest: { qs: QS.concat(['']), of: gsubOf, auto: gsubAuto, f: 'gsub', nm: q => q || '미정', lab: '객원 칸' },
+    [GSUB_CLS]: { qs: QS.concat(['']), of: gsubOf, auto: gsubAuto, f: 'gsub', nm: q => q || '미정', lab: '자질 칸' },
     npc: { qs: NQS, of: nsubOf, auto: nsubAuto, f: 'nsub', nm: q => q, lab: 'NPC 칸' }
   };
   const groups = L =>
@@ -107,7 +109,7 @@
       })
       .join('')}</div>`;
   }
-  /* 끌어 옮기기: 같은 칸 안 = 순서만, 다른 칸 = 분류(cls) · 객원 칸(gsub)도 바꾼다. 접힌 칸 · 폴더 이름 위에 놓으면 그 칸 맨 끝으로 */
+  /* 끌어 옮기기: 같은 칸 안 = 순서만, 다른 칸 = 분류(cls) · 자질 칸(gsub, PVP)도 바꾼다. 접힌 칸 · 폴더 이름 위에 놓으면 그 칸 맨 끝으로 */
   function bindDrag(root) {
     if (!root || root._pcDrag) return;
     root._pcDrag = 1;
@@ -282,7 +284,7 @@
       if (q) d.gsub = q;
       else delete d.gsub;
     });
-    N().toast('객원 칸: ' + (q || '자동 (' + (gsubAuto(p) || '미정') + ')'));
+    N().toast('자질 칸: ' + (q || '자동 (' + (gsubAuto(p) || '미정') + ')'));
   }
   async function setCls(id, c) {
     const KD = K();
@@ -303,8 +305,8 @@
           .map(([c, n]) => `<option value="${c}" ${clsOf(p) === c ? 'selected' : ''}>${esc(n)}</option>`)
           .join(
             ''
-          )}</select>${clsOf(p) === 'guest' ? `<select class="pccls" data-pgsub="${esc(id)}" title="객원 칸 — 자동은 제작기 자질 중 가장 높은 것">${['', ...QS].map(q => `<option value="${q}" ${(QS.includes(p.gsub) ? p.gsub : '') === q ? 'selected' : ''}>${q ? esc(q) : '자동 (' + esc(gsubAuto(p) || '미정') + ')'}</option>`).join('')}</select>` : ''}`
-      : `<span class="visb pccl" style="--c:${(clsL().find(x => x[0] === clsOf(p)) || clsL()[0])[2]}">${esc(clsName(clsOf(p)))}${clsOf(p) === 'guest' && gsubOf(p) ? ' · ' + esc(gsubOf(p)) : ''}</span>`;
+          )}</select>${clsOf(p) === GSUB_CLS ? `<select class="pccls" data-pgsub="${esc(id)}" title="자질 칸 — 자동은 제작기 자질 중 가장 높은 것">${['', ...QS].map(q => `<option value="${q}" ${(QS.includes(p.gsub) ? p.gsub : '') === q ? 'selected' : ''}>${q ? esc(q) : '자동 (' + esc(gsubAuto(p) || '미정') + ')'}</option>`).join('')}</select>` : ''}`
+      : `<span class="visb pccl" style="--c:${(clsL().find(x => x[0] === clsOf(p)) || clsL()[0])[2]}">${esc(clsName(clsOf(p)))}${clsOf(p) === GSUB_CLS && gsubOf(p) ? ' · ' + esc(gsubOf(p)) : ''}</span>`;
   };
   const pcs = () =>
     N()
@@ -565,11 +567,11 @@
       it.push('-');
       clsL().forEach(([c, n]) => it.push({ t: '분류: ' + n + (clsOf(p) === c ? ' ✓' : ''), on: () => setCls(id, c) }));
       it.push('-');
-      if (clsOf(p) === 'guest') {
+      if (clsOf(p) === GSUB_CLS) {
         const cur = QS.includes(p.gsub) ? p.gsub : '';
         ['', ...QS].forEach(q =>
           it.push({
-            t: '객원 칸: ' + (q || '자동 (' + (gsubAuto(Object.assign({ id }, p)) || '미정') + ')') + (cur === q ? ' ✓' : ''),
+            t: '자질 칸: ' + (q || '자동 (' + (gsubAuto(Object.assign({ id }, p)) || '미정') + ')') + (cur === q ? ' ✓' : ''),
             on: () => setGsub(id, q)
           })
         );
