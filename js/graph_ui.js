@@ -83,7 +83,11 @@
   const clsOfNode = e => e._cls || (C().of ? C().of('ents', e) : 'ent'); /* 11-19: 「인물」 항목은 NPC 로 (cls.js) */
   const clsCount = () => {
     const o = { pc: 0, guest: 0, pvp: 0, npc: 0, ent: 0 };
-    for (const e of N().list('ents').concat(sheetNodes())) if (!plView() || e._vis === 'pub') o[clsOfNode(e)] = (o[clsOfNode(e)] || 0) + 1;
+    const D = dupSheet();
+    for (const e of N()
+      .list('ents')
+      .concat(sheetNodes().filter(x => !D.has(x.id))))
+      if (!plView() || e._vis === 'pub') o[clsOfNode(e)] = (o[clsOfNode(e)] || 0) + 1;
     return o;
   };
   const isSheet = id => !N().doc('ents', id) && SK.some(k => N().doc(k, id));
@@ -106,9 +110,21 @@
   };
   /* 11-14: 인물 항목이 제작기 트레이너(mk)로 이어 둔 시트는 같은 사람이라 보드에 한 번만 — 그 시트에 직접 걸린 실이 있으면 그대로 둔다 */
   /* 11-22: 예전엔 시트에 직접 걸린 실이 있으면 시트도 그려 같은 사람이 둘 나왔다 → 이어 둔 시트는 늘 숨기고, 시트에 걸린 실은 그 인물 항목으로 옮겨 그린다(rels) */
+  /* 12-10 망령 「정리 눌렀는데 이 꼬라지는」: 제작기로 잇지 않은 NPC 시트(민간인 등)와 같은 이름의 인물 항목도 같은 사람 — 이름으로도 짝지어 시트를 숨긴다 */
   const dupMap = () => {
     const M = new Map();
-    for (const e of N().list('ents')) if (e.mk && !M.has(e.mk)) M.set(e.mk, e.id);
+    const ents = N().list('ents');
+    for (const e of ents) if (e.mk && !M.has(e.mk)) M.set(e.mk, e.id);
+    const byName = new Map();
+    for (const e of ents) {
+      const nm = String(e.title || '').trim();
+      if (nm && (window.NT_ENTS ? NT_ENTS.ety(e) : e.type) === '인물' && !byName.has(nm)) byName.set(nm, e.id);
+    }
+    for (const k of SK)
+      for (const x of N().list(k)) {
+        const id = byName.get(String(x.name || '').trim());
+        if (id && !M.has(x.id) && ![...M.values()].includes(id)) M.set(x.id, id);
+      }
     return M;
   };
   const dupSheet = () => new Set(dupMap().keys());
@@ -1105,16 +1121,15 @@
       for (const e of list) for (const ch of e.id) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
       R = layout(SX, SY, GAP);
     }
-    const P = {};
-    const ox = (BW - R.w) / 2 - R.X0,
-      oy = (BH - R.h) / 2 - R.Y0;
-    for (const o of R.placed)
-      for (const q of o.pts) {
-        const p = { x: o.x + ox + q.x + CW / 2, y: o.y + oy + q.y + CH / 2 };
-        p.x = Math.max(M + CW / 2, Math.min(BW - M - CW / 2, p.x));
-        p.y = Math.max(M + CH / 2, Math.min(BH - M - CH / 2, p.y));
-        P[q.e.id] = p;
-      }
+    const fits = R.w <= BW - 2 * M && R.h <= BH - 2 * M;
+    const P = fits
+      ? blobPos(R, CW, CH)
+      : packRows(
+          order.map(k => G.get(k)),
+          CW,
+          CH,
+          M
+        );
     const rows = [],
       undo = [];
     for (const e of list) {
@@ -1142,6 +1157,45 @@
         N().toast(m ? '옛 자리로 되돌렸어요' : '되돌리지 못했어요');
       }
     });
+  }
+  /* 무리 덩어리 배치 결과 → 카드 가운데 좌표 (보드 가운데로) */
+  function blobPos(R, CW, CH) {
+    const P = {};
+    const ox = (BW - R.w) / 2 - R.X0,
+      oy = (BH - R.h) / 2 - R.Y0;
+    for (const o of R.placed) for (const q of o.pts) P[q.e.id] = { x: o.x + ox + q.x + CW / 2, y: o.y + oy + q.y + CH / 2 };
+    return P;
+  }
+  /* 12-10 망령 「정리 눌렀는데 이 꼬라지는」: 카드가 보드에 다 안 들어가면 예전엔 가장자리로 밀어 넣어(clamp) 한쪽에 수북이 쌓였다.
+     → 무리 차례대로 줄을 채우는 격자로. 줄이 보드 높이를 넘으면 줄 간격만 좁혀 사진을 겹쳐 꽂듯(이름 띠는 보이게) 놓는다. 무리가 바뀌면 반 칸 띄운다 */
+  function packRows(groups, CW, CH, M) {
+    const SX = CW + 10;
+    const cols = Math.max(1, Math.floor((BW - 2 * M + 10) / SX));
+    const cells = [];
+    let col = 0,
+      row = 0;
+    for (const L of groups) {
+      if (col && col + Math.min(L.length, 2) > cols) {
+        col = 0;
+        row++;
+      } else if (col) col += 0.5;
+      for (const e of L) {
+        if (col + 1 > cols + 0.01) {
+          col = 0;
+          row++;
+        }
+        cells.push({ e, col, row });
+        col++;
+      }
+    }
+    const rows = row + 1;
+    const SY = Math.min(CH + 14, rows > 1 ? (BH - 2 * M - CH) / (rows - 1) : CH);
+    const usedW = Math.max(...cells.map(c => c.col)) * SX + CW;
+    const x0 = (BW - usedW) / 2,
+      y0 = (BH - ((rows - 1) * SY + CH)) / 2;
+    const P = {};
+    for (const c of cells) P[c.e.id] = { x: x0 + c.col * SX + CW / 2, y: y0 + c.row * SY + CH / 2 };
+    return P;
   }
   function renderBoard(el) {
     const G = N().gm();
