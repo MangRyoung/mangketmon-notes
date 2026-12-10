@@ -347,6 +347,29 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
+    /* 12-10 망령 「로그 탭에서 삭제 기능이 없네」: 보관소에서 완전히 지우기 — 로그 문서를 지우고, 폴더 나무(mtlogmeta tree · tree:<캠페인>)의 gone 에 적어
+      정리기를 연 다른 브라우저가 이 브라우저 사본을 다시 올리지 않게 한다(정리기 oremas-addon 「지우기」와 같은 약속) */
+    async mtlogDel(id, camp) {
+      const T = cfg().makerTable || 'docs';
+      const d = await sb().from(T).delete().eq('kind', 'mtlog').eq('id', id);
+      if (d.error) throw err(d.error);
+      const r = await sb()
+        .from(T)
+        .select('id,data')
+        .eq('kind', 'mtlogmeta')
+        .in('id', camp ? ['tree', 'tree:' + camp] : ['tree']);
+      if (r.error) throw err(r.error);
+      for (const x of r.data || []) {
+        const gone = [...new Set([...((x.data && x.data.gone) || []), id])].slice(-500);
+        const u = await sb()
+          .from(T)
+          .update({ data: Object.assign({}, x.data, { gone }) })
+          .eq('kind', 'mtlogmeta')
+          .eq('id', x.id);
+        if (u.error) throw err(u.error);
+      }
+      return true;
+    },
     /* 12-07: 웹툴 「정리기에도 올리기」 받은편지함 — 본문(html) 없이 이름표만 */
     async mtlogInbox() {
       const r = await sb()
@@ -672,6 +695,9 @@ window.NT_STORE = (() => {
     online: null,
     async mtlogMsgs() {
       return [];
+    },
+    async mtlogDel() {
+      return true;
     },
     async mtlogInbox() {
       return [];

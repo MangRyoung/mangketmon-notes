@@ -338,7 +338,10 @@
       ? `<button type="button" class="lgc-ed" data-lgedit="${esc(r.id)}" title="손질 — 제목 · 요약 · 회차 · 태그${G ? ' · 세션 잇기 · 숨기기' : ''}" draggable="false">✏️<span> 손질</span></button>`
       : '';
     const mn = G ? '' : `<button type="button" class="lgc-mn" data-lgmenu="${esc(r.id)}" title="옮기기 · 더 보기" draggable="false">⋯</button>`;
-    return ed + mn;
+    const del = G
+      ? `<button type="button" class="lgc-del" data-lg="del" data-id="${esc(r.id)}" title="지우기 — 목록에서 빼기 / 보관소에서 완전히" draggable="false">🗑</button>`
+      : '';
+    return ed + del + mn;
   }
   function cardHtml(r, k) {
     const m = r.meta || {};
@@ -926,7 +929,7 @@
     const nav = U.seq.includes(r.id) ? U.seq : [];
     const ov = document.createElement('div');
     ov.id = 'lgView';
-    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로">📝<span class="lgv-tx"> 정리기로</span></button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
+    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로 — 줄 고치기 · 지우기">📝<span class="lgv-tx"> 정리기로</span></button><button type="button" class="btn sm ghost" data-lgv="del" title="이 로그 지우기">🗑</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
    <div class="lgv-body"><div class="lgv-load"><span class="lg-spin"></span>로그를 펴는 중…</div><iframe title="로그 보기" src="${esc(lookUrl(r.id))}"></iframe></div></div>`;
     if (quick) ov.classList.add('on', 'quick');
     document.body.appendChild(ov);
@@ -942,7 +945,10 @@
       if (b.dataset.lgv === 'x') closeLook();
       else if (b.dataset.lgv === 'prev' || b.dataset.lgv === 'next') lookStep(r, b.dataset.lgv === 'prev' ? -1 : 1);
       else if (b.dataset.lgv === 'edit') openTool(r.id);
-      else if (b.dataset.lgv === 'set') {
+      else if (b.dataset.lgv === 'del') {
+        closeLook();
+        act('del', { dataset: { id: r.id } });
+      } else if (b.dataset.lgv === 'set') {
         const w = fr.contentWindow;
         const on = w && w.MTL_LOOK_SET ? w.MTL_LOOK_SET() : false;
         b.classList.toggle('pri', !!on);
@@ -1067,17 +1073,7 @@
         N().toastUndo('지웠어요');
         return;
       }
-      const r = C.rows.find(x => x.id === id);
-      if (
-        !(await N().confirmBox(
-          `「${(ovOf(id) || {}).title || (r && r.title) || id}」 을(를) 이 캠페인 기록 목록에서 뺄까요?\n보관소 원본은 그대로 남아요 (정말 지우려면 「📝 로그 정리기」에서). 「🗑 뺀 것」에서 되살릴 수 있어요.`
-        ))
-      )
-        return;
-      const L = new Set(d.logDel || []);
-      L.add(id);
-      await saveCamp({ logDel: [...L], logPin: { [id]: null } });
-      return;
+      return delAsk(id);
     }
     if (k === 'undel') {
       const L = d.logDel || [];
@@ -1225,6 +1221,43 @@
     const dl = facts.length ? `<dl class="lge-facts">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : '';
     const note = isMt ? '<p class="lge-note"><i>ℹ</i>이 캠페인에서 보이는 제목 · 요약만 바뀌어요. 보관소의 원본 로그는 그대로예요.</p>' : '';
     return `<div class="lge-side"><div class="lge-stage"><div class="lge-cap">✦ 카드 미리 보기</div><div class="lge-prev" id="lgPrev"></div></div>${dl}${note}</div>`;
+  }
+  /* 12-10 망령 「로그 탭에서 삭제 기능이 없네」: 보관소 로그 🗑 — 「목록에서 빼기」(이 캠페인만 · 되살리기 됨) 또는 「보관소에서 완전히 지우기」(모든 곳 · 되살릴 수 없음, 한 번 더 묻는다) */
+  function delAsk(id) {
+    const r = C.rows.find(x => x.id === id);
+    const nm = (ovOf(id) || {}).title || (r && r.title) || id;
+    const md = N().openModal(
+      `<div class="mhead"><h2>🗑 「${esc(nm)}」 지우기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
+   <div class="col" style="gap:8px"><button class="btn" data-ldel="list">목록에서 빼기<small class="dim"> — 이 캠페인 로그 탭에서만 · 「🗑 뺀 것」에서 되살릴 수 있어요</small></button>
+   <button class="btn danger" data-ldel="gone">보관소에서 완전히 지우기<small> — 정리기 · 다른 캠페인에서도 사라지고 되살릴 수 없어요</small></button></div>`
+    );
+    md.querySelector('[data-ldel="list"]').onclick = async () => {
+      N().closeModal();
+      const L = new Set(camp().logDel || []);
+      L.add(id);
+      await saveCamp({ logDel: [...L], logPin: { [id]: null } });
+      N().toast('목록에서 뺐어요');
+    };
+    md.querySelector('[data-ldel="gone"]').onclick = async () => {
+      N().closeModal();
+      if (!(await N().confirmBox(`「${nm}」 을(를) 보관소에서 완전히 지울까요? 되살릴 수 없어요.`))) return;
+      await delGone(id);
+    };
+  }
+  async function delGone(id) {
+    try {
+      await N()
+        .DBS()
+        .mtlogDel(id, (C.rows.find(x => x.id === id) || {}).camp || N().ST.camp);
+    } catch (e) {
+      return N().toast('지우지 못했어요: ' + (e.message || e));
+    }
+    if (N().doc('logs', 'mt_' + id)) await N().del('logs', 'mt_' + id);
+    if ((camp().logPin || {})[id] || (camp().logHide || []).includes(id))
+      await saveCamp({ logPin: { [id]: null }, logHide: (camp().logHide || []).filter(x => x !== id) });
+    await load(true);
+    N().render();
+    N().toast('보관소에서 지웠어요');
   }
   /* 12-07: 손질 창 아래 줄 — 예전 ⋯ 메뉴의 GM 일(세션에 잇기 · PL 에게 숨기기 · 목록에서 빼기). 누르면 창을 닫고 act 로 */
   function editActsHtml(id, isMt) {
