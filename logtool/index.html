@@ -6771,6 +6771,7 @@ html.mtl-look.look-set .rail{position:fixed !important;left:0;right:0;bottom:0;m
 html.mtl-look #uxStat,html.mtl-look #uxPrint,html.mtl-look #saveHtml{display:none !important}
 }
 html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;border-color:transparent}
+html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
 </style>
 <script>
 (() => {
@@ -6797,6 +6798,26 @@ html.mtl-look.look-set .look-set-btn{background:var(--accent,#7a5);color:#fff;bo
     h.classList.toggle('look-set', v);
     const b = document.querySelector('.look-set-btn');
     if (b) b.textContent = v ? '⚙ 설정 닫기' : '⚙ 보기 설정';
+    return v;
+  };
+  /* 12-10 망령 「걍 여기서도 편집할 수 있게 해줘」: ?ed=1(세션 노트에서 GM 이 연 보는 창)이면 여기서 바로 편집 — 원본의 편집 모드를 켜고(되돌리기 단추도 보임),
+    끝낼 때 고친 게 있으면 보관소에 올린다(이 브라우저의 「올리기」 설정과 상관없이). 돌려주는 값 = 편집 중인지 */
+  const canEdit = q.get('ed') === '1';
+  let editFrom = 0;
+  window.MTL_LOOK_EDIT = async on => {
+    if (!canEdit || typeof S === 'undefined') return false;
+    const v = on == null ? !S.edit : !!on;
+    if (!v && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const log = S.logs && S.logs[S.cur];
+    if (v && !S.edit) editFrom = (log && log.updated) || 0;
+    if (v !== !!S.edit) document.getElementById('editBtn').click();
+    document.documentElement.classList.toggle('look-edit', v);
+    if (!v && log && (log.updated || 0) > editFrom && window.MTL_DB) {
+      editFrom = log.updated;
+      await window.MTL_DB.upload(S.cur);
+      const st = window.MTL_DB.stOf(S.cur);
+      toast(st === 'err' ? '보관소에 올리지 못했어요 — 이 브라우저에는 남아 있어요' : '고친 것을 보관소에 저장했어요');
+    }
     return v;
   };
   const bar = document.querySelector('.main>.bar');

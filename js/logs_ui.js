@@ -132,7 +132,7 @@
   };
   const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261210g'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261210h'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -914,8 +914,24 @@
   /* 보는 창: 정리기를 구경 모드(?look=1 — 넣기 · 고치기 · 올리기 도구 없이 목록 · 스타일 · 표시 옵션 · 찾기 · 인쇄)로 띄운다 */
   const lookUrl = id => {
     const hid = N().gm() ? [] : camp().logHide || [];
-    return toolUrl(id) + '&look=1' + (hid.length ? '&hide=' + encodeURIComponent(hid.join(',')) : '');
+    return toolUrl(id) + '&look=1' + (N().gm() ? '&ed=1' : '') + (hid.length ? '&hide=' + encodeURIComponent(hid.join(',')) : '');
   };
+  /* 12-10 망령 「걍 여기서도 편집할 수 있게 해줘」: 보는 창의 ✏️ 편집 = 안의 정리기(ui-addon MTL_LOOK_EDIT)를 편집 모드로. 닫거나 넘기기 전에 끝내서 저장한다 */
+  async function lookEdit(ov, on) {
+    const fr = ov && ov.querySelector('iframe');
+    const w = fr && fr.contentWindow;
+    if (!w || !w.MTL_LOOK_EDIT) return false;
+    const v = await w.MTL_LOOK_EDIT(on);
+    ov.classList.toggle('editing', v);
+    const b = ov.querySelector('[data-lgv="ed"]');
+    if (b) b.innerHTML = v ? '✓<span class="lgv-tx"> 편집 끝내기</span>' : '✏️<span class="lgv-tx"> 편집</span>';
+    return v;
+  }
+  async function lookLeave(fn) {
+    const ov = document.getElementById('lgView');
+    if (ov && ov.classList.contains('editing')) await lookEdit(ov, false);
+    fn();
+  }
   /* 12-06 검토: 보는 창에서 앞 · 뒤 로그로 (카드 판에 보이는 차례 그대로 — U.seq) */
   function lookStep(r, d) {
     const nav = U.seq.filter(id => mine().some(x => x.id === id));
@@ -929,7 +945,7 @@
     const nav = U.seq.includes(r.id) ? U.seq : [];
     const ov = document.createElement('div');
     ov.id = 'lgView';
-    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 편집 화면으로 — 줄 고치기 · 지우기">📝<span class="lgv-tx"> 정리기로</span></button><button type="button" class="btn sm ghost" data-lgv="del" title="이 로그 지우기">🗑</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
+    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm" data-lgv="ed" title="여기서 바로 고치기 — 글자를 눌러 고치고, 줄에 올리면 줄 추가 · 속성 · 삭제. 끝내면 보관소에 저장">✏️<span class="lgv-tx"> 편집</span></button><button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 전체 화면으로">📝<span class="lgv-tx"> 정리기로</span></button><button type="button" class="btn sm ghost" data-lgv="del" title="이 로그 지우기">🗑</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
    <div class="lgv-body"><div class="lgv-load"><span class="lg-spin"></span>로그를 펴는 중…</div><iframe title="로그 보기" src="${esc(lookUrl(r.id))}"></iframe></div></div>`;
     if (quick) ov.classList.add('on', 'quick');
     document.body.appendChild(ov);
@@ -939,12 +955,13 @@
     const fr = ov.querySelector('iframe');
     fr.onload = () => setTimeout(() => ov.classList.add('ready'), 250);
     ov.onclick = e => {
-      if (e.target === ov) return closeLook();
+      if (e.target === ov) return lookLeave(closeLook);
       const b = e.target.closest('[data-lgv]');
       if (!b) return;
-      if (b.dataset.lgv === 'x') closeLook();
-      else if (b.dataset.lgv === 'prev' || b.dataset.lgv === 'next') lookStep(r, b.dataset.lgv === 'prev' ? -1 : 1);
-      else if (b.dataset.lgv === 'edit') openTool(r.id);
+      if (b.dataset.lgv === 'x') lookLeave(closeLook);
+      else if (b.dataset.lgv === 'prev' || b.dataset.lgv === 'next') lookLeave(() => lookStep(r, b.dataset.lgv === 'prev' ? -1 : 1));
+      else if (b.dataset.lgv === 'ed') lookEdit(ov);
+      else if (b.dataset.lgv === 'edit') lookLeave(() => openTool(r.id));
       else if (b.dataset.lgv === 'del') {
         closeLook();
         act('del', { dataset: { id: r.id } });
@@ -964,8 +981,9 @@
   document.addEventListener('keydown', e => {
     const ov = document.getElementById('lgView');
     if (!ov || document.querySelector('.modal')) return;
-    if (e.key === 'Escape') closeLook();
-    else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ov._row) lookStep(ov._row, e.key === 'ArrowLeft' ? -1 : 1);
+    if (e.key === 'Escape') lookLeave(closeLook);
+    else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ov._row)
+      lookLeave(() => lookStep(ov._row, e.key === 'ArrowLeft' ? -1 : 1));
   });
   /* 12-06 로그 정리기를 이 탭 위에 띄운다: 화면 전체를 덮는 판(본문 다시 그리기와 따로 — 노트가 다시 그려도 정리기가 새로 불러와지지 않게).
     정리기의 「노트 그림 잇기」는 MKM_CHARS(이 캠페인 인물 · 이어 둔 제작기 트레이너 · 포켓몬 그림)를 읽는다 */
