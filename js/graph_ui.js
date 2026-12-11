@@ -1373,6 +1373,9 @@
           two: !!r.two,
           label: r.label || '',
           note: r.note || '',
+          log: Array.isArray(raw.log) ? raw.log.filter(x => x && x.t) : [],
+          rank: raw.om && raw.om.rank != null ? +raw.om.rank : null,
+          shock: !!(raw.om && raw.om.shock),
           vis: r._vis,
           mine: raw.a === sid
         };

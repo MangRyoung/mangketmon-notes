@@ -6,7 +6,9 @@
    - sheetSec(sid): 시트 은열쇠 카드 칸 오른쪽의 관계 칸 (univ_ui deckSec 이 부른다)
    - open(o): 관계 적기 · 고치기 창. 관계도 보드의 실 잇기 · 실 고치기(graph_ui newRel · editRel)도 이 창
    창은 한 번에 하나(CUR). 적던 글은 CUR.S 에 바로 담아 다시 그려도 남는다.
-   데이터는 관계도의 rels {a, b, label, kind, two, note} 그대로. GM 은 모든 실을, PL 은 제 시트에서 나가는 실(a = 제 좌석)만 (supabase/patch_2026-12-11_관계_PL.sql). */
+   데이터는 관계도의 rels {a, b, label, kind, two, note, log, om} — 11:11 망령 「관계글이 한 칸이어서야 · 있었던 일들을 여럿 적으면서 추가」「메모는 왜 저리 넓은」「랭크 설정」:
+   log = [{t, at}] 있었던 일(여러 줄, 더해 감) · om = {rank 0~10, shock} 웹툴 관계도의 랭크 · 쇼크(notes_link 가 주고받는 자리) · 메모는 두 줄.
+   저장할 때 원래 문서의 다른 칸은 그대로 둔다. GM 은 모든 실을, PL 은 제 시트에서 나가는 실(a = 제 좌석)만 (supabase/patch_2026-12-11_관계_PL.sql). */
 'use strict';
 window.NT_REL = (() => {
   const N = () => window.NT;
@@ -39,9 +41,16 @@ window.NT_REL = (() => {
   function card(x) {
     const k = kindOf(x.kind);
     const lock = x.vis === 'gm' ? '<em>🔒 GM만</em>' : x.vis && x.vis !== 'pub' ? '<em>👤 전용</em>' : '';
-    const body = `${face(x)}<span class="ux-rlt"><b>${esc(x.name)}${lock}</b><span class="ux-rlk">${dirOf(x)} ${esc(k[1])}</span><span class="ux-rll">${esc(x.label || '—')}</span>${x.note ? `<small>${esc(x.note)}</small>` : ''}</span>`;
+    const rank = x.rank != null ? `<span class="ux-rlr ${x.shock ? 'shock' : ''}">${x.shock ? '⚡' : ''}R${x.rank}</span>` : '';
+    const log = x.log.length
+      ? `<ul class="ux-rlog">${x.log
+          .slice(-2)
+          .map(l => `<li>${esc(l.t)}</li>`)
+          .join('')}${x.log.length > 2 ? `<li class="more">외 ${x.log.length - 2}줄</li>` : ''}</ul>`
+      : '';
+    const body = `${face(x)}<span class="ux-rlt"><b>${esc(x.name)}${lock}${rank}</b><span class="ux-rlk">${dirOf(x)} ${esc(k[1])}</span><span class="ux-rll">${esc(x.label || '—')}</span>${log}</span>`;
     return N().gm() || x.mine
-      ? `<button type="button" class="ux-rlc" style="--rc:${k[2]}" data-relid="${esc(x.id)}" title="관계 고치기">${body}</button>`
+      ? `<button type="button" class="ux-rlc" style="--rc:${k[2]}" data-relid="${esc(x.id)}" title="${esc(x.note || '관계 고치기')}">${body}</button>`
       : `<div class="ux-rlc" style="--rc:${k[2]}">${body}</div>`;
   }
   const count = sid => (GR() ? GR().relsOf(sid).length : 0);
@@ -73,6 +82,9 @@ window.NT_REL = (() => {
       label: r ? r.label || '' : '',
       note: r ? r.note || '' : '',
       two: !!(r && r.two),
+      log: r && Array.isArray(r.log) ? r.log.filter(x => x && x.t).map(x => Object.assign({}, x)) : [],
+      rank: r && r.om && r.om.rank != null ? +r.om.rank : 1,
+      shock: !!(r && r.om && r.om.shock),
       vis: r ? (N().doc('rels', o.id) || {}).vis || 'pub' : G ? 'gm' : 'pl:' + N().me(),
       pick: !r && !o.b,
       q: ''
@@ -102,12 +114,31 @@ window.NT_REL = (() => {
       )
       .join('');
   }
+  /* 랭크 0~10 칸(누르면 그 랭크, 지금 랭크를 다시 누르면 하나 내림) · ⚡ 쇼크 — 웹툴 관계도와 같은 값 */
+  function rankHtml(S) {
+    const pips = [...Array(10)]
+      .map((_, i) => `<button type="button" class="${i < S.rank ? 'on' : ''}" data-rlrank="${i + 1}" title="R${i + 1}"></button>`)
+      .join('');
+    return `<div class="lbl">랭크<div class="ux-rlrank"><b>R${S.rank}</b><span class="ux-rlpips">${pips}</span><button type="button" class="ux-rlshock ${S.shock ? 'on' : ''}" data-rlshock title="쇼크 — 관계가 흔들린 상태">⚡ 쇼크</button></div></div>`;
+  }
+  /* 있었던 일: 한 줄씩 더해 간다. Enter = 아래에 한 줄 더 */
+  function logHtml(S) {
+    const rows = S.log
+      .map(
+        (l, i) =>
+          `<div class="ux-rlli"><span class="ux-rln">${i + 1}</span><input type="text" data-rllog="${i}" value="${esc(l.t)}" placeholder="있었던 일"><button type="button" data-rllogdel="${i}" title="이 줄 지우기">×</button></div>`
+      )
+      .join('');
+    return `<div class="lbl">있었던 일 ${S.log.length ? `<small>${S.log.length}</small>` : ''}<div class="ux-rllog">${rows}<button type="button" class="ux-rlladd" data-rllogadd>＋ 있었던 일 더하기</button></div></div>`;
+  }
   function formHtml(S) {
     return `<div class="ux-rlform ${S.b ? '' : 'wait'}">${pairHtml(S)}
-   <label class="lbl">관계 글<input type="text" data-rlf="label" value="${esc(S.label)}" placeholder="예: 예언에 의지해 마을을 지킨다"></label>
+   <label class="lbl">한 줄 관계<input type="text" data-rlf="label" value="${esc(S.label)}" placeholder="예: 소꿉친구 · 빚진 사이 (관계도 선 위 글)"></label>
    <div class="lbl">종류<div class="ux-rlkinds">${kindsHtml(S)}</div></div>
+   ${rankHtml(S)}
+   ${logHtml(S)}
    <div class="ux-rlrow"><label class="lbl">공개${visSel(S.vis)}</label><label class="chk"><input type="checkbox" data-rlf="two" ${S.two ? 'checked' : ''}> 양방향 (↔)</label></div>
-   <label class="lbl">메모<textarea rows="3" data-rlf="note">${esc(S.note)}</textarea></label>
+   <label class="lbl">메모<textarea rows="2" data-rlf="note" placeholder="GM 참고 등">${esc(S.note)}</textarea></label>
    <div class="row" style="margin-top:4px">${S.id ? '<button type="button" class="btn danger ghost sm" data-rldel>관계 지우기</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" data-rlclose>그만두기</button><button type="button" class="btn pri" data-rlok>저장</button></div></div>`;
   }
   /* 고르기: 분류 칩(켜고 끄기) · 묶기(분류 · 소속) · 이름 찾기 · 접히는 폴더 */
@@ -203,7 +234,18 @@ window.NT_REL = (() => {
   async function save() {
     const S = CUR.S;
     if (!S.b) return N().toast('관계를 이을 상대를 먼저 골라 주세요');
-    const data = { a: S.a, b: S.b, label: S.label.trim(), kind: S.kind, two: S.two, note: S.note.trim() };
+    const old = S.id ? N().clone(N().data('rels', S.id) || {}) : {};
+    const log = S.log.map(l => Object.assign({}, l, { t: l.t.trim() })).filter(l => l.t);
+    const data = Object.assign(old, {
+      a: S.a,
+      b: S.b,
+      label: S.label.trim(),
+      kind: S.kind,
+      two: S.two,
+      note: S.note.trim(),
+      log,
+      om: Object.assign({}, old.om, { rank: S.rank, shock: S.shock })
+    });
     const ok = await N().put('rels', S.id || N().uid('r'), data, S.vis);
     if (ok !== false) N().closeModal();
   }
@@ -212,6 +254,12 @@ window.NT_REL = (() => {
     if (!(await N().confirmBox('이 관계선을 지울까요?', '지우기'))) return;
     await N().del('rels', id);
     N().closeModal();
+  }
+  function addLog() {
+    CUR.S.log.push({ t: '', at: Date.now() });
+    redraw();
+    const L = $$('[data-rllog]', curBox());
+    if (L.length) L[L.length - 1].focus();
   }
   /* 적기 칸 단추 */
   function onEditorClick(e) {
@@ -238,6 +286,22 @@ window.NT_REL = (() => {
       S.kind = kb.dataset.rlkind;
       $$('.ux-rlkb', curBox()).forEach(b => b.classList.toggle('on', b === kb));
       return;
+    }
+    const rb = t.closest('[data-rlrank]');
+    if (rb) {
+      const n = +rb.dataset.rlrank;
+      S.rank = S.rank === n ? n - 1 : n;
+      return redraw();
+    }
+    if (t.closest('[data-rlshock]')) {
+      S.shock = !S.shock;
+      return redraw();
+    }
+    if (t.closest('[data-rllogadd]')) return addLog();
+    const ld = t.closest('[data-rllogdel]');
+    if (ld) {
+      S.log.splice(+ld.dataset.rllogdel, 1);
+      return redraw();
     }
     const cb = t.closest('[data-rlcls]');
     if (cb) return toggleIn('off', cb.dataset.rlcls);
@@ -269,10 +333,16 @@ window.NT_REL = (() => {
     if (!CUR || !e.target.closest || !e.target.closest('.ux-rled')) return;
     const f = e.target.dataset.rlf;
     if (f === 'label' || f === 'note') CUR.S[f] = e.target.value;
+    if (e.target.dataset.rllog != null) CUR.S.log[+e.target.dataset.rllog].t = e.target.value;
     if (e.target.matches('.ux-rlq')) {
       CUR.S.q = e.target.value.trim();
       redraw(true);
     }
+  });
+  document.addEventListener('keydown', e => {
+    if (!CUR || e.key !== 'Enter' || e.isComposing || !e.target.closest || !e.target.matches('[data-rllog]')) return;
+    e.preventDefault();
+    addLog();
   });
   document.addEventListener('change', e => {
     if (!CUR || !e.target.closest || !e.target.closest('.ux-rled')) return;
