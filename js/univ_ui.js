@@ -723,21 +723,33 @@ window.NT_UNIV = (() => {
     if (!t) return '';
     const s3 = t.sk3 && typeof t.sk3 === 'object' ? t.sk3 : {};
     const V = (Array.isArray(t.vault) ? t.vault : []).filter(v => v && v.n);
-    if (!Object.keys(s3).length && !V.length && !(E && univ()) && !(t.deck || []).length) return '';
+    const R = window.NT_REL;
+    const rels = R ? R.sheetSec(id) : '';
+    if (!Object.keys(s3).length && !V.length && !(E && univ()) && !(t.deck || []).length && !(R && R.count(id))) return '';
     if (!MK().dbReady())
       MK()
         .db()
         .then(() => N().render());
-    const used = new Set(Object.values(s3));
     const slot = ([k, lab]) => {
       const n = s3[k];
       return `<div class="ux-sk k-${k}"><div class="ux-skh">${lab}</div>${n ? skTile(n, `data-ux="${E ? 'skpick' : 'skv'}" data-id="${esc(id)}" data-k="${k}"`) : `<button type="button" class="ux-ske" ${E ? `data-ux="skpick" data-id="${esc(id)}" data-k="${k}"` : 'disabled'}>${E ? '＋' : ''}<br>${lab} 카드</button>`}</div>`;
     };
-    return `<section class="ux-sec ux-deck"><h4 class="ux-h"><span>은열쇠 카드</span><small>체크 · 던전 · 배틀 · 예비</small><span class="sp"></span>${E ? '<small class="dim">칸을 누르면 그 종류 카드에서 고른다</small>' : ''}</h4>
-   <div class="ux-skrow"><div class="ux-skg">${SK3.map(slot).join('')}</div>
-   <div class="ux-skv"><div class="ux-skvh">카드 보관소 <small>${V.length}</small></div>
-   ${V.length ? `<div class="ux-skvl">${V.map(v => `<div class="ux-skvi">${skTile(v.n, `data-ux="skv" data-id="${esc(id)}" data-n="${esc(v.n)}"`, used.has(v.n) ? '칸' : '', true)}<small>${esc(v.src || '')}</small></div>`).join('')}</div>` : '<p class="small dim" style="margin:2px 0 0">시나리오 · 호감도 보상으로 받은 그 트레이너만의 특수 카드가 여기 들어와요 (웹툴 GM 「카드 건네주기」 · 제작기 「＋ 특수 카드」). 같은 종류 칸에 넣어 써요.</p>'}</div></div>
+    /* 12-11 망령 「카드 보관소 존나 칸 낭비중인데 관계를 저기다 … 카드 보관소는 대충 저기에 버튼」: 보관소는 머리줄 단추 → 창, 그 자리는 관계 칸(js/rel_ui.js NT_REL.sheetSec) */
+    return `<section class="ux-sec ux-deck"><h4 class="ux-h"><span>은열쇠 카드</span><small>체크 · 던전 · 배틀 · 예비</small><button type="button" class="btn xs ux-skvb" data-ux="vault" data-id="${esc(id)}" title="시나리오 · 호감도 보상으로 받은 이 트레이너만의 특수 카드">🗃 카드 보관소 <b>${V.length}</b></button><span class="sp"></span>${E ? '<small class="dim">칸을 누르면 그 종류 카드에서 고른다</small>' : ''}</h4>
+   <div class="ux-skrow"><div class="ux-skg">${SK3.map(slot).join('')}</div>${rels}</div>
    ${(t.deck || []).length ? `<p class="small dim" style="margin:6px 0 0">예전 덱 ${(t.deck || []).length}종은 제작기 「예전 덱 관리」에 남아 있어요.</p>` : ''}</section>`;
+  }
+  function vaultView(id) {
+    const t = MK().trainer(id);
+    if (!t) return;
+    const V = (Array.isArray(t.vault) ? t.vault : []).filter(v => v && v.n);
+    const used = new Set(Object.values(t.sk3 && typeof t.sk3 === 'object' ? t.sk3 : {}));
+    N().openModal(
+      `<div class="mhead"><h2>${esc(t.name || '')} · 카드 보관소 <small>${V.length}</small></h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
+   ${V.length ? `<div class="ux-skvl">${V.map(v => `<div class="ux-skvi">${skTile(v.n, `data-ux="skv" data-id="${esc(id)}" data-n="${esc(v.n)}"`, used.has(v.n) ? '칸' : '', true)}<small>${esc(v.src || '')}</small></div>`).join('')}</div>` : ''}
+   <p class="small dim" style="margin:8px 0 0">시나리오 · 호감도 보상으로 받은 그 트레이너만의 특수 카드가 여기 들어와요 (웹툴 GM 「카드 건네주기」 · 제작기 「＋ 특수 카드」). 같은 종류 칸에 넣어 써요.</p>`,
+      'wide'
+    );
   }
   function skPick(id, k) {
     const t = MK().trainer(id);
@@ -1150,6 +1162,10 @@ window.NT_UNIV = (() => {
       e.preventDefault();
       if (!canEd(id)) return;
       return sformEdit(id, a === 'sfadd' ? -1 : +b.dataset.i);
+    }
+    if (a === 'vault') {
+      e.preventDefault();
+      return vaultView(id);
     }
     if (a === 'skv') {
       e.preventDefault();

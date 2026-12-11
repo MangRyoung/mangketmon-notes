@@ -1221,79 +1221,6 @@ window.NT_PHONE = (() => {
       em.textContent = n;
     });
   }
-  /* ===== 12-11 망령 「시트 여기 쪽에 칸도 남는데 관계도랑 연동해서 해당 캐릭터 관계 적고 한눈에 볼 수 있는 칸」 → 10:48 「관계도 UI 꼬라지 꼭 이래야겠어」 =====
-    휴대폰 칸 안에 바로 펼쳐 두는 관계 칸(창을 따로 열지 않는다). 관계도(rels)를 그대로 읽고 쓴다(NT_GRAPH). 웹툴 방이 안 이어져 있어도 보인다.
-    카드를 누르면 관계 고치기, ＋ 는 상대 고르기. GM 은 모든 실을, PL 은 제 시트에서 나가는 실만 고친다(supabase/patch_2026-12-11_관계_PL.sql) */
-  const GR = () => window.NT_GRAPH;
-  const relCanWrite = sid => N().gm() || N().me() === sid;
-  const relFace = (x, cls) =>
-    `<i class="ntph-av ${cls || ''}" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc([...(x.name || '?')][0] || '?')}</i>`;
-  const relDir = x => (x.two ? '↔' : x.out ? '→' : '←');
-  function relCard(x) {
-    const c = (GR().RK.find(k => k[0] === x.kind) || GR().RK[0])[2];
-    const lock = x.vis === 'gm' ? ' 🔒' : x.vis && x.vis !== 'pub' ? ' 👤' : '';
-    const tip = [x.label, x.note].filter(Boolean).join('\n');
-    const body = `${relFace(x, 'sm')}<span><b>${esc(x.name)}${lock}</b><small>${relDir(x)} ${esc(x.label || '—')}</small></span>`;
-    return N().gm() || x.mine
-      ? `<button type="button" class="ntph-rc" style="--rc:${c}" data-relid="${esc(x.id)}" title="${esc(tip || '관계 고치기')}">${body}</button>`
-      : `<div class="ntph-rc" style="--rc:${c}" title="${esc(tip)}">${body}</div>`;
-  }
-  function relSec(sid) {
-    if (!GR() || !GR().relsOf) return '';
-    const L = GR().relsOf(sid);
-    const add = relCanWrite(sid)
-      ? `<button type="button" class="ntph-rlb" data-reladd="${esc(sid)}" title="${N().gm() ? '관계 적기' : '관계 적기 — 내 캐릭터에서 나가는 관계(→)만 적고 고쳐요'}">＋</button>`
-      : '';
-    return `<div class="ntph-rels"><div class="ntph-rlh"><b>관계</b>${L.length ? `<small>${L.length}</small>` : ''}<span class="sp"></span>${add}<button type="button" class="ntph-rlb" data-relgo="${esc(sid)}" title="관계도에서 보기">🕸</button></div>${
-      L.length ? `<div class="ntph-rlg">${L.map(relCard).join('')}</div>` : `<div class="ntph-pe">아직 적은 관계가 없어요.</div>`
-    }</div>`;
-  }
-  /* 상대 고르기: 관계도 노드 전부(이름 찾기). 이미 이어진 사람은 「이어짐」 표시 — 다른 방향으로 또 이을 수 있다 */
-  function pickRel(sid) {
-    const T = GR().relTargets(sid);
-    const linked = new Set(
-      GR()
-        .relsOf(sid)
-        .map(x => x.o)
-    );
-    const md = N().openModal(
-      `<div class="mhead"><h2>누구와의 관계?</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <input type="search" class="ntph-rlq" placeholder="이름 찾기" data-nodirty><div class="ntph-rlp"></div>`,
-      'ntph-relm'
-    );
-    const draw = q => {
-      const L = T.filter(x => !q || x.name.toLowerCase().includes(q.toLowerCase()));
-      $('.ntph-rlp', md).innerHTML = L.length
-        ? L.map(
-            x =>
-              `<button type="button" data-pick="${esc(x.id)}">${relFace(x, 'sm')}<span>${esc(x.name)}</span>${linked.has(x.id) ? '<small>이어짐</small>' : ''}</button>`
-          ).join('')
-        : '<div class="ntph-pe">찾는 이름이 없어요.</div>';
-    };
-    draw('');
-    $('.ntph-rlq', md).addEventListener('input', e => draw(e.target.value.trim()));
-    md.addEventListener('click', e => {
-      const b = e.target.closest('[data-pick]');
-      if (b) GR().relNew(sid, b.dataset.pick);
-    });
-  }
-  function relClick(e) {
-    const r = e.target.closest('[data-relid]');
-    if (r) {
-      GR().editRel(r.dataset.relid);
-      return true;
-    }
-    const a = e.target.closest('[data-reladd]');
-    if (a) {
-      pickRel(a.dataset.reladd);
-      return true;
-    }
-    const g = e.target.closest('[data-relgo]');
-    if (!g) return false;
-    N().go('graph');
-    setTimeout(() => GR().focus(GR().nodeOf(g.dataset.relgo)), 0);
-    return true;
-  }
   /* 10-29 망령: 대학 시트 아래 휴대폰 칸 — 방 코드 · 파티원 · 최근 문자. 누르면 휴대폰 창의 그 화면으로 */
   function panelIn(sid) {
     const room = omRoom();
@@ -1302,21 +1229,15 @@ window.NT_PHONE = (() => {
     if (!room)
       return (
         head() +
-        `<div class="ntph-pe">이 캠페인에 웹툴 방이 이어져 있지 않아요.<br><small>${N().gm() ? '설정 탭 「세 도구 잇기 → 웹툴 방」에서 이으면 파티 · 문자를 여기서 봐요.' : 'GM 이 웹툴 방을 이으면 파티 · 문자가 여기 떠요.'}</small></div>` +
-        relSec(sid)
+        `<div class="ntph-pe">이 캠페인에 웹툴 방이 이어져 있지 않아요.<br><small>${N().gm() ? '설정 탭 「세 도구 잇기 → 웹툴 방」에서 이으면 파티 · 문자를 여기서 봐요.' : 'GM 이 웹툴 방을 이으면 파티 · 문자가 여기 떠요.'}</small></div>`
       );
     if (!PH.st)
-      return (
-        head() +
-        `<div class="ntph-pe">${PH.err ? '웹툴 방을 읽지 못했어요<br><small>' + esc(PH.err) + '</small>' : '불러오는 중…'}</div>` +
-        relSec(sid)
-      );
+      return head() + `<div class="ntph-pe">${PH.err ? '웹툴 방을 읽지 못했어요<br><small>' + esc(PH.err) + '</small>' : '불러오는 중…'}</div>`;
     const t = trOf(sid);
     if (!t)
       return (
         head() +
-        `<div class="ntph-pe">웹툴 방 명단에 이 트레이너가 아직 없어요.<br><small>${N().gm() ? '시트의 「⚔ 웹툴로」로 명단에 넣으면 휴대폰이 생겨요.' : '웹툴 시트 탭에서 「내 파티 불러오기」를 하면 휴대폰이 생겨요.'}</small></div>` +
-        relSec(sid)
+        `<div class="ntph-pe">웹툴 방 명단에 이 트레이너가 아직 없어요.<br><small>${N().gm() ? '시트의 「⚔ 웹툴로」로 명단에 넣으면 휴대폰이 생겨요.' : '웹툴 시트 탭에서 「내 파티 불러오기」를 하면 휴대폰이 생겨요.'}</small></div>`
       );
     const me = t.id,
       code = codeOf(me),
@@ -1334,7 +1255,7 @@ window.NT_PHONE = (() => {
      .map(x => av(x.id, 'sm'))
      .join(
        ''
-     )}</span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="sms"><i>💬</i><span><b>문자${un ? `<em>${un}</em>` : ''}</b><small>${rooms(me).length}개 방</small></span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="bbs"><i>📋</i><span><b>게시판</b><small>학교 게시판</small></span></button>${relSec(sid)}</div>
+     )}</span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="sms"><i>💬</i><span><b>문자${un ? `<em>${un}</em>` : ''}</b><small>${rooms(me).length}개 방</small></span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="bbs"><i>📋</i><span><b>게시판</b><small>학교 게시판</small></span></button></div>
    ${
      rs.length
        ? rs
@@ -1367,10 +1288,6 @@ window.NT_PHONE = (() => {
     return `<button type="button" class="btn xs ntph-btn" data-phone="${esc(sid)}" title="웹툴 방의 이 트레이너 휴대폰 (파티 · 문자)">📱 휴대폰${n ? `<em>${n}</em>` : ''}</button>`;
   }
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('.ntph-rels, .ntph-relm') && GR() && relClick(e)) {
-      e.preventDefault();
-      return;
-    }
     const b = e.target.closest && e.target.closest('[data-phone]');
     if (!b) return;
     e.preventDefault();

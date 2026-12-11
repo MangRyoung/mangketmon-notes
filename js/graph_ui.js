@@ -934,71 +934,9 @@
     });
     await N().putMany(rows);
   }
-  /* vis: 새 실의 공개 — 기본 GM만 (시트 휴대폰 칸에서 PL 이 적으면 「나와 GM만」) */
-  async function newRel(a, b, vis) {
-    const id = N().uid('r');
-    const ok = await N().put('rels', id, { a, b, label: '', kind: '', two: false, note: '' }, vis || 'gm');
-    if (ok === false) return;
-    editRel(id);
-    N().armDraft('rels', id);
-  }
-  /* 12-11 망령 「시트 휴대폰 칸에 관계도랑 연동해서 관계 적기」: PL 은 제 시트에서 나가는 실(a = 제 자리)만 고친다 — 방향은 못 바꾸고, 공개는 「나와 GM만 · 모두」 */
-  function relVisSelect(cur) {
-    if (N().gm()) return N().visSelect(cur, 'rlVis', { noPl: true });
-    const me = 'pl:' + N().me();
-    const o = [
-      [me, '👤 나와 GM만'],
-      ['pub', '👥 모두']
-    ];
-    return `<select class="vissel" id="rlVis" data-vis title="공개 설정">${o.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  }
-  function editRel(id) {
-    const r = N().data('rels', id);
-    if (!r) return;
-    const a = pn(r.a),
-      b = pn(r.b);
-    const G = N().gm();
-    const md = N().openModal(
-      `<div class="mhead"><h2>관계 고치기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <div class="relline"><b>${esc(a ? a.title : '?')}</b> → <b>${esc(b ? b.title : '?')}</b> ${G ? '<button class="btn xs ghost" id="rlSwap">↔ 방향 바꾸기</button>' : ''}</div>
-   <div class="mrow"><label class="lbl">관계 (선 위 글)<input id="rlLabel" type="text" value="${esc(r.label || '')}" placeholder="예: 예언에 의지해 마을을 지킨다"></label><label class="lbl">종류<select id="rlKind">${RK.map(([k, l]) => `<option value="${k}" ${k === (r.kind || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="lbl">공개${relVisSelect(N().doc('rels', id).vis)}</label></div>
-   <label class="chk"><input type="checkbox" id="rlTwo" ${r.two ? 'checked' : ''}> 양방향 (↔)</label>
-   <label class="lbl" style="margin-top:6px">메모<textarea id="rlNote" rows="3">${esc(r.note || '')}</textarea></label>
-   <div class="row" style="margin-top:14px"><button class="btn danger ghost sm" id="rlDel">관계 지우기</button><span class="sp"></span><button class="btn pri" id="rlOk">저장</button></div>`
-    );
-    let A = r.a,
-      B = r.b;
-    if (G)
-      $('#rlSwap', md).onclick = () => {
-        [A, B] = [B, A];
-        $('.relline b:first-child', md).textContent = ttl(A);
-        $('.relline b:nth-of-type(2)', md).textContent = ttl(B);
-      };
-    $('#rlOk', md).onclick = async () => {
-      const ok = await N().put(
-        'rels',
-        id,
-        {
-          a: A,
-          b: B,
-          label: $('#rlLabel', md).value.trim(),
-          kind: $('#rlKind', md).value,
-          two: $('#rlTwo', md).checked,
-          note: $('#rlNote', md).value.trim()
-        },
-        $('#rlVis', md).value
-      );
-      if (ok === false) return;
-      U.sel = id;
-      N().closeModal();
-    };
-    $('#rlDel', md).onclick = async () => {
-      if (!(await N().confirmBox('이 관계선을 지울까요?', '지우기'))) return;
-      await N().del('rels', id);
-      U.sel = '';
-      N().closeModal();
-    };
-  }
+  /* 12-11: 관계 적기 · 고치기 창은 시트 관계 칸과 같이 js/rel_ui.js (NT_REL) 하나로 */
+  const newRel = (a, b) => window.NT_REL.open({ a, b });
+  const editRel = id => window.NT_REL.open({ id });
   /* ---- 코르크보드 ---- */
   /* 11-05 망령 「예쁘게 정리 좀 하고 정리 버튼도 만들어」 → 17:42 「너무 1자로 세워뒀다 · 실끼리 묶어야 되니 적당히 느낌있게 · 같은 PL 의 캐릭터는 비슷한 위치에 묶으면」:
     보드 「⇲ 정리」 — 묶음(같은 PL · PL 없는 시트는 분류 · 항목은 편/종류)마다 한 무리로 모으고, 실로 많이 이어진 무리끼리 가깝게 둥글게 놓은 뒤
@@ -1441,31 +1379,33 @@
       })
       .sort((x, y) => RK.findIndex(k => k[0] === x.kind) - RK.findIndex(k => k[0] === y.kind) || x.name.localeCompare(y.name, 'ko'));
   }
-  /* 실을 이을 수 있는 상대 = 「인물」 항목 + 시트(거르기 무시) — 그 시트 자신은 뺀다. 12-11: 세계관 · 설정 항목은 빼고 */
+  /* 실을 이을 수 있는 상대 = 「인물」 항목 + 시트(거르기 무시) — 그 시트 자신은 뺀다.
+    12-11 망령: 세계관 · 설정 항목은 빼고, 「비공개 NPC들도 뜨고 있는데?」 → 「모두」 공개인 것만 */
   function relTargets(sid) {
     const D = dupSheet();
     const me = nodeOf(sid);
     return N()
       .list('ents')
       .filter(e => (window.NT_ENTS ? NT_ENTS.ety(e) : e.type) === '인물')
+      .map(e => Object.assign({ _vis: (N().doc('ents', e.id) || {}).vis }, e))
       .concat(sheetNodes().filter(x => !D.has(x.id)))
-      .filter(e => e.id !== me && e.id !== sid)
-      .map(e => ({ id: e.id, name: e.title || '?', img: e.face || e.photo || '', cls: clsOfNode(e) }))
+      .filter(e => e.id !== me && e.id !== sid && e._vis === 'pub')
+      .map(e => ({ id: e.id, name: e.title || '?', img: e.face || e.photo || '', cls: clsOfNode(e), teams: e.teams || [] }))
       .sort((x, y) => x.name.localeCompare(y.name, 'ko'));
-  }
-  /* 시트에서 새 실: GM 은 보드와 같이 「GM만」으로, PL 은 제 자리에서 나가는 실을 「나와 GM만」으로 */
-  function relNew(sid, b) {
-    const G = N().gm();
-    return newRel(G ? nodeOf(sid) : sid, b, G ? 'gm' : 'pl:' + sid);
   }
   N().MOD.graph = { render };
   window.NT_GRAPH = {
     RK,
     relsOf,
     relTargets,
-    relNew,
-    editRel,
     nodeOf,
+    title: ttl,
+    face: id => {
+      const p = pn(id) || {};
+      return p.face || p.photo || '';
+    },
+    clsName: c => C().name(c),
+    clsColor: c => C().color(c),
     focus: id => {
       U.hl = id;
       U.sel = '';
