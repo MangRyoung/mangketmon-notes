@@ -1334,7 +1334,7 @@ window.NT_PHONE = (() => {
      .map(x => av(x.id, 'sm'))
      .join(
        ''
-     )}</span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="sms"><i>💬</i><span><b>문자${un ? `<em>${un}</em>` : ''}</b><small>${rooms(me).length}개 방</small></span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="bbs"><i>📋</i><span><b>게시판</b><small>학교 게시판</small></span></button></div>${relSec(sid)}
+     )}</span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="sms"><i>💬</i><span><b>문자${un ? `<em>${un}</em>` : ''}</b><small>${rooms(me).length}개 방</small></span></button><button type="button" class="ntph-pa" data-phone="${esc(sid)}" data-phscr="bbs"><i>📋</i><span><b>게시판</b><small>학교 게시판</small></span></button>${relSec(sid)}</div>
    ${
      rs.length
        ? rs

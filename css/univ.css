@@ -245,8 +245,10 @@ html[data-skin="univ"] .ux-ph{--pp:rgba(255,255,255,.45);--pl:#c9b994}
 .ntph-pm{display:flex;margin-left:auto}
 .ntph-pm .ntph-av{width:24px;height:24px;font-size:11px;margin-left:-6px;box-shadow:0 0 0 2px var(--pp)}
 .ux-ph .ntph-row{padding:6px 4px}
-/* 12-11 관계 칸 — 휴대폰 칸 안에 바로 펼친다 (파티 · 문자 · 게시판은 넓으면 한 줄에 셋) */
-.ux-ph .ntph-papps{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+/* 12-11 관계 칸 — 휴대폰 칸 안에 바로 펼친다. 웹툴 방이 있으면 게시판 옆 빈칸(오른쪽 둘째 줄)부터 아래로 */
+.ux-ph .ntph-papps{align-items:start}
+.ntph-papps>.ntph-rels{grid-column:2;grid-row:2/span 3;margin:0;padding:6px 8px 8px;border:1px solid var(--pl);border-radius:10px;align-self:stretch}
+.ntph-papps>.ntph-rels .ntph-rlg{grid-template-columns:1fr}
 .ntph-rels{margin:4px 0 8px;padding-top:8px;border-top:1px dashed var(--pl)}
 .ntph-rlh{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px}
 .ntph-rlh small{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pp);color:var(--pm);font-size:11px}
