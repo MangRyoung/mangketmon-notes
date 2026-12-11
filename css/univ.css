@@ -636,15 +636,18 @@ button.ux-rlc:hover{border-color:var(--line2,rgba(0,0,0,.3));background:rgba(127
 .ux-rlk{font-size:11.5px;font-weight:700;color:var(--rc,#9aa0a6)}
 .ux-rll{font-size:14px;line-height:1.45}
 .ux-rlt small{font-size:12px;opacity:.7;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-/* 관계 적기 창 (js/rel_ui.js) — 고르는 동안은 왼쪽 고르기 · 오른쪽 적기 두 칸 */
+/* 관계 적기 칸 (js/rel_ui.js) — 시트에서는 관계 칸 안에서 바로, 관계도 보드에서는 같은 칸을 창에 담는다. 고르는 동안은 왼쪽 고르기 · 오른쪽 적기 */
+.ux-rels.editing{flex-basis:100%;min-width:0;border-left:0;padding-left:0}
+.ux-rled{container-type:inline-size;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(127,127,127,.05)}
 .modal.ux-relm{max-width:560px}
-.modal.ux-relm.picking{max-width:1040px;width:min(1040px,96vw)}
+.modal.ux-relm:has(.ux-rled.picking){max-width:1040px;width:min(1040px,96vw)}
+.modal.ux-relm .ux-rled{border:0;background:none;padding:0}
+.ux-rled>.ux-rlh b{font-size:15px}
 .ux-rle{display:grid;grid-template-columns:1fr;gap:18px}
-.ux-relm.picking .ux-rle{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr)}
-.ux-rlpick:empty{display:none}
+.ux-rled.picking .ux-rle{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
 .ux-rlform{display:flex;flex-direction:column;gap:10px;align-self:start}
-.ux-relm.picking .ux-rlform{position:sticky;top:0;padding-left:18px;border-left:1px solid var(--line)}
-.ux-rlform.wait>:not(.ux-rlpair){opacity:.45;pointer-events:none}
+.ux-rled.picking .ux-rlform{position:sticky;top:0;padding-left:18px;border-left:1px solid var(--line)}
+.ux-rlform.wait>:not(.ux-rlpair):not(.row){opacity:.45;pointer-events:none}
 .ux-rlform .lbl{display:flex;flex-direction:column;gap:5px}
 .ux-rlpair{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(127,127,127,.07)}
 .ux-rlwho{display:flex;align-items:center;gap:8px;min-width:0}
@@ -652,6 +655,7 @@ button.ux-rlc:hover{border-color:var(--line2,rgba(0,0,0,.3));background:rgba(127
 .ux-rlwho.none b{opacity:.5;font-weight:400}
 .ux-rlwho .ux-rlav{width:40px;height:40px;font-size:15px;box-shadow:none}
 .ux-rlarr{font-size:18px;opacity:.6}
+@container (max-width:700px){.ux-rled.picking .ux-rle{grid-template-columns:1fr}.ux-rled.picking .ux-rlform{position:static;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:14px}}
 .ux-rlkinds{display:flex;flex-wrap:wrap;gap:6px}
 .ux-rlkb{padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;box-shadow:inset 3px 0 0 var(--rc)}
 .ux-rlkb.on{background:var(--rc);border-color:var(--rc);color:#fff;font-weight:700;box-shadow:none}
@@ -682,7 +686,7 @@ button.ux-rlc:hover{border-color:var(--line2,rgba(0,0,0,.3));background:rgba(127
 .ux-rlpc b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ux-rlpc small{font-size:11.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ux-rlpc em{position:absolute;top:5px;right:7px;font-style:normal;font-size:10px;padding:0 5px;border-radius:6px;background:rgba(127,127,127,.2);opacity:.85}
-@media(max-width:760px){.ux-relm.picking .ux-rle{grid-template-columns:1fr}.ux-relm.picking .ux-rlform{position:static;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:14px}.ux-rlfs{max-height:46dvh}.ux-rlpg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(max-width:760px){.ux-rlfs{max-height:46dvh}.ux-rlpg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 .ux-skvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.ux-skvi{display:flex;flex-direction:column;gap:2px;min-width:0}.ux-skvi small{font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ux-skc{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;border-radius:8px}.ux-skc .skc{width:100%}.ux-skc:hover .skc{transform:translateY(-2px)}.ux-skc .skc{transition:transform .15s}.ux-skc:disabled{cursor:not-allowed}
 .ux-skc:focus-visible{outline:2px solid #b8932a;outline-offset:2px}

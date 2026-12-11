@@ -1,8 +1,10 @@
-/* ---------- 관계 칸 · 관계 적기 창 ----------
+/* ---------- 관계 칸 · 관계 적기 ----------
    12-11 망령 「시트 … 관계도랑 연동해서 해당 캐릭터 관계 적고 한눈에 볼 수 있는 칸」 → 「카드 보관소 칸 낭비중인데 관계를 저기다 큼직하게」
-   → 「UI 좀 더 꾸며봐 · 다다닥 붙이지 말고 · 필터링 · 폴더 관리」「PVP 애들이나 객원 같은건 꺼둘 수 있어야지」「클릭하고 새창 띄울 필욘 없잖아 · 같은 UI」.
-   - sheetSec(sid): 시트 은열쇠 카드 칸 오른쪽의 관계 칸 (univ_ui deckSec 이 부른다)
-   - open(o): 상대 고르기 + 관계 글 · 종류 · 공개 · 메모를 한 창에서. 관계도 보드의 실 잇기 · 실 고치기도 이 창을 쓴다(graph_ui newRel · editRel)
+   → 「UI 좀 더 꾸며봐 · 다다닥 붙이지 말고 · 필터링 · 폴더 관리」「PVP 애들이나 객원 같은건 꺼둘 수 있어야지」
+   → 「클릭하고 새창 띄울 필욘 없잖아 · 같은 UI」 → 11:04 「관계 클릭하면 여전히 새창으로」: 시트에서는 창을 띄우지 않고 관계 칸 안에서 그대로 적는다.
+   - sheetSec(sid): 시트 은열쇠 카드 칸 오른쪽의 관계 칸 (univ_ui deckSec 이 부른다). 적는 중이면 그 자리에 적기 칸(고르기 + 내용)
+   - open(o): 시트 관계 칸 안에서 열기. 관계도 보드(실 잇기 · 실 고치기, graph_ui newRel · editRel)는 시트가 없으니 같은 칸을 창에 담아 연다
+   적는 칸은 한 번에 하나(CUR). 다시 그려져도(실시간 갱신) 고르던 것 · 적던 글이 남게 CUR.S 에 들고 있는다.
    데이터는 관계도의 rels {a, b, label, kind, two, note} 그대로. GM 은 모든 실을, PL 은 제 시트에서 나가는 실(a = 제 좌석)만 (supabase/patch_2026-12-11_관계_PL.sql). */
 'use strict';
 window.NT_REL = (() => {
@@ -10,7 +12,7 @@ window.NT_REL = (() => {
   const { $, $$, esc, cssu } = window.NT;
   const GR = () => window.NT_GRAPH;
   const PREF_KEY = 'nt-relpick';
-  /* 고르기 창 설정 (이 브라우저만): off = 꺼 둔 분류, by = 묶는 기준(cls 분류 · team 소속), fold = 접어 둔 폴더 */
+  /* 고르기 설정 (이 브라우저만): off = 꺼 둔 분류, by = 묶는 기준(cls 분류 · team 소속), fold = 접어 둔 폴더 */
   const prefs = () => {
     try {
       return Object.assign({ off: [], by: 'cls', fold: [] }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}'));
@@ -29,6 +31,8 @@ window.NT_REL = (() => {
   const face = (x, cls) =>
     `<i class="ux-rlav ${cls || ''}" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc(x.empty ? '?' : [...(x.name || '?')][0] || '?')}</i>`;
   const dirOf = x => (x.two ? '↔' : x.out ? '→' : '←');
+  /* 지금 적는 칸: { sid (시트 칸이면), modal (보드 창이면), S: 상태 } */
+  let CUR = null;
 
   /* ===== 시트의 관계 칸 ===== */
   function card(x) {
@@ -42,6 +46,7 @@ window.NT_REL = (() => {
   const count = sid => (GR() ? GR().relsOf(sid).length : 0);
   function sheetSec(sid) {
     if (!GR()) return '';
+    if (CUR && CUR.sid === sid) return `<div class="ux-rels editing" data-relsid="${esc(sid)}">${editorHtml(CUR.S)}</div>`;
     const L = GR().relsOf(sid);
     const add = canWrite(sid)
       ? `<button type="button" class="btn xs" data-reladd="${esc(sid)}" title="${N().gm() ? '관계 적기' : '관계 적기 — 내 캐릭터에서 나가는 관계(→)만 적고 고쳐요'}">＋ 관계</button>`
@@ -49,32 +54,37 @@ window.NT_REL = (() => {
     const list = L.length
       ? `<div class="ux-rlg">${L.map(card).join('')}</div>`
       : '<p class="small dim" style="margin:2px 0 0">아직 적은 관계가 없어요.</p>';
-    return `<div class="ux-rels"><div class="ux-rlh"><b>관계</b>${L.length ? `<small>${L.length}</small>` : ''}<span class="sp"></span>${add}<button type="button" class="btn xs ghost" data-relgo="${esc(sid)}" title="관계도에서 보기">🕸 관계도</button></div>${list}</div>`;
+    return `<div class="ux-rels" data-relsid="${esc(sid)}"><div class="ux-rlh"><b>관계</b>${L.length ? `<small>${L.length}</small>` : ''}<span class="sp"></span>${add}<button type="button" class="btn xs ghost" data-relgo="${esc(sid)}" title="관계도에서 보기">🕸 관계도</button></div>${list}</div>`;
   }
 
-  /* ===== 관계 적기 · 고치기 창 ===== */
+  /* ===== 적기 칸 ===== */
   /* o = {id} 고치기 · {sid} 시트에서 새로(상대 고르기) · {a, b} 보드에서 새로(둘 다 정해짐) */
   function initState(o) {
     const r = o.id ? N().data('rels', o.id) : null;
     const G = N().gm();
     const self = o.sid ? (G ? GR().nodeOf(o.sid) : o.sid) : '';
+    const from = o.sid || (r ? r.a : o.a);
     return {
       id: o.id || '',
+      from,
       a: r ? r.a : o.a || self,
       b: r ? r.b : o.b || '',
       kind: r ? r.kind || '' : '',
+      label: r ? r.label || '' : '',
+      note: r ? r.note || '' : '',
+      two: !!(r && r.two),
       vis: r ? (N().doc('rels', o.id) || {}).vis || 'pub' : G ? 'gm' : 'pl:' + N().me(),
       pick: !r && !o.b,
       q: ''
     };
   }
   function visSel(cur) {
-    if (N().gm()) return N().visSelect(cur, 'rlVis', { noPl: true });
+    if (N().gm()) return N().visSelect(cur, '', { noPl: true });
     const o = [
       ['pl:' + N().me(), '👤 나와 GM만'],
       ['pub', '👥 모두']
     ];
-    return `<select class="vissel" id="rlVis" data-vis title="공개 설정">${o.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    return `<select class="vissel" data-vis title="공개 설정">${o.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   }
   const who = id => (id ? { name: GR().title(id), img: GR().face(id) } : { name: '누구와?', img: '', empty: true });
   function pairHtml(S) {
@@ -92,15 +102,15 @@ window.NT_REL = (() => {
       )
       .join('');
   }
-  function formHtml(S, r) {
-    return `${pairHtml(S)}
-   <label class="lbl">관계 글<input id="rlLabel" type="text" value="${esc((r && r.label) || '')}" placeholder="예: 예언에 의지해 마을을 지킨다"></label>
+  function formHtml(S) {
+    return `<div class="ux-rlform ${S.b ? '' : 'wait'}">${pairHtml(S)}
+   <label class="lbl">관계 글<input type="text" data-rlf="label" value="${esc(S.label)}" placeholder="예: 예언에 의지해 마을을 지킨다"></label>
    <div class="lbl">종류<div class="ux-rlkinds">${kindsHtml(S)}</div></div>
-   <div class="ux-rlrow"><label class="lbl">공개${visSel(S.vis)}</label><label class="chk"><input type="checkbox" id="rlTwo" ${r && r.two ? 'checked' : ''}> 양방향 (↔)</label></div>
-   <label class="lbl">메모<textarea id="rlNote" rows="3">${esc((r && r.note) || '')}</textarea></label>
-   <div class="row" style="margin-top:12px">${S.id ? '<button class="btn danger ghost sm" data-rldel>관계 지우기</button>' : ''}<span class="sp"></span><button class="btn pri" data-rlok>저장</button></div>`;
+   <div class="ux-rlrow"><label class="lbl">공개${visSel(S.vis)}</label><label class="chk"><input type="checkbox" data-rlf="two" ${S.two ? 'checked' : ''}> 양방향 (↔)</label></div>
+   <label class="lbl">메모<textarea rows="3" data-rlf="note">${esc(S.note)}</textarea></label>
+   <div class="row" style="margin-top:4px">${S.id ? '<button type="button" class="btn danger ghost sm" data-rldel>관계 지우기</button>' : ''}<span class="sp"></span><button type="button" class="btn ghost" data-rlclose>그만두기</button><button type="button" class="btn pri" data-rlok>저장</button></div></div>`;
   }
-  /* 고르기 칸: 분류 칩(켜고 끄기) · 묶기(분류 · 소속) · 이름 찾기 · 접히는 폴더 */
+  /* 고르기: 분류 칩(켜고 끄기) · 묶기(분류 · 소속) · 이름 찾기 · 접히는 폴더 */
   function groupsOf(T, by) {
     const M = new Map();
     for (const x of T) {
@@ -113,8 +123,18 @@ window.NT_REL = (() => {
     );
     return keys.map(k => ({ k, name: by === 'team' ? k : GR().clsName(k), color: by === 'team' ? '' : GR().clsColor(k), L: M.get(k) }));
   }
-  function pickHtml(S, T, linked) {
+  function pickCard(x, S, linked, by) {
+    const sub = by === 'team' ? GR().clsName(x.cls) : (x.teams || [])[0] || '';
+    return `<button type="button" class="ux-rlpc ${x.id === S.b ? 'on' : ''}" data-pick="${esc(x.id)}">${face(x)}<span><b>${esc(x.name)}</b><small>${esc(sub)}</small></span>${linked.has(x.id) ? '<em>이어짐</em>' : ''}</button>`;
+  }
+  function pickHtml(S) {
     const P = prefs();
+    const T = GR().relTargets(S.from);
+    const linked = new Set(
+      GR()
+        .relsOf(S.from)
+        .map(x => x.o)
+    );
     const cls = CLS_ORDER.filter(c => T.some(x => x.cls === c));
     const chips = cls
       .map(c => {
@@ -128,135 +148,168 @@ window.NT_REL = (() => {
       .map(g => {
         const fk = P.by + ':' + g.k;
         const shut = P.fold.includes(fk) && !q;
-        const cards = g.L.map(
-          x =>
-            `<button type="button" class="ux-rlpc ${x.id === S.b ? 'on' : ''}" data-pick="${esc(x.id)}">${face(x)}<span><b>${esc(x.name)}</b><small>${esc(P.by === 'team' ? GR().clsName(x.cls) : (x.teams || [])[0] || '')}</small></span>${linked.has(x.id) ? '<em>이어짐</em>' : ''}</button>`
-        );
-        return `<div class="ux-rlf ${shut ? 'shut' : ''}"><button type="button" class="ux-rlfh" data-rlfold="${esc(fk)}">${g.color ? `<i style="background:${g.color}"></i>` : '📁'}<b>${esc(g.name)}</b><small>${g.L.length}</small><span class="sp"></span><span class="ux-rlfa">${shut ? '▸' : '▾'}</span></button>${shut ? '' : `<div class="ux-rlpg">${cards.join('')}</div>`}</div>`;
+        const cards = shut ? '' : `<div class="ux-rlpg">${g.L.map(x => pickCard(x, S, linked, P.by)).join('')}</div>`;
+        return `<div class="ux-rlf ${shut ? 'shut' : ''}"><button type="button" class="ux-rlfh" data-rlfold="${esc(fk)}">${g.color ? `<i style="background:${g.color}"></i>` : '📁'}<b>${esc(g.name)}</b><small>${g.L.length}</small><span class="sp"></span><span class="ux-rlfa">${shut ? '▸' : '▾'}</span></button>${cards}</div>`;
       })
       .join('');
-    return `<div class="ux-rlbar"><input type="search" class="ux-rlq" placeholder="이름 찾기" value="${esc(S.q)}" data-nodirty><select class="ux-rlby" data-nodirty title="폴더로 묶는 기준"><option value="cls" ${P.by === 'cls' ? 'selected' : ''}>분류별 폴더</option><option value="team" ${P.by === 'team' ? 'selected' : ''}>소속별 폴더</option></select></div>
+    return `<div class="ux-rlpick"><div class="ux-rlbar"><input type="search" class="ux-rlq" placeholder="이름 찾기" value="${esc(S.q)}" data-nodirty><select class="ux-rlby" data-nodirty title="폴더로 묶는 기준"><option value="cls" ${P.by === 'cls' ? 'selected' : ''}>분류별 폴더</option><option value="team" ${P.by === 'team' ? 'selected' : ''}>소속별 폴더</option></select></div>
    <div class="ux-rlchips">${chips}<span class="sp"></span><button type="button" class="ux-rlfall" data-rlfoldall>모두 접기 · 펴기</button></div>
-   <div class="ux-rlfs">${folders || '<p class="small dim">보이는 사람이 없어요 — 꺼 둔 분류나 찾는 이름을 확인해요.</p>'}</div>`;
+   <div class="ux-rlfs">${folders || '<p class="small dim">보이는 사람이 없어요 — 꺼 둔 분류나 찾는 이름을 확인해요.</p>'}</div></div>`;
+  }
+  function editorHtml(S) {
+    return `<div class="ux-rled ${S.pick ? 'picking' : ''}"><div class="ux-rlh"><b>${S.id ? '관계 고치기' : '관계 적기'}</b><span class="sp"></span><button type="button" class="btn xs ghost" data-rlclose>닫기</button></div>
+   <div class="ux-rle">${S.pick ? pickHtml(S) : ''}${formHtml(S)}</div></div>`;
+  }
+  const curBox = () => (CUR ? (CUR.modal ? $('.modal.ux-relm .ux-rled') : $(`.ux-rels[data-relsid="${CSS.escape(CUR.sid)}"] .ux-rled`)) : null);
+  function redraw(focusQ) {
+    const el = curBox();
+    if (!el) return;
+    const q = focusQ ? $('.ux-rlq', el) : null;
+    const at = q ? q.selectionStart : 0;
+    el.outerHTML = editorHtml(CUR.S);
+    if (!focusQ) return;
+    const q2 = $('.ux-rlq', curBox());
+    if (q2) {
+      q2.focus();
+      q2.setSelectionRange(at, at);
+    }
+  }
+  /* 시트 칸을 적기 칸 ↔ 관계 목록으로 바꿔 그린다 (앱 전체를 다시 그리지 않고 그 칸만) */
+  function redrawSheet(sid) {
+    const box = $(`.ux-rels[data-relsid="${CSS.escape(sid)}"]`);
+    if (box) box.outerHTML = sheetSec(sid);
   }
   function open(o) {
     if (!GR()) return N().toast('관계도를 불러오지 못했어요');
     if (o.id && !N().data('rels', o.id)) return;
-    const S = initState(o);
-    const r = S.id ? N().data('rels', S.id) : null;
-    const T = GR().relTargets(o.sid || S.a);
-    const linked = new Set(
-      GR()
-        .relsOf(o.sid || S.a)
-        .map(x => x.o)
-    );
-    const md = N().openModal(
-      `<div class="mhead"><h2>${S.id ? '관계 고치기' : '관계 적기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <div class="ux-rle"><div class="ux-rlpick"></div><div class="ux-rlform">${formHtml(S, r)}</div></div>`,
-      'ux-relm'
-    );
-    const drawPick = () => {
-      md.classList.toggle('picking', S.pick);
-      $('.ux-rlpick', md).innerHTML = S.pick ? pickHtml(S, T, linked) : '';
-      $('.ux-rlpair', md).outerHTML = pairHtml(S);
-      $('.ux-rlform', md).classList.toggle('wait', !S.b);
-    };
-    drawPick();
-    md.addEventListener('input', e => {
-      if (!e.target.matches('.ux-rlq')) return;
-      S.q = e.target.value.trim();
-      const at = e.target.selectionStart;
-      drawPick();
-      const q = $('.ux-rlq', md);
-      q.focus();
-      q.setSelectionRange(at, at);
-    });
-    md.addEventListener('change', e => {
-      if (!e.target.matches('.ux-rlby')) return;
-      savePrefs(Object.assign(prefs(), { by: e.target.value }));
-      drawPick();
-    });
-    md.addEventListener('click', e => onClick(e, S, md, drawPick));
-  }
-  function onClick(e, S, md, drawPick) {
-    const t = e.target;
-    const pick = t.closest('[data-pick]');
-    if (pick) {
-      S.b = pick.dataset.pick;
-      S.pick = false;
-      drawPick();
-      $('#rlLabel', md).focus();
+    const prev = CUR;
+    CUR = { S: initState(o), sid: o.sheet || '', modal: !o.sheet };
+    if (prev && prev.sid && prev.sid !== CUR.sid) redrawSheet(prev.sid);
+    if (CUR.sid) {
+      redrawSheet(CUR.sid);
+      const box = curBox();
+      if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
-    if (t.closest('[data-rlchange]')) {
-      S.pick = !S.pick;
-      return drawPick();
-    }
-    if (t.closest('[data-rlswap]')) {
-      [S.a, S.b] = [S.b, S.a];
-      return drawPick();
-    }
-    const kb = t.closest('[data-rlkind]');
-    if (kb) {
-      S.kind = kb.dataset.rlkind;
-      $$('.ux-rlkb', md).forEach(b => b.classList.toggle('on', b === kb));
-      return;
-    }
-    const cb = t.closest('[data-rlcls]');
-    if (cb) return toggleIn('off', cb.dataset.rlcls, drawPick);
-    const fb = t.closest('[data-rlfold]');
-    if (fb) return toggleIn('fold', fb.dataset.rlfold, drawPick);
-    if (t.closest('[data-rlfoldall]')) return foldAll(md, drawPick);
-    if (t.closest('[data-rlok]')) return save(S, md);
-    if (t.closest('[data-rldel]')) return remove(S);
+    const md = N().openModal(editorHtml(CUR.S), 'ux-relm');
+    md.parentElement.addEventListener('nt:close', () => {
+      if (CUR && CUR.modal) CUR = null;
+    });
   }
-  function toggleIn(key, v, redraw) {
+  function close() {
+    const c = CUR;
+    CUR = null;
+    if (!c) return;
+    if (c.modal) N().closeModal();
+    else redrawSheet(c.sid);
+  }
+  function toggleIn(key, v) {
     const P = prefs();
     P[key] = P[key].includes(v) ? P[key].filter(x => x !== v) : P[key].concat(v);
     savePrefs(P);
     redraw();
   }
-  function foldAll(md, redraw) {
+  function foldAll() {
     const P = prefs();
-    const keys = $$('[data-rlfold]', md).map(b => b.dataset.rlfold);
+    const keys = $$('[data-rlfold]', curBox()).map(b => b.dataset.rlfold);
     const allShut = keys.every(k => P.fold.includes(k));
     P.fold = allShut ? P.fold.filter(k => !keys.includes(k)) : [...new Set(P.fold.concat(keys))];
     savePrefs(P);
     redraw();
   }
-  async function save(S, md) {
+  async function save() {
+    const S = CUR.S;
     if (!S.b) return N().toast('관계를 이을 상대를 먼저 골라 주세요');
-    const data = {
-      a: S.a,
-      b: S.b,
-      label: $('#rlLabel', md).value.trim(),
-      kind: S.kind,
-      two: $('#rlTwo', md).checked,
-      note: $('#rlNote', md).value.trim()
-    };
-    const ok = await N().put('rels', S.id || N().uid('r'), data, $('#rlVis', md).value);
-    if (ok === false) return;
-    N().closeModal();
+    const c = CUR;
+    const data = { a: S.a, b: S.b, label: S.label.trim(), kind: S.kind, two: S.two, note: S.note.trim() };
+    CUR = null;
+    const ok = await N().put('rels', S.id || N().uid('r'), data, S.vis);
+    if (ok === false) {
+      CUR = c;
+      return;
+    }
+    if (c.modal) N().closeModal();
+    else redrawSheet(c.sid);
   }
-  async function remove(S) {
+  async function remove() {
+    const c = CUR;
     if (!(await N().confirmBox('이 관계선을 지울까요?', '지우기'))) return;
-    await N().del('rels', S.id);
-    N().closeModal();
+    CUR = null;
+    await N().del('rels', c.S.id);
+    if (c.modal) N().closeModal();
+    else redrawSheet(c.sid);
   }
-
-  /* 시트 관계 칸의 단추 — 어느 탭에서 그려도 되게 문서에 한 번만 */
+  /* 적기 칸 단추 */
+  function onEditorClick(e) {
+    const t = e.target;
+    const S = CUR.S;
+    const pick = t.closest('[data-pick]');
+    if (pick) {
+      S.b = pick.dataset.pick;
+      S.pick = false;
+      redraw();
+      const f = $('[data-rlf="label"]', curBox());
+      if (f) f.focus();
+      return;
+    }
+    if (t.closest('[data-rlchange]')) {
+      S.pick = !S.pick;
+      return redraw();
+    }
+    if (t.closest('[data-rlswap]')) {
+      [S.a, S.b] = [S.b, S.a];
+      return redraw();
+    }
+    const kb = t.closest('[data-rlkind]');
+    if (kb) {
+      S.kind = kb.dataset.rlkind;
+      $$('.ux-rlkb', curBox()).forEach(b => b.classList.toggle('on', b === kb));
+      return;
+    }
+    const cb = t.closest('[data-rlcls]');
+    if (cb) return toggleIn('off', cb.dataset.rlcls);
+    const fb = t.closest('[data-rlfold]');
+    if (fb) return toggleIn('fold', fb.dataset.rlfold);
+    if (t.closest('[data-rlfoldall]')) return foldAll();
+    if (t.closest('[data-rlclose]')) return close();
+    if (t.closest('[data-rlok]')) return save();
+    if (t.closest('[data-rldel]')) return remove();
+  }
+  /* 시트 관계 칸 · 적기 칸 — 어느 탭에서 그려도 되게 문서에 한 번만 */
   document.addEventListener('click', e => {
-    const box = e.target.closest && e.target.closest('.ux-rels');
+    if (!e.target.closest) return;
+    if (CUR && e.target.closest('.ux-rled')) return onEditorClick(e);
+    const box = e.target.closest('.ux-rels');
     if (!box) return;
     const r = e.target.closest('[data-relid]');
     const a = e.target.closest('[data-reladd]');
     const g = e.target.closest('[data-relgo]');
     if (!r && !a && !g) return;
     e.preventDefault();
-    if (r) return open({ id: r.dataset.relid });
-    if (a) return open({ sid: a.dataset.reladd });
+    const sheet = box.dataset.relsid;
+    if (r) return open({ id: r.dataset.relid, sheet });
+    if (a) return open({ sid: a.dataset.reladd, sheet });
     N().go('graph');
     setTimeout(() => GR().focus(GR().nodeOf(g.dataset.relgo)), 0);
+  });
+  /* 적던 글은 CUR.S 에 바로 담는다 — 실시간 갱신으로 칸이 다시 그려져도 남게 */
+  document.addEventListener('input', e => {
+    if (!CUR || !e.target.closest || !e.target.closest('.ux-rled')) return;
+    const f = e.target.dataset.rlf;
+    if (f === 'label' || f === 'note') CUR.S[f] = e.target.value;
+    if (e.target.matches('.ux-rlq')) {
+      CUR.S.q = e.target.value.trim();
+      redraw(true);
+    }
+  });
+  document.addEventListener('change', e => {
+    if (!CUR || !e.target.closest || !e.target.closest('.ux-rled')) return;
+    if (e.target.dataset.rlf === 'two') CUR.S.two = e.target.checked;
+    if (e.target.matches('[data-vis]')) CUR.S.vis = e.target.value;
+    if (e.target.matches('.ux-rlby')) {
+      savePrefs(Object.assign(prefs(), { by: e.target.value }));
+      redraw();
+    }
   });
   return { sheetSec, count, open };
 })();
