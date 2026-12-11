@@ -129,7 +129,7 @@ window.NT_REL = (() => {
           `<div class="ux-rlli"><span class="ux-rln">${i + 1}</span><input type="text" data-rllog="${i}" value="${esc(l.t)}" placeholder="있었던 일"><button type="button" data-rllogdel="${i}" title="이 줄 지우기">×</button></div>`
       )
       .join('');
-    return `<div class="lbl">있었던 일 ${S.log.length ? `<small>${S.log.length}</small>` : ''}<div class="ux-rllog">${rows}<button type="button" class="ux-rlladd" data-rllogadd>＋ 있었던 일 더하기</button></div></div>`;
+    return `<div class="lbl"><span>있었던 일 ${S.log.length ? `<small class="dim">${S.log.length}줄</small>` : ''}</span><div class="ux-rllog">${rows}<button type="button" class="ux-rlladd" data-rllogadd>＋ 있었던 일 더하기</button></div></div>`;
   }
   function formHtml(S) {
     return `<div class="ux-rlform ${S.b ? '' : 'wait'}">${pairHtml(S)}
