@@ -934,13 +934,12 @@
     });
     await N().putMany(rows);
   }
-  /* opt: { vis (새 실의 공개 — 기본 GM만), stack · done (editRel 에 넘김) } */
-  async function newRel(a, b, opt) {
-    opt = opt || {};
+  /* vis: 새 실의 공개 — 기본 GM만 (시트 휴대폰 칸에서 PL 이 적으면 「나와 GM만」) */
+  async function newRel(a, b, vis) {
     const id = N().uid('r');
-    const ok = await N().put('rels', id, { a, b, label: '', kind: '', two: false, note: '' }, opt.vis || 'gm');
+    const ok = await N().put('rels', id, { a, b, label: '', kind: '', two: false, note: '' }, vis || 'gm');
     if (ok === false) return;
-    editRel(id, opt);
+    editRel(id);
     N().armDraft('rels', id);
   }
   /* 12-11 망령 「시트 휴대폰 칸에 관계도랑 연동해서 관계 적기」: PL 은 제 시트에서 나가는 실(a = 제 자리)만 고친다 — 방향은 못 바꾸고, 공개는 「나와 GM만 · 모두」 */
@@ -953,9 +952,7 @@
     ];
     return `<select class="vissel" id="rlVis" data-vis title="공개 설정">${o.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   }
-  /* opt.stack: 다른 창 위에 쌓아 연다 (시트 휴대폰의 관계 창) · opt.done: 저장 · 지우기 뒤에 부른다 */
-  function editRel(id, opt) {
-    opt = opt || {};
+  function editRel(id) {
     const r = N().data('rels', id);
     if (!r) return;
     const a = pn(r.a),
@@ -967,9 +964,7 @@
    <div class="mrow"><label class="lbl">관계 (선 위 글)<input id="rlLabel" type="text" value="${esc(r.label || '')}" placeholder="예: 예언에 의지해 마을을 지킨다"></label><label class="lbl">종류<select id="rlKind">${RK.map(([k, l]) => `<option value="${k}" ${k === (r.kind || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="lbl">공개${relVisSelect(N().doc('rels', id).vis)}</label></div>
    <label class="chk"><input type="checkbox" id="rlTwo" ${r.two ? 'checked' : ''}> 양방향 (↔)</label>
    <label class="lbl" style="margin-top:6px">메모<textarea id="rlNote" rows="3">${esc(r.note || '')}</textarea></label>
-   <div class="row" style="margin-top:14px"><button class="btn danger ghost sm" id="rlDel">관계 지우기</button><span class="sp"></span><button class="btn pri" id="rlOk">저장</button></div>`,
-      '',
-      { stack: !!opt.stack }
+   <div class="row" style="margin-top:14px"><button class="btn danger ghost sm" id="rlDel">관계 지우기</button><span class="sp"></span><button class="btn pri" id="rlOk">저장</button></div>`
     );
     let A = r.a,
       B = r.b;
@@ -996,14 +991,12 @@
       if (ok === false) return;
       U.sel = id;
       N().closeModal();
-      if (opt.done) opt.done();
     };
     $('#rlDel', md).onclick = async () => {
       if (!(await N().confirmBox('이 관계선을 지울까요?', '지우기'))) return;
       await N().del('rels', id);
       U.sel = '';
       N().closeModal();
-      if (opt.done) opt.done();
     };
   }
   /* ---- 코르크보드 ---- */
@@ -1460,9 +1453,9 @@
       .sort((x, y) => x.name.localeCompare(y.name, 'ko'));
   }
   /* 시트에서 새 실: GM 은 보드와 같이 「GM만」으로, PL 은 제 자리에서 나가는 실을 「나와 GM만」으로 */
-  function relNew(sid, b, opt) {
+  function relNew(sid, b) {
     const G = N().gm();
-    return newRel(G ? nodeOf(sid) : sid, b, Object.assign({ vis: G ? 'gm' : 'pl:' + sid }, opt));
+    return newRel(G ? nodeOf(sid) : sid, b, G ? 'gm' : 'pl:' + sid);
   }
   N().MOD.graph = { render };
   window.NT_GRAPH = {
