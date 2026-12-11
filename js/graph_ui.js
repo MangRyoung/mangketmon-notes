@@ -1441,12 +1441,13 @@
       })
       .sort((x, y) => RK.findIndex(k => k[0] === x.kind) - RK.findIndex(k => k[0] === y.kind) || x.name.localeCompare(y.name, 'ko'));
   }
-  /* 실을 이을 수 있는 상대 = 관계도 노드 전부(거르기 무시) — 그 시트 자신은 뺀다 */
+  /* 실을 이을 수 있는 상대 = 「인물」 항목 + 시트(거르기 무시) — 그 시트 자신은 뺀다. 12-11: 세계관 · 설정 항목은 빼고 */
   function relTargets(sid) {
     const D = dupSheet();
     const me = nodeOf(sid);
     return N()
       .list('ents')
+      .filter(e => (window.NT_ENTS ? NT_ENTS.ety(e) : e.type) === '인물')
       .concat(sheetNodes().filter(x => !D.has(x.id)))
       .filter(e => e.id !== me && e.id !== sid)
       .map(e => ({ id: e.id, name: e.title || '?', img: e.face || e.photo || '', cls: clsOfNode(e) }))
