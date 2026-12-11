@@ -27,7 +27,7 @@ window.NT_REL = (() => {
   const kindOf = k => GR().RK.find(x => x[0] === (k || '')) || GR().RK[0];
   const canWrite = sid => N().gm() || N().me() === sid;
   const face = (x, cls) =>
-    `<i class="ux-rlav ${cls || ''}" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc([...(x.name || '?')][0] || '?')}</i>`;
+    `<i class="ux-rlav ${cls || ''}" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc(x.empty ? '?' : [...(x.name || '?')][0] || '?')}</i>`;
   const dirOf = x => (x.two ? '↔' : x.out ? '→' : '←');
 
   /* ===== 시트의 관계 칸 ===== */
@@ -76,7 +76,7 @@ window.NT_REL = (() => {
     ];
     return `<select class="vissel" id="rlVis" data-vis title="공개 설정">${o.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   }
-  const who = id => (id ? { name: GR().title(id), img: GR().face(id) } : { name: '누구와?', img: '' });
+  const who = id => (id ? { name: GR().title(id), img: GR().face(id) } : { name: '누구와?', img: '', empty: true });
   function pairHtml(S) {
     const A = who(S.a),
       B = who(S.b);
