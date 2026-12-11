@@ -1,10 +1,11 @@
 /* ---------- 관계 칸 · 관계 적기 ----------
    12-11 망령 「시트 … 관계도랑 연동해서 해당 캐릭터 관계 적고 한눈에 볼 수 있는 칸」 → 「카드 보관소 칸 낭비중인데 관계를 저기다 큼직하게」
    → 「UI 좀 더 꾸며봐 · 다다닥 붙이지 말고 · 필터링 · 폴더 관리」「PVP 애들이나 객원 같은건 꺼둘 수 있어야지」
-   → 「클릭하고 새창 띄울 필욘 없잖아 · 같은 UI」 → 11:04 「관계 클릭하면 여전히 새창으로」: 시트에서는 창을 띄우지 않고 관계 칸 안에서 그대로 적는다.
-   - sheetSec(sid): 시트 은열쇠 카드 칸 오른쪽의 관계 칸 (univ_ui deckSec 이 부른다). 적는 중이면 그 자리에 적기 칸(고르기 + 내용)
-   - open(o): 시트 관계 칸 안에서 열기. 관계도 보드(실 잇기 · 실 고치기, graph_ui newRel · editRel)는 시트가 없으니 같은 칸을 창에 담아 연다
-   적는 칸은 한 번에 하나(CUR). 다시 그려져도(실시간 갱신) 고르던 것 · 적던 글이 남게 CUR.S 에 들고 있는다.
+   → 「클릭하고 새창 띄울 필욘 없잖아 · 같은 UI」 → 11:07 「기존처럼 새 창이 뜨는건 좋은데 대상을 누르니까 거기서 창이 하나 더 떠서 불편」:
+     창은 하나. 상대를 눌러도 같은 창에서 고르기는 그대로 두고(고른 사람 표시) 오른쪽 적기 칸만 채운다.
+   - sheetSec(sid): 시트 은열쇠 카드 칸 오른쪽의 관계 칸 (univ_ui deckSec 이 부른다)
+   - open(o): 관계 적기 · 고치기 창. 관계도 보드의 실 잇기 · 실 고치기(graph_ui newRel · editRel)도 이 창
+   창은 한 번에 하나(CUR). 적던 글은 CUR.S 에 바로 담아 다시 그려도 남는다.
    데이터는 관계도의 rels {a, b, label, kind, two, note} 그대로. GM 은 모든 실을, PL 은 제 시트에서 나가는 실(a = 제 좌석)만 (supabase/patch_2026-12-11_관계_PL.sql). */
 'use strict';
 window.NT_REL = (() => {
@@ -31,7 +32,7 @@ window.NT_REL = (() => {
   const face = (x, cls) =>
     `<i class="ux-rlav ${cls || ''}" style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : esc(x.empty ? '?' : [...(x.name || '?')][0] || '?')}</i>`;
   const dirOf = x => (x.two ? '↔' : x.out ? '→' : '←');
-  /* 지금 적는 칸: { sid (시트 칸이면), modal (보드 창이면), S: 상태 } */
+  /* 지금 열린 창의 상태 { S } */
   let CUR = null;
 
   /* ===== 시트의 관계 칸 ===== */
@@ -46,7 +47,6 @@ window.NT_REL = (() => {
   const count = sid => (GR() ? GR().relsOf(sid).length : 0);
   function sheetSec(sid) {
     if (!GR()) return '';
-    if (CUR && CUR.sid === sid) return `<div class="ux-rels editing" data-relsid="${esc(sid)}">${editorHtml(CUR.S)}</div>`;
     const L = GR().relsOf(sid);
     const add = canWrite(sid)
       ? `<button type="button" class="btn xs" data-reladd="${esc(sid)}" title="${N().gm() ? '관계 적기' : '관계 적기 — 내 캐릭터에서 나가는 관계(→)만 적고 고쳐요'}">＋ 관계</button>`
@@ -54,7 +54,7 @@ window.NT_REL = (() => {
     const list = L.length
       ? `<div class="ux-rlg">${L.map(card).join('')}</div>`
       : '<p class="small dim" style="margin:2px 0 0">아직 적은 관계가 없어요.</p>';
-    return `<div class="ux-rels" data-relsid="${esc(sid)}"><div class="ux-rlh"><b>관계</b>${L.length ? `<small>${L.length}</small>` : ''}<span class="sp"></span>${add}<button type="button" class="btn xs ghost" data-relgo="${esc(sid)}" title="관계도에서 보기">🕸 관계도</button></div>${list}</div>`;
+    return `<div class="ux-rels"><div class="ux-rlh"><b>관계</b>${L.length ? `<small>${L.length}</small>` : ''}<span class="sp"></span>${add}<button type="button" class="btn xs ghost" data-relgo="${esc(sid)}" title="관계도에서 보기">🕸 관계도</button></div>${list}</div>`;
   }
 
   /* ===== 적기 칸 ===== */
@@ -160,7 +160,7 @@ window.NT_REL = (() => {
     return `<div class="ux-rled ${S.pick ? 'picking' : ''}"><div class="ux-rlh"><b>${S.id ? '관계 고치기' : '관계 적기'}</b><span class="sp"></span><button type="button" class="btn xs ghost" data-rlclose>닫기</button></div>
    <div class="ux-rle">${S.pick ? pickHtml(S) : ''}${formHtml(S)}</div></div>`;
   }
-  const curBox = () => (CUR ? (CUR.modal ? $('.modal.ux-relm .ux-rled') : $(`.ux-rels[data-relsid="${CSS.escape(CUR.sid)}"] .ux-rled`)) : null);
+  const curBox = () => (CUR ? $('.modal.ux-relm .ux-rled') : null);
   function redraw(focusQ) {
     const el = curBox();
     if (!el) return;
@@ -174,34 +174,17 @@ window.NT_REL = (() => {
       q2.setSelectionRange(at, at);
     }
   }
-  /* 시트 칸을 적기 칸 ↔ 관계 목록으로 바꿔 그린다 (앱 전체를 다시 그리지 않고 그 칸만) */
-  function redrawSheet(sid) {
-    const box = $(`.ux-rels[data-relsid="${CSS.escape(sid)}"]`);
-    if (box) box.outerHTML = sheetSec(sid);
-  }
   function open(o) {
     if (!GR()) return N().toast('관계도를 불러오지 못했어요');
     if (o.id && !N().data('rels', o.id)) return;
-    const prev = CUR;
-    CUR = { S: initState(o), sid: o.sheet || '', modal: !o.sheet };
-    if (prev && prev.sid && prev.sid !== CUR.sid) redrawSheet(prev.sid);
-    if (CUR.sid) {
-      redrawSheet(CUR.sid);
-      const box = curBox();
-      if (box) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      return;
-    }
+    CUR = { S: initState(o) };
     const md = N().openModal(editorHtml(CUR.S), 'ux-relm');
     md.parentElement.addEventListener('nt:close', () => {
-      if (CUR && CUR.modal) CUR = null;
+      CUR = null;
     });
   }
   function close() {
-    const c = CUR;
-    CUR = null;
-    if (!c) return;
-    if (c.modal) N().closeModal();
-    else redrawSheet(c.sid);
+    if (CUR) N().closeModal();
   }
   function toggleIn(key, v) {
     const P = prefs();
@@ -220,24 +203,15 @@ window.NT_REL = (() => {
   async function save() {
     const S = CUR.S;
     if (!S.b) return N().toast('관계를 이을 상대를 먼저 골라 주세요');
-    const c = CUR;
     const data = { a: S.a, b: S.b, label: S.label.trim(), kind: S.kind, two: S.two, note: S.note.trim() };
-    CUR = null;
     const ok = await N().put('rels', S.id || N().uid('r'), data, S.vis);
-    if (ok === false) {
-      CUR = c;
-      return;
-    }
-    if (c.modal) N().closeModal();
-    else redrawSheet(c.sid);
+    if (ok !== false) N().closeModal();
   }
   async function remove() {
-    const c = CUR;
+    const id = CUR.S.id;
     if (!(await N().confirmBox('이 관계선을 지울까요?', '지우기'))) return;
-    CUR = null;
-    await N().del('rels', c.S.id);
-    if (c.modal) N().closeModal();
-    else redrawSheet(c.sid);
+    await N().del('rels', id);
+    N().closeModal();
   }
   /* 적기 칸 단추 */
   function onEditorClick(e) {
@@ -246,7 +220,6 @@ window.NT_REL = (() => {
     const pick = t.closest('[data-pick]');
     if (pick) {
       S.b = pick.dataset.pick;
-      S.pick = false;
       redraw();
       const f = $('[data-rlf="label"]', curBox());
       if (f) f.focus();
@@ -286,9 +259,8 @@ window.NT_REL = (() => {
     const g = e.target.closest('[data-relgo]');
     if (!r && !a && !g) return;
     e.preventDefault();
-    const sheet = box.dataset.relsid;
-    if (r) return open({ id: r.dataset.relid, sheet });
-    if (a) return open({ sid: a.dataset.reladd, sheet });
+    if (r) return open({ id: r.dataset.relid });
+    if (a) return open({ sid: a.dataset.reladd });
     N().go('graph');
     setTimeout(() => GR().focus(GR().nodeOf(g.dataset.relgo)), 0);
   });
