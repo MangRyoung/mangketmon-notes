@@ -182,7 +182,8 @@
   /* 선표: 날짜마다 한 칸(위 칸 · 선 · 아래 칸) — 카드는 날짜마다 위아래로 엇갈린다 */
   /* 12-13 망령 「타임라인 너무 옆으로만 늘어지면 곤란한데 어느 선부턴 아랫줄로 내리자」: 화면 너비에 들어가는 칸 수만큼 끊어 여러 줄로 */
   const LINE_COL = () => (window.innerWidth < 600 ? 190 : 250);
-  const lineCols = el => Math.max(2, Math.floor(((el && el.clientWidth) || window.innerWidth) / LINE_COL()));
+  /* 줄 앞 여백(앞 날짜와의 사이 「+4일」 딱지 자리) 44px 을 빼고 센다 */
+  const lineCols = el => Math.max(2, Math.floor((((el && el.clientWidth) || window.innerWidth) - 44) / LINE_COL()));
   function slotHtml(G, g, i) {
     const cards = g.items.length ? `<div class="tlx-cards">${cardsHtml(g)}</div>` : '';
     const gap = i ? gapOf(G[i - 1].key, g.key) : null;
