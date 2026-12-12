@@ -201,7 +201,7 @@
           .map((g, j) => slotHtml(G, g, i + j))
           .join('')
       );
-    return `<div class="tlx-wrap" data-tlcols="${n}">${rows.map(r => `<div class="tlx" data-tlx>${r}</div>`).join('')}</div>`;
+    return `<div class="tlx-wrap" data-tlcols="${n}">${rows.map(r => `<div class="tlx" data-tlx style="grid-template-columns:repeat(${n},minmax(0,1fr))">${r}</div>`).join('')}</div>`;
   }
   /* 창 너비가 바뀌어 한 줄에 들어가는 칸 수가 달라지면 다시 그린다 */
   let resizeT = 0;
