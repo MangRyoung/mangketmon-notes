@@ -180,16 +180,37 @@
       ? `<button type="button" class="tl-dbtn" data-tlday="${esc(g.k ? g.label : '')}" title="날짜 고치기 — 이날의 줄을 한꺼번에 옮겨요">✎</button><button type="button" class="tl-dbtn" data-tlplus="${esc(g.k ? g.label : '')}" title="이 날짜에 더하기">＋</button>`
       : '';
   /* 선표: 날짜마다 한 칸(위 칸 · 선 · 아래 칸) — 카드는 날짜마다 위아래로 엇갈린다 */
-  function lineHtml(L) {
-    const G = groupsOf(L);
-    return `<div class="tlx" data-tlx>${G.map((g, i) => {
-      const cards = g.items.length ? `<div class="tlx-cards">${cardsHtml(g)}</div>` : '';
-      const gap = i ? gapOf(G[i - 1].key, g.key) : null;
-      const up = i % 2 === 0;
-      const day = g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : '';
-      return `<div class="tlx-slot up" ${day}>${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${g.now ? 'now' : ''} ${gap && gap.far ? 'far' : ''}" ${day}>${gap ? `<span class="tlx-gap">${gap.far ? '⋯ ' : ''}${esc(gap.t)}${gap.far ? ' ⋯' : ''}</span>` : ''}<i></i><span class="tlx-lab">${labHtml(g)}${dayTools(g)}</span></div><div class="tlx-slot down" ${day}>${up ? '' : cards}</div>`;
-    }).join('')}</div>`;
+  /* 12-13 망령 「타임라인 너무 옆으로만 늘어지면 곤란한데 어느 선부턴 아랫줄로 내리자」: 화면 너비에 들어가는 칸 수만큼 끊어 여러 줄로 */
+  const LINE_COL = () => (window.innerWidth < 600 ? 190 : 250);
+  const lineCols = el => Math.max(2, Math.floor(((el && el.clientWidth) || window.innerWidth) / LINE_COL()));
+  function slotHtml(G, g, i) {
+    const cards = g.items.length ? `<div class="tlx-cards">${cardsHtml(g)}</div>` : '';
+    const gap = i ? gapOf(G[i - 1].key, g.key) : null;
+    const up = i % 2 === 0;
+    const day = g.day ? `data-tldrop="${esc(g.k ? g.label : '')}"` : '';
+    return `<div class="tlx-slot up" ${day}>${up ? cards : ''}</div><div class="tlx-ax ${g.k ? '' : 'none'} ${g.now ? 'now' : ''} ${gap && gap.far ? 'far' : ''}" ${day}>${gap ? `<span class="tlx-gap">${gap.far ? '⋯ ' : ''}${esc(gap.t)}${gap.far ? ' ⋯' : ''}</span>` : ''}<i></i><span class="tlx-lab">${labHtml(g)}${dayTools(g)}</span></div><div class="tlx-slot down" ${day}>${up ? '' : cards}</div>`;
   }
+  function lineHtml(L, el) {
+    const G = groupsOf(L);
+    const n = lineCols(el);
+    const rows = [];
+    for (let i = 0; i < G.length; i += n)
+      rows.push(
+        G.slice(i, i + n)
+          .map((g, j) => slotHtml(G, g, i + j))
+          .join('')
+      );
+    return `<div class="tlx-wrap" data-tlcols="${n}">${rows.map(r => `<div class="tlx" data-tlx>${r}</div>`).join('')}</div>`;
+  }
+  /* 창 너비가 바뀌어 한 줄에 들어가는 칸 수가 달라지면 다시 그린다 */
+  let resizeT = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeT);
+    resizeT = setTimeout(() => {
+      const w = document.querySelector('.tlx-wrap');
+      if (w && N().ST.view === 'tline' && +w.dataset.tlcols !== lineCols(w.parentElement)) N().render();
+    }, 200);
+  });
   function groupsHtml(L) {
     const G = groupsOf(L);
     return G.map(
@@ -217,7 +238,7 @@
       : '';
     el.innerHTML = `<div class="toolbar"><h2>타임라인</h2><div class="seg">${seg}</div>${whoSel}<span class="sp"></span>${nowBtn()}<div class="seg" title="확대 · 축소 — 묶어 볼 기간">${ZOOMS.map(([k, l]) => `<button type="button" data-tlz="${k}" class="${zoomGet()[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="seg" title="배치"><button type="button" data-tllay="line" class="${lay === 'line' ? 'on' : ''}">선표</button><button type="button" data-tllay="list" class="${lay === 'list' ? 'on' : ''}">목록</button></div>${canWrite() ? '<button type="button" class="btn pri" data-tladd>+ 더하기</button>' : ''}</div>
    <p class="small dim tl-help">캠페인 안의 날짜로 세션 · 갠플 · 사건을 늘어놓아요. ${canWrite() ? '누구나 더하고 고칠 수 있어요 — 누르면 고치기.' : '자리에 앉으면 더하고 고칠 수 있어요.'}</p>${unlinkedHtml()}
-   ${L.length ? (lay === 'line' ? lineHtml(L) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
+   ${L.length ? (lay === 'line' ? lineHtml(L, el) : `<div class="tl">${groupsHtml(L)}</div>`) : `<div class="empty">${A.length ? '거른 조건에 맞는 것이 없어요.' : '아직 비어 있어요. 「+ 더하기」로 프롤로그나 첫 세션의 날짜부터 적어 보세요.'}</div>`}`;
     bind(el);
     /* 12-09 사용량: 로그 목록(보관소 조회)은 타임라인을 볼 때마다 받지 않는다 — 줄에 적어 둔 로그 제목(logT)을 쓰고,
       logT 가 없는 옛 줄이 있을 때만 한 번 받는다. 고치기 창 · 「로그에서 더하기」를 누르면 그때 받는다 */
@@ -267,18 +288,6 @@
       if (it) (canEdit(it.dataset.tl) ? edit : view)(it.dataset.tl);
     });
     bindDrag(el);
-    /* 선표는 가로로 길다 — 마우스 휠(세로)을 가로 넘김으로 */
-    const tx = el.querySelector('[data-tlx]');
-    if (tx)
-      tx.addEventListener(
-        'wheel',
-        e => {
-          if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || tx.scrollWidth <= tx.clientWidth) return;
-          e.preventDefault();
-          tx.scrollLeft += e.deltaY;
-        },
-        { passive: false }
-      );
     el.addEventListener('change', e => {
       if (!e.target.matches('[data-tlw]')) return;
       U.who = e.target.value;

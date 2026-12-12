@@ -738,6 +738,10 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 @media (max-width:600px){.tl{padding-left:14px}.tl-date{margin-left:-23px}}
 /* 12-09 망령 「타임라인이니 선표로」: 가로 선표 — 날짜마다 칸 하나(위 칸 · 선 · 아래 칸), 카드는 위아래로 엇갈림 */
 .tlx{display:grid;grid-auto-flow:column;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-auto-columns:250px;overflow-x:auto;padding:6px 4px 14px;scrollbar-width:thin}
+/* 12-13 「어느 선부턴 아랫줄로」: 선표를 여러 줄로 — 줄 사이는 점선으로 나눈다 */
+.tlx-wrap{display:flex;flex-direction:column;gap:4px}
+.tlx-wrap>.tlx+.tlx{border-top:1px dashed var(--line2);padding-top:14px}
+@media (max-width:600px){.tlx{grid-auto-columns:190px}}
 .tlx-slot{display:flex;padding:0 6px;min-height:40px}
 .tlx-slot.up{align-items:flex-end;padding-bottom:10px}
 .tlx-slot.down{align-items:flex-start;padding-top:10px}
