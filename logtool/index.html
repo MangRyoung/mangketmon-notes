@@ -4679,6 +4679,28 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     );
     return { salt: hex(salt), iv: hex(iv), ct: hex(ct) };
   }
+  /* 12-13 망령 (잠금 암호를 매번 치는 게 의미가 있냐 → 「2번으로」): 한 번 푼 암호는 이 탭의 sessionStorage 에 두고, 탭을 닫기 전까지는 다시 묻지 않는다.
+    세션 노트 보는 창 · 정리기 창은 같은 탭 안의 iframe 이라 같이 쓴다. 저장 공간의 키는 여전히 암호문 */
+  const TAB_PW = 'mtl-ai-pw';
+  const tabPw = {
+    get: () => {
+      try {
+        return sessionStorage.getItem(TAB_PW) || '';
+      } catch (e) {
+        return '';
+      }
+    },
+    set: pw => {
+      try {
+        sessionStorage.setItem(TAB_PW, pw);
+      } catch (e) {}
+    },
+    clear: () => {
+      try {
+        sessionStorage.removeItem(TAB_PW);
+      } catch (e) {}
+    }
+  };
   async function unlock(pw) {
     const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unhex(locked.iv) }, await passKey(pw, unhex(locked.salt)), unhex(locked.ct));
     const o = JSON.parse(new TextDecoder().decode(d));
@@ -4687,7 +4709,9 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     mem.ckey = o.ckey || '';
     pass = pw;
     locked = null;
+    tabPw.set(pw);
   }
+  const autoUnlock = locked && tabPw.get() ? unlock(tabPw.get()).catch(() => tabPw.clear()) : Promise.resolve();
   async function persist() {
     const plainPart = { region: mem.region, model: mem.model, safety: mem.safety, alts: mem.alts, model2: mem.model2, prov: mem.prov, cmodel: mem.cmodel };
     if (mem.keep && pass && (mem.sa || mem.nai || mem.ckey)) {
@@ -5362,7 +5386,8 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
   let run = null;
   let curClose = null;
   /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다. onClose: 창을 닫을 때 부름(보는 창은 여기서 보관소에 올린다) */
-  function open(t, onClose) {
+  async function open(t, onClose) {
+    await autoUnlock;
     const l = curLog();
     const bg = E('div', { class: 'ai-bg' });
     const box = E('div', { class: 'ai-box', role: 'dialog', 'aria-label': 'AI 도구' });
@@ -5404,7 +5429,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 <section data-p="set" hidden>
  <div id="aiLockRow" hidden style="border:2px solid var(--accent,#36c);border-radius:10px;padding:10px 12px;margin-bottom:10px">
   <div style="font-weight:600;font-size:.9rem">기억해 둔 키가 잠겨 있어요</div>
-  <div class="ai-note">키는 암호로 잠가서 저장돼요. 그래서 새로 열면 칸이 비어 보여요. 잠금 암호를 넣으면 다시 채워집니다.</div>
+  <div class="ai-note">키는 암호로 잠가서 저장돼요. 잠금 암호를 넣으면 다시 채워지고, 이 탭을 닫기 전까지는 다시 묻지 않아요.</div>
   <div class="ai-row"><label>잠금 암호<input type="password" id="aiUnlockPw" autocomplete="off"></label><label style="flex:0 0 auto;justify-content:flex-end"><button class="btn primary" id="aiUnlock" type="button">잠금 풀기</button></label><label style="flex:0 0 auto;justify-content:flex-end"><button class="btn" id="aiForget" type="button">잠긴 키 지우기</button></label></div>
  </div>
  <h3>글 AI</h3>
@@ -5547,9 +5572,11 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         }
         pass = pw;
         locked = null;
+        tabPw.set(pw);
       } else {
         pass = '';
         locked = null;
+        tabPw.clear();
       }
       q('aiSetStat').style.color = '';
       await persist();
@@ -5560,7 +5587,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       if (await take())
         q('aiSetStat').textContent =
           '적용했어요' +
-          (mem.keep ? ' · 암호로 잠가서 이 브라우저에 기억했어요. 다음에 열면 잠금 암호를 넣어 풀어요.' : ' · 이번 창에서만 써요 (기억하지 않음)');
+          (mem.keep ? ' · 암호로 잠가서 이 브라우저에 기억했어요. 이 탭을 닫기 전까지는 다시 묻지 않고, 새 탭에서는 잠금 암호를 한 번 넣어 풀어요.' : ' · 이번 창에서만 써요 (기억하지 않음)');
     };
     const syncPw = () => {
       q('aiPwWrap').hidden = !q('aiKeep').checked;
@@ -5590,6 +5617,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     q('aiForget').onclick = async () => {
       locked = null;
       pass = '';
+      tabPw.clear();
       mem.keep = false;
       q('aiKeep').checked = false;
       await persist();
@@ -6860,7 +6888,7 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     if (S.edit) await window.MTL_LOOK_EDIT(false);
     const id = S.cur;
     const from = (S.logs && S.logs[id] && S.logs[id].updated) || 0;
-    MTL_AI.open('ill', async () => {
+    await MTL_AI.open('ill', async () => {
       const log = S.logs && S.logs[id];
       if (!log || (log.updated || 0) <= from || !window.MTL_DB) return;
       await window.MTL_DB.upload(id);

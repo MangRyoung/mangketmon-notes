@@ -577,7 +577,7 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     if (S.edit) await window.MTL_LOOK_EDIT(false);
     const id = S.cur;
     const from = (S.logs && S.logs[id] && S.logs[id].updated) || 0;
-    MTL_AI.open('ill', async () => {
+    await MTL_AI.open('ill', async () => {
       const log = S.logs && S.logs[id];
       if (!log || (log.updated || 0) <= from || !window.MTL_DB) return;
       await window.MTL_DB.upload(id);
