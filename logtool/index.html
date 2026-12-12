@@ -2642,6 +2642,22 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
         return;
       }
       const state = (states[0] && states[0].data) || {};
+      const editsApply = list => {
+        const byId = new Map(list.map(r => [r.id, r]));
+        const out = [];
+        for (const r of list) {
+          const e = r.kind === 'chat' && r.data && r.data.edit;
+          if (!e) {
+            out.push(r);
+            continue;
+          }
+          const tgt = byId.get(+e);
+          const d = (tgt && tgt.data) || {};
+          if (!tgt || (r.data.from !== 'gm' && r.data.from !== d.from)) continue;
+          tgt.data = Object.assign({}, d, r.data.del ? { t: '', img: '', del: 1 } : { t: String(r.data.t || '') }, { edited: 1 });
+        }
+        return out.filter(r => !(r.data && r.data.del));
+      };
       const cut = o.cut ? 0 : +(state.rp || {}).logClearAt || 0;
       const PAGES = 500;
       let rows = [],
@@ -2659,6 +2675,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
         say(`로그 ${rows.length}줄 읽는 중…`);
         if (page.length < 1000) break;
       }
+      /* 12-12 망령 「메세지 수정 · 편집」: 오레마스의 고침 줄 {edit: 원래 id, t | del} 을 원래 줄에 덮어쓰고 버린다 — 보낸 사람(from 같음) · GM 것만 (웹툴 app.js logEditsIn 과 같은 규칙) */
+      rows = editsApply(rows);
       /* 오레마스의 「가림」 구간(rp.logHide · pub.<좌석>.logHide = {시작 id: 끝 id|0})은 기본으로 뺀다 */
       const H = [];
       if (!o.hid) {
