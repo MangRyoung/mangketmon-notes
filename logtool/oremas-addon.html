@@ -2134,8 +2134,9 @@ html.embed .main>.bar{position:sticky;top:0;z-index:6;background:var(--bg);paddi
 html.embed .rail .panel{border-radius:10px;padding:12px 14px}
 html.embed .rail .btn,html.embed .main>.bar .btn{height:30px;padding:0 11px;border-radius:7px;font-size:13px;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 html.embed .rail .btn:hover,html.embed .main>.bar .btn:hover{background:var(--sunk);border-color:var(--line)}
-html.embed .rail .btn.primary,html.embed .rail .btn.on,html.embed .main>.bar .btn.primary,html.embed .main>.bar .btn.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-html.embed .rail .btn.primary:hover,html.embed .main>.bar .btn.primary:hover{opacity:.9;background:var(--ink)}
+/* 12-13 망령 「(HTML로 저장) 흰색으로 나오네」: 세션 노트 안에서는 제작기 색(--ink)을 못 받아 바탕이 비었다 — 없으면 정리기 강조색으로 */
+html.embed .rail .btn.primary,html.embed .rail .btn.on,html.embed .main>.bar .btn.primary,html.embed .main>.bar .btn.on{background:var(--ink,var(--accent));border-color:var(--ink,var(--accent));color:var(--surface,var(--accent-ink))}
+html.embed .rail .btn.primary:hover,html.embed .main>.bar .btn.primary:hover{opacity:.9;background:var(--ink,var(--accent))}
 html.embed .rail .panel h2{font-family:var(--mkd);font-weight:400;font-size:16px;letter-spacing:0;color:var(--fg)}
 html.embed .rail textarea,html.embed .rail input[type=text],html.embed .rail input[type=url],html.embed .rail select{background:var(--sunk);border-color:var(--line);border-radius:7px}
 html.embed .rail .li.cur{background:var(--sunk);box-shadow:inset 3px 0 0 var(--mka)}
@@ -3249,13 +3250,10 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
   /* 10-26 망령: ?view=로그ID — 세션 노트 「기록」 탭에서 열기. 보관소 목록을 읽은 뒤 그 로그를 고른다(본문은 getLog 가 받아 온다). 주소에서는 지운다 */
   const VIEW_ID = new URLSearchParams(location.search).get('view');
-  /* 12-13: &ai=ill — 그 로그를 고른 뒤 AI 도구를 삽화 탭으로 (세션 노트 로그 창의 「🎨 삽화」) */
-  const VIEW_AI = new URLSearchParams(location.search).get('ai');
   if (VIEW_ID) {
     try {
       const u = new URL(location.href);
       u.searchParams.delete('view');
-      u.searchParams.delete('ai');
       history.replaceState(null, '', u.pathname + u.search + u.hash);
     } catch (e) {}
   }
@@ -3285,7 +3283,6 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         if (el) el.scrollIntoView({ block: 'center' });
         const lg = document.getElementById('log') || document.querySelector('.log,#out,main');
         if (lg) lg.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (VIEW_AI && window.MTL_AI && MTL_AI.open) MTL_AI.open(VIEW_AI);
       } else toast('보관소에 그 로그가 없어요');
     }
   };

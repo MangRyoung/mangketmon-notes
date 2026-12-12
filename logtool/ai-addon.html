@@ -743,8 +743,9 @@
 
   /* ---------- 화면 ---------- */
   let run = null;
-  /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다 */
-  function open(t) {
+  let curClose = null;
+  /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다. onClose: 창을 닫을 때 부름(보는 창은 여기서 보관소에 올린다) */
+  function open(t, onClose) {
     const l = curLog();
     const bg = E('div', { class: 'ai-bg' });
     const box = E('div', { class: 'ai-box', role: 'dialog', 'aria-label': 'AI 도구' });
@@ -835,7 +836,10 @@
     const close = () => {
       if (run) run.abort();
       bg.remove();
+      curClose = null;
+      return typeof onClose === 'function' ? onClose() : undefined;
     };
+    curClose = close;
     q('aiClose').onclick = close;
     bg.addEventListener('mousedown', e => {
       if (e.target === bg && !run) close();
@@ -1653,7 +1657,9 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
     portraitOf,
     novelGuide,
     novelCfg,
-    open
+    open,
+    close: () => (curClose ? curClose() : undefined),
+    isOpen: () => !!curClose
   };
 })();
 </script>

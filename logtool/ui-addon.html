@@ -565,6 +565,26 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     }
     return v;
   };
+  /* 12-13 망령 「삽화 버튼 눌렀을 때 로그 정리기로 가버리면 편의성이 넘 별론디」: 보는 창 안에서 바로 AI 도구(삽화 탭)를 띄운다.
+    닫을 때 그림을 넣어 로그가 바뀌었으면 보관소에 올린다(편집 끝내기와 같은 방식). on=false 면 열린 창을 닫는다 */
+  window.MTL_LOOK_ILL = async on => {
+    if (!canEdit || typeof S === 'undefined' || !window.MTL_AI) return false;
+    if (on === false) {
+      await MTL_AI.close();
+      return false;
+    }
+    if (MTL_AI.isOpen()) return true;
+    if (S.edit) await window.MTL_LOOK_EDIT(false);
+    const id = S.cur;
+    const from = (S.logs && S.logs[id] && S.logs[id].updated) || 0;
+    MTL_AI.open('ill', async () => {
+      const log = S.logs && S.logs[id];
+      if (!log || (log.updated || 0) <= from || !window.MTL_DB) return;
+      await window.MTL_DB.upload(id);
+      toast(window.MTL_DB.stOf(id) === 'err' ? '보관소에 올리지 못했어요 — 이 브라우저에는 남아 있어요' : '넣은 삽화를 보관소에 저장했어요');
+    });
+    return true;
+  };
   const bar = document.querySelector('.main>.bar');
   if (bar) {
     const b = document.createElement('button');

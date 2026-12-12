@@ -3394,8 +3394,9 @@ html.embed .main>.bar{position:sticky;top:0;z-index:6;background:var(--bg);paddi
 html.embed .rail .panel{border-radius:10px;padding:12px 14px}
 html.embed .rail .btn,html.embed .main>.bar .btn{height:30px;padding:0 11px;border-radius:7px;font-size:13px;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 html.embed .rail .btn:hover,html.embed .main>.bar .btn:hover{background:var(--sunk);border-color:var(--line)}
-html.embed .rail .btn.primary,html.embed .rail .btn.on,html.embed .main>.bar .btn.primary,html.embed .main>.bar .btn.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
-html.embed .rail .btn.primary:hover,html.embed .main>.bar .btn.primary:hover{opacity:.9;background:var(--ink)}
+/* 12-13 망령 「(HTML로 저장) 흰색으로 나오네」: 세션 노트 안에서는 제작기 색(--ink)을 못 받아 바탕이 비었다 — 없으면 정리기 강조색으로 */
+html.embed .rail .btn.primary,html.embed .rail .btn.on,html.embed .main>.bar .btn.primary,html.embed .main>.bar .btn.on{background:var(--ink,var(--accent));border-color:var(--ink,var(--accent));color:var(--surface,var(--accent-ink))}
+html.embed .rail .btn.primary:hover,html.embed .main>.bar .btn.primary:hover{opacity:.9;background:var(--ink,var(--accent))}
 html.embed .rail .panel h2{font-family:var(--mkd);font-weight:400;font-size:16px;letter-spacing:0;color:var(--fg)}
 html.embed .rail textarea,html.embed .rail input[type=text],html.embed .rail input[type=url],html.embed .rail select{background:var(--sunk);border-color:var(--line);border-radius:7px}
 html.embed .rail .li.cur{background:var(--sunk);box-shadow:inset 3px 0 0 var(--mka)}
@@ -4509,13 +4510,10 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
   /* 10-26 망령: ?view=로그ID — 세션 노트 「기록」 탭에서 열기. 보관소 목록을 읽은 뒤 그 로그를 고른다(본문은 getLog 가 받아 온다). 주소에서는 지운다 */
   const VIEW_ID = new URLSearchParams(location.search).get('view');
-  /* 12-13: &ai=ill — 그 로그를 고른 뒤 AI 도구를 삽화 탭으로 (세션 노트 로그 창의 「🎨 삽화」) */
-  const VIEW_AI = new URLSearchParams(location.search).get('ai');
   if (VIEW_ID) {
     try {
       const u = new URL(location.href);
       u.searchParams.delete('view');
-      u.searchParams.delete('ai');
       history.replaceState(null, '', u.pathname + u.search + u.hash);
     } catch (e) {}
   }
@@ -4545,7 +4543,6 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         if (el) el.scrollIntoView({ block: 'center' });
         const lg = document.getElementById('log') || document.querySelector('.log,#out,main');
         if (lg) lg.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (VIEW_AI && window.MTL_AI && MTL_AI.open) MTL_AI.open(VIEW_AI);
       } else toast('보관소에 그 로그가 없어요');
     }
   };
@@ -5363,8 +5360,9 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
   /* ---------- 화면 ---------- */
   let run = null;
-  /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다 */
-  function open(t) {
+  let curClose = null;
+  /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다. onClose: 창을 닫을 때 부름(보는 창은 여기서 보관소에 올린다) */
+  function open(t, onClose) {
     const l = curLog();
     const bg = E('div', { class: 'ai-bg' });
     const box = E('div', { class: 'ai-box', role: 'dialog', 'aria-label': 'AI 도구' });
@@ -5455,7 +5453,10 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     const close = () => {
       if (run) run.abort();
       bg.remove();
+      curClose = null;
+      return typeof onClose === 'function' ? onClose() : undefined;
     };
+    curClose = close;
     q('aiClose').onclick = close;
     bg.addEventListener('mousedown', e => {
       if (e.target === bg && !run) close();
@@ -6273,7 +6274,9 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
     portraitOf,
     novelGuide,
     novelCfg,
-    open
+    open,
+    close: () => (curClose ? curClose() : undefined),
+    isOpen: () => !!curClose
   };
 })();
 </script>
@@ -6844,6 +6847,26 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
       toast(st === 'err' ? '보관소에 올리지 못했어요 — 이 브라우저에는 남아 있어요' : '고친 것을 보관소에 저장했어요');
     }
     return v;
+  };
+  /* 12-13 망령 「삽화 버튼 눌렀을 때 로그 정리기로 가버리면 편의성이 넘 별론디」: 보는 창 안에서 바로 AI 도구(삽화 탭)를 띄운다.
+    닫을 때 그림을 넣어 로그가 바뀌었으면 보관소에 올린다(편집 끝내기와 같은 방식). on=false 면 열린 창을 닫는다 */
+  window.MTL_LOOK_ILL = async on => {
+    if (!canEdit || typeof S === 'undefined' || !window.MTL_AI) return false;
+    if (on === false) {
+      await MTL_AI.close();
+      return false;
+    }
+    if (MTL_AI.isOpen()) return true;
+    if (S.edit) await window.MTL_LOOK_EDIT(false);
+    const id = S.cur;
+    const from = (S.logs && S.logs[id] && S.logs[id].updated) || 0;
+    MTL_AI.open('ill', async () => {
+      const log = S.logs && S.logs[id];
+      if (!log || (log.updated || 0) <= from || !window.MTL_DB) return;
+      await window.MTL_DB.upload(id);
+      toast(window.MTL_DB.stOf(id) === 'err' ? '보관소에 올리지 못했어요 — 이 브라우저에는 남아 있어요' : '넣은 삽화를 보관소에 저장했어요');
+    });
+    return true;
   };
   const bar = document.querySelector('.main>.bar');
   if (bar) {
