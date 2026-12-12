@@ -545,7 +545,7 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .lgc.lg-over{box-shadow:-4px 0 0 0 var(--ac,var(--red)),0 10px 24px rgba(0,0,0,.22)}
 .lgc-hd{display:flex;align-items:center;gap:8px;font-size:12px}
 .lgc-hd .sp,.lgc-ft .sp{flex:1}
-.lgc-ep{font-family:var(--head);font-size:18px;line-height:1}
+.lgc-ep{font-family:var(--head);font-size:18px;line-height:1;white-space:nowrap;flex:none}
 .lgc-dt{font-family:var(--mono);color:var(--mute);min-width:0}
 .lgc-tr{white-space:nowrap}
 /* 12-07 망령 「작은 카드 183 / 줄 이렇게 된 것도」: 줄 수 칩은 한 줄로 */

@@ -130,7 +130,19 @@
     const d = new Date(+t);
     return isNaN(d) ? '' : `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   };
-  const dateOf = r => (r.meta && r.meta.date) || ymd(r.created);
+  /* 12-13 망령 (카드 날짜가 12.13 · 21:09–01:36): 날짜 칸이 없으면 올린 날을 썼는데, 자정을 넘긴 세션을 새벽에 올리면 다음 날로 찍혔다.
+    시간대가 자정을 넘고(끝 < 시작) 올린 때가 끝과 시작 사이(그날 새벽)면 하루 앞 = 세션을 연 날 */
+  function dateOf(r) {
+    if (r.meta && r.meta.date) return r.meta.date;
+    const c = spkMap()[r.id];
+    const t = c && c.u === r.updated && c.t;
+    const at = new Date(+r.created);
+    if (t && t[1] < t[0] && !isNaN(at)) {
+      const hm = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+      if (hm >= t[1] && hm < t[0]) return ymd(+r.created - 86400000);
+    }
+    return ymd(r.created);
+  }
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
   const LOGV = '20261212e'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
