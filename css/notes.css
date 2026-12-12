@@ -741,6 +741,8 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 /* 12-13 「어느 선부턴 아랫줄로」: 선표를 여러 줄로 — 줄 사이는 점선으로 나눈다 */
 .tlx-wrap{display:flex;flex-direction:column;gap:4px}
 .tlx-wrap>.tlx{padding-left:36px}
+.tlx-cards{min-width:0}
+.tlx .tl-ft .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tlx-wrap>.tlx+.tlx{border-top:1px dashed var(--line2);padding-top:14px}
 @media (max-width:600px){.tlx{grid-auto-columns:190px}}
 .tlx-slot{display:flex;padding:0 6px;min-height:40px}
