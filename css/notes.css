@@ -742,6 +742,7 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .tlx-wrap{display:flex;flex-direction:column;gap:4px}
 .tlx-wrap>.tlx{padding-left:36px}
 .tlx-cards{min-width:0}
+.tl-hd .tl-sub{white-space:nowrap}
 .tlx .tl-ft .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tlx-wrap>.tlx+.tlx{border-top:1px dashed var(--line2);padding-top:14px}
 @media (max-width:600px){.tlx{grid-auto-columns:190px}}
