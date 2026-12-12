@@ -743,7 +743,8 @@
 
   /* ---------- 화면 ---------- */
   let run = null;
-  function open() {
+  /* t: 처음 보일 탭(novel · ill · set) — 세션 노트 「🎨 삽화」는 ill 로 연다 */
+  function open(t) {
     const l = curLog();
     const bg = E('div', { class: 'ai-bg' });
     const box = E('div', { class: 'ai-box', role: 'dialog', 'aria-label': 'AI 도구' });
@@ -830,6 +831,7 @@
       box.querySelectorAll('section').forEach(s => (s.hidden = s.dataset.p !== t));
     };
     box.querySelectorAll('.ai-tabs button').forEach(b => (b.onclick = () => tab(b.dataset.t)));
+    if (typeof t === 'string' && box.querySelector(`.ai-tabs [data-t="${t}"]`)) tab(t);
     const close = () => {
       if (run) run.abort();
       bg.remove();
@@ -1631,7 +1633,7 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
   if (anchor) {
     const b = E('button', { class: 'btn', id: 'aiBtn', type: 'button', title: '로그를 웹소설로 (글 AI)' }, 'AI');
     anchor.parentNode.insertBefore(b, anchor);
-    b.onclick = open;
+    b.onclick = () => open();
   }
   window.MTL_AI = {
     gemini,
@@ -1650,7 +1652,8 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
     autoLooks,
     portraitOf,
     novelGuide,
-    novelCfg
+    novelCfg,
+    open
   };
 })();
 </script>

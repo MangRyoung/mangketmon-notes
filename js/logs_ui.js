@@ -144,10 +144,12 @@
     return ymd(r.created);
   }
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261212e'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
-  const toolUrl = id => {
+  const LOGV = '20261213a'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  /* 12-13 망령 「(로그 삽화) 세션 노트에서 바로 쓸 수 있게」: ai=ill 이면 정리기가 그 로그를 고른 뒤 AI 도구를 삽화 탭으로 연다 */
+  const toolUrl = (id, ai) => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
+    if (id && ai) q.set('ai', ai);
     return 'logtool/index.html?' + q;
   };
   const OWNF = '__own';
@@ -957,7 +959,7 @@
     const nav = U.seq.includes(r.id) ? U.seq : [];
     const ov = document.createElement('div');
     ov.id = 'lgView';
-    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm" data-lgv="ed" title="여기서 바로 고치기 — 글자를 눌러 고치고, 줄에 올리면 줄 추가 · 속성 · 삭제. 끝내면 보관소에 저장">✏️<span class="lgv-tx"> 편집</span></button><button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 전체 화면으로">📝<span class="lgv-tx"> 정리기로</span></button><button type="button" class="btn sm ghost" data-lgv="del" title="이 로그 지우기">🗑</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
+    ov.innerHTML = `<div class="lgv-box" role="dialog" aria-label="${esc(r.title)}"><div class="lgv-bar"><button type="button" class="lgv-x" data-lgv="x" title="닫기 (Esc)">✕</button><div class="lgv-ttl"><b>${esc((m.ep ? m.ep + ' ' : '') + r.title)}</b><small>${esc(dateOf(r))} · ${r.count}줄 · 「⚙ 보기 설정」으로 내 화면에 맞게 꾸며요</small></div><span class="sp"></span>${nav.length > 1 ? `<span class="lgv-nav"><button type="button" class="btn sm ghost" data-lgv="prev" title="앞 로그 (Alt+←)">‹</button><small>${nav.indexOf(r.id) + 1} / ${nav.length}</small><button type="button" class="btn sm ghost" data-lgv="next" title="다음 로그 (Alt+→)">›</button></span>` : ''}<button type="button" class="btn sm" data-lgv="set" title="배경 · 글꼴 · 글자 크기 · 줄 간격 · 등장인물 그림 · 보일 것">⚙<span class="lgv-tx"> 보기 설정</span></button>${N().gm() ? `<button type="button" class="btn sm" data-lgv="ed" title="여기서 바로 고치기 — 글자를 눌러 고치고, 줄에 올리면 줄 추가 · 속성 · 삭제. 끝내면 보관소에 저장">✏️<span class="lgv-tx"> 편집</span></button><button type="button" class="btn sm ghost" data-lgv="ill" title="이 로그에 삽화 그리기 — 정리기의 AI 도구(삽화 탭)를 바로 열어요">🎨<span class="lgv-tx"> 삽화</span></button><button type="button" class="btn sm ghost" data-lgv="edit" title="이 로그를 정리기 전체 화면으로">📝<span class="lgv-tx"> 정리기로</span></button><button type="button" class="btn sm ghost" data-lgv="del" title="이 로그 지우기">🗑</button>` : ''}<a class="btn sm ghost" href="${esc(lookUrl(r.id))}" target="_blank" rel="noopener" title="새 창으로">↗<span class="lgv-tx"> 새 창</span></a></div>
    <div class="lgv-body"><div class="lgv-load"><span class="lg-spin"></span>로그를 펴는 중…</div><iframe title="로그 보기" src="${esc(lookUrl(r.id))}"></iframe></div></div>`;
     if (quick) ov.classList.add('on', 'quick');
     document.body.appendChild(ov);
@@ -974,6 +976,7 @@
       else if (b.dataset.lgv === 'prev' || b.dataset.lgv === 'next') lookLeave(() => lookStep(r, b.dataset.lgv === 'prev' ? -1 : 1));
       else if (b.dataset.lgv === 'ed') lookEdit(ov);
       else if (b.dataset.lgv === 'edit') lookLeave(() => openTool(r.id));
+      else if (b.dataset.lgv === 'ill') lookLeave(() => openTool(r.id, 'ill'));
       else if (b.dataset.lgv === 'del') {
         closeLook();
         act('del', { dataset: { id: r.id } });
@@ -1048,12 +1051,12 @@
       });
     return out;
   };
-  function openTool(id) {
+  function openTool(id, ai) {
     closeTool();
     const nm = (N().ST.campInfo || {}).name || '';
     const ov = document.createElement('div');
     ov.id = 'lgTool';
-    ov.innerHTML = `<div class="lgtbar"><button class="btn sm" data-lgt="x">← 로그로</button><b>📝 로그 정리기</b><span class="dim small">${esc(nm)}</span><span class="sp"></span><a class="btn sm ghost" href="${esc(toolUrl(id))}" target="_blank" rel="noopener" title="정리기만 새 창으로">새 창 ↗</a></div><iframe title="로그 정리기" src="${esc(toolUrl(id))}"></iframe>`;
+    ov.innerHTML = `<div class="lgtbar"><button class="btn sm" data-lgt="x">← 로그로</button><b>${ai ? '🎨 로그 삽화' : '📝 로그 정리기'}</b><span class="dim small">${esc(nm)}</span><span class="sp"></span><a class="btn sm ghost" href="${esc(toolUrl(id, ai))}" target="_blank" rel="noopener" title="정리기만 새 창으로">새 창 ↗</a></div><iframe title="로그 정리기" src="${esc(toolUrl(id, ai))}"></iframe>`;
     document.body.appendChild(ov);
     document.documentElement.classList.add('lgtool-on');
     ov.querySelector('[data-lgt="x"]').onclick = () => {

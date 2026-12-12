@@ -3249,10 +3249,13 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
   /* 10-26 망령: ?view=로그ID — 세션 노트 「기록」 탭에서 열기. 보관소 목록을 읽은 뒤 그 로그를 고른다(본문은 getLog 가 받아 온다). 주소에서는 지운다 */
   const VIEW_ID = new URLSearchParams(location.search).get('view');
+  /* 12-13: &ai=ill — 그 로그를 고른 뒤 AI 도구를 삽화 탭으로 (세션 노트 로그 창의 「🎨 삽화」) */
+  const VIEW_AI = new URLSearchParams(location.search).get('ai');
   if (VIEW_ID) {
     try {
       const u = new URL(location.href);
       u.searchParams.delete('view');
+      u.searchParams.delete('ai');
       history.replaceState(null, '', u.pathname + u.search + u.hash);
     } catch (e) {}
   }
@@ -3282,6 +3285,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
         if (el) el.scrollIntoView({ block: 'center' });
         const lg = document.getElementById('log') || document.querySelector('.log,#out,main');
         if (lg) lg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (VIEW_AI && window.MTL_AI && MTL_AI.open) MTL_AI.open(VIEW_AI);
       } else toast('보관소에 그 로그가 없어요');
     }
   };
