@@ -18,10 +18,11 @@
   const EMOS = ['', '공감', '불신', '우정', '분노', '애정', '질투', '충성', '모멸', '동경', '열등감', '광신', '살의'];
   const TOOLS = ['병량환', '신통환', '둔갑부'];
   /* 칸 묶음 공개 기본값 — [열쇠, 이름, 처음부터 공개인지] */
+  /* 12-13 「기본적으로 시트는 공개 전엔 안 보여야 하니까」: 칸 묶음 · 목록 · 유파(신상)의 공개 기본값은 모두 비공개 — 특기 · 사명도 비공개로 시작 */
   const SECS = [
-    ['skills', '특기', true],
+    ['skills', '특기', false],
     ['tools', '닌구', false],
-    ['mission', '사명', true],
+    ['mission', '사명', false],
     ['secret', '비밀', false],
     ['story', '설정', false],
     ['persons', '인물란 · 감정', false],
@@ -97,19 +98,31 @@
     vis: {},
     open: false
   });
+  /* 12-13 「유파라던가는 가리기가 안되는데」 · 「인법, 오의, 배경, 프라이즈, 페르소나, 의식 같은 것도 비밀, 인물란, 설정 같은 것처럼 전체 비공개 락」:
+     vis 열쇠 = 칸 묶음(SECS) · 목록(ROWS 의 열쇠 — 잠그면 줄 공개와 상관없이 숨긴다) · 'head'(유파 · 신상 = HEAD 중 HEAD_OPEN 이 아닌 것). SECS 밖은 기본 비공개 */
+  const HEAD_OPEN = ['name', 'img', 'size', 'kind', 'life', 'exLife', 'exLost', 'hencho'];
   const secPub = (s, key) => {
     const v = (s.vis || {})[key];
-    return v == null ? SECS.find(x => x[0] === key)[2] : !!v;
+    if (v != null) return !!v;
+    const sec = SECS.find(x => x[0] === key);
+    return sec ? sec[2] : false;
   };
-  /* 남에게 보이는 쪽: 머리 칸 · 생명력 · 상태이상은 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에 */
+  /* 남에게 보이는 쪽: 이름 · 그림 · 생명력 · 상태이상은 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에, 통째로 잠근 것은 lock 에(줄 수도 안 알린다) */
   function pubOf(s) {
-    const o = {};
-    for (const k of HEAD) o[k] = s[k];
+    const o = { lock: {} };
+    const headOpen = secPub(s, 'head');
+    if (!headOpen) o.lock.head = 1;
+    for (const k of HEAD) if (headOpen || HEAD_OPEN.includes(k)) o[k] = s[k];
     if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
     if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
     o.hid = {};
     for (const [k] of ROWS) {
+      if (!secPub(s, k)) {
+        o[k] = [];
+        o.lock[k] = 1;
+        continue;
+      }
       o[k] = (s[k] || []).filter(x => x.pub);
       o.hid[k] = (s[k] || []).length - o[k].length;
     }
@@ -320,9 +333,10 @@
     const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>${beliefNote ? `<div class="small dim">신념 「${esc(s.belief)}」 — ${esc(beliefNote)}</div>` : ''}`;
     const master = npc && s.kind === '종자' ? lab('주인 (이름)', text(s, 'master', E, '이 종자를 부리는 캐릭터의 이름')) : '';
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}${master}</div>`;
+    const headLocked = !E && (s.lock || {}).head;
     const cond = condHtml(s);
-    const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b><span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
-    return `<div class="sgscroll"><i class="sgrod"></i><div class="sghead">${port}<div class="sgid">${top}${who}${long}</div></div><i class="sgrod"></i></div>${check}`;
+    const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b>${E ? `<span class="small dim">유파 · 신상</span>${eye(secPub(s, 'head'), 'data-secvis="head"', E)}` : ''}<span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
+    return `<div class="sgscroll"><i class="sgrod"></i><div class="sghead">${port}<div class="sgid">${top}${headLocked ? '<div class="small dim">🔒 유파 · 신상 비공개</div>' : who + long}</div></div><i class="sgrod"></i></div>${check}`;
   }
   function lifeHtml(s, E) {
     const boxes = X()
@@ -527,6 +541,8 @@
   const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow, persona: personaRow, rite: riteRow };
   function listHtml(s, list, E) {
     const name = ROWS.find(x => x[0] === list)[1];
+    if (!E && (s.lock || {})[list]) return hidden(name);
+    const locked = !secPub(s, list);
     const rows = (s[list] || []).map((x, i) => ROW_HTML[list](s, x, i, E)).join('');
     const hid = !E && s.hid && s.hid[list] ? `<div class="small dim">🔒 비공개 ${name} ${s.hid[list]}개</div>` : '';
     /* 12-01 19:47 망령 「인법은 줄마다가 아니라 전체 비공개/공개 설정도 넣어두고 · 배경 프라이즈도」: 목록 머리에 「모두 공개 · 모두 비공개」 — 그 목록의 줄 전부를 한 번에(줄마다 고치는 것은 그대로) */
@@ -538,7 +554,8 @@
     const tools = E
       ? `<span class="sp"></span>${all}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
       : '';
-    return `<div class="sgsec"><b>${name}</b><span class="small dim">${(s[list] || []).length}개${E ? ` · 공개 ${open}개` : ''} · 줄마다 공개를 정해요</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
+    const note = E && locked ? '목록 전체 비공개 — 줄 공개와 상관없이 숨겨요' : `${E ? `공개 ${open}개 · ` : ''}줄마다 공개를 정해요`;
+    return `<div class="sgsec"><b>${name}</b>${eye(!locked, `data-secvis="${list}"`, E)}<span class="small dim">${(s[list] || []).length}개 · ${note}</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
   }
   /* 12-01 19:59 망령 「UI 꼬라지 … 이게 최선이니?」: 인물란은 한 줄 칸 나열이 아니라 인물마다 카드 — 이름 / 얻은 정보(거처 · 비밀 · 오의 알약 단추) / 감정(플러스 여섯 · 마이너스 여섯 칩 — EMOS 가 플러스 · 마이너스 차례) / 메모.
      보기에서는 감정 낙관(플러스 풀빛 · 마이너스 붉은빛)과 얻은 정보만 */
@@ -616,6 +633,38 @@
         }
       });
   }
+  /* 12-13: 공개 사본(pc.sg · sgnp)은 저장할 때만 새로 만든다 — 숨기는 규칙이 바뀌면(기본 비공개 · 목록 잠금) 옛 사본에 보이던 것이 그대로 남는다.
+     GM 이 시트 탭을 열면 한 번, 온 시트로 다시 만든 사본과 다른 것만 다시 쓴다. 견줄 때는 열쇠 순서를 맞춘다(저장소가 순서를 바꾼다) */
+  const REPUB = new Set();
+  const canon = v =>
+    JSON.stringify(v, (k, x) =>
+      x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.fromEntries(
+            Object.keys(x)
+              .sort()
+              .map(q => [q, x[q]])
+          )
+        : x
+    );
+  async function refreshPub(view) {
+    const list = ids(view);
+    if (!N().gm() || REPUB.has(view) || !list.length) return;
+    REPUB.add(view);
+    const npc = KINDS[view].npc;
+    let n = 0;
+    for (const c of list) {
+      const full = npc ? N().data('sgn', c.id) : (N().data('pcp', c.id) || {}).sg;
+      if (!full || (npc && !full.open)) continue;
+      const fresh = pubOf(full);
+      const cur = npc ? N().data('sgnp', c.id) : (N().data('pc', c.id) || {}).sg;
+      if (canon(cur) === canon(fresh)) continue;
+      const ok = npc
+        ? await N().put('sgnp', c.id, fresh, 'pub')
+        : await N().put('pc', c.id, Object.assign({}, N().data('pc', c.id) || {}, { sg: fresh }));
+      if (ok) n++;
+    }
+    if (n) N().toast(`공개 사본 ${n}장을 지금 공개 설정대로 다시 만들었어요`);
+  }
   function renderSheets(el, view) {
     const npc = KINDS[view].npc;
     const L = ids(view)
@@ -630,6 +679,7 @@
     ROOT = el;
     el.dataset.sgview = view;
     paint();
+    refreshPub(view);
     el.addEventListener('click', e => onClick(e, view));
     el.addEventListener('input', e => onInput(e, view));
     el.addEventListener('change', e => onChange(e, view));
