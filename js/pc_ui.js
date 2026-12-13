@@ -2275,15 +2275,12 @@
       ];
       /* 11-21 망령 「세션 노트에 트레이너가 아니더라도 NPC 를 만들어서 웹툴 인물 정리 쪽에 올릴 수 있게」: 제작기에 없는 노트 전용 시트는 스탠딩을 이 시트 문서(p.stands · p.standActive)에 둔다. 웹툴 「인물 관리 → 📓 노트에서」가 읽어 간다 */
       const stSrc = tk || p;
-      let stands = JSON.parse(JSON.stringify(Array.isArray(stSrc.stands) ? stSrc.stands : []));
-      let sAct = Math.max(0, Math.min(stands.length - 1, +stSrc.standActive || 0));
-      let stCh = false;
       const fld = (lab, html, cls) => `<label class="idfl ${cls || ''}"><span>${lab}</span>${html}</label>`;
       const kk0 = idKindOf(p, NPC);
       const KN = IDKS()[kk0][0];
       const md = N().openModal(
         `<div class="mhead"><h2>${KN} 고치기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-    <div class="idtabs" role="tablist"><button type="button" class="on" data-idt="card" role="tab">🪪 ${KN}</button><button type="button" data-idt="stand" role="tab">🧍 스탠딩 · 표정 <small id="idStN">${stands.length || ''}</small></button></div>
+    <div class="idtabs" role="tablist"><button type="button" class="on" data-idt="card" role="tab">🪪 ${KN}</button><button type="button" data-idt="stand" role="tab">🧍 스탠딩 · 표정 <small id="idStN">${(stSrc.stands || []).length || ''}</small></button></div>
     <div class="idpane" data-pane="card">
      <div class="idtop"><div class="idph"><div class="updz" id="idDz"><div class="pv" style="${imOf(p, tk) ? `background-image:url('${cssu(imOf(p, tk))}')` : ''}"></div><b>사진</b><span>끌어다 놓기 · 누르기</span></div><button type="button" class="btn xs ghost" id="idImgX">사진 빼기</button></div>
       <div class="idmain"><fieldset class="idfs"><legend>종류 · 상태 <small>증 모양 · 도장</small></legend><div class="idkp">${Object.entries(IDKS())
@@ -2350,122 +2347,15 @@
         image = '';
         $('#idDz .pv', md).style.backgroundImage = '';
       };
-      const stBox = $('#idSt', md);
-      const stDraw = () => {
-        if (!stBox) return;
-        $('#idStN', md).textContent = stands.length || '';
-        stBox.innerHTML = stands.length
-          ? stands
-              .map(
-                (
-                  s2,
-                  i
-                ) => `<div class="idsc ${i === sAct ? 'on' : ''}" data-si="${i}"><button type="button" class="idscp" data-sdef="${i}" title="눌러서 기본 표정으로"><img src="${esc(s2.src)}" alt="" loading="lazy">${i === sAct ? '<span class="idscb">★ 기본</span>' : ''}</button>
-     <input type="text" data-slab="${i}" value="${esc(s2.label || '')}" placeholder="표정 이름" aria-label="표정 이름">
-     <div class="idscf"><select data-skind="${i}" title="웹툴 무대에 서는 모양">${[
-       ['', '모양 자동'],
-       ['stand', '스탠딩'],
-       ['portrait', '초상 틀']
-     ]
-       .map(([v, n]) => `<option value="${v}" ${(s2.kind || '') === v ? 'selected' : ''}>${n}</option>`)
-       .join(
-         ''
-       )}</select><input type="number" data-spt="${i}" value="${+s2.point || 0}" title="보정 — 위로 올릴 px (음수면 내림)" aria-label="보정"><button type="button" class="btn xs ghost danger" data-sdel="${i}" aria-label="지우기">×</button></div></div>`
-              )
-              .join('')
-          : '<div class="small dim" style="padding:8px 2px">아직 없어요 — 없으면 웹툴은 사진(초상)으로 세워요.</div>';
-      };
-      if (stBox) {
-        stDraw();
-        N().bindDrop(
-          $('#idStDz', md),
-          async fs => {
-            let add = 0,
-              rep = 0,
-              bad = 0;
-            for (const f of fs) {
-              if (f.size > 5 * 1024 * 1024) {
-                bad++;
-                continue;
-              }
-              try {
-                N().toast('올리는 중… ' + f.name);
-                const u = await N().DBS().uploadImage(`stands/${id}`, f);
-                const label = (f.name || '').replace(/\.[^.]+$/, '').trim() || '기본';
-                const e = stands.find(x => (x.label || '') === label);
-                if (e) {
-                  e.src = u;
-                  rep++;
-                } else {
-                  stands.push({ label: label.slice(0, 40), src: u, point: 0 });
-                  add++;
-                }
-              } catch (x) {
-                bad++;
-              }
-            }
-            stCh = true;
-            stDraw();
-            N().toast(
-              `스탠딩 ${add}장 추가${rep ? ` · ${rep}장 교체` : ''}${bad ? ` · ${bad}장 실패(5MB 넘거나 오류)` : ''} — 저장을 눌러야 들어가요`
-            );
-          },
-          true,
-          'image/png,image/webp,image/gif,image/jpeg'
-        );
-        stBox.addEventListener('click', e => {
-          const d = e.target.closest('[data-sdef]');
-          if (d) {
-            sAct = +d.dataset.sdef;
-            stCh = true;
-            stDraw();
-            return;
-          }
-          const x = e.target.closest('[data-sdel]');
-          if (x) {
-            const i = +x.dataset.sdel;
-            stands.splice(i, 1);
-            if (sAct > i || sAct >= stands.length) sAct = Math.max(0, sAct - 1);
-            stCh = true;
-            stDraw();
-          }
-        });
-        stBox.addEventListener('input', e => {
-          const t2 = e.target;
-          if (t2.dataset.slab != null) {
-            stands[+t2.dataset.slab].label = t2.value.slice(0, 40);
-            stCh = true;
-          } else if (t2.dataset.spt != null) {
-            stands[+t2.dataset.spt].point = +t2.value || 0;
-            stCh = true;
-          }
-        });
-        stBox.addEventListener('change', e => {
-          const t2 = e.target;
-          if (t2.dataset.skind != null) {
-            const s2 = stands[+t2.dataset.skind];
-            if (t2.value) s2.kind = t2.value;
-            else delete s2.kind;
-            stCh = true;
-          }
-        });
-      }
-      const cleanSt = () =>
-        stands
-          .filter(x => x && /^https?:\/\//.test(String(x.src || '')))
-          .map(x =>
-            Object.assign(
-              {
-                label:
-                  String(x.label || '기본')
-                    .trim()
-                    .slice(0, 40) || '기본',
-                src: x.src,
-                point: +x.point || 0
-              },
-              x.kind ? { kind: x.kind } : {}
-            )
-          );
+      /* 12-13: 스탠딩 칸은 js/stand_edit.js(NT_STAND) — 닌자 시트와 같이 쓴다 */
+      const stEd = window.NT_STAND.mount({
+        box: $('#idSt', md),
+        dz: $('#idStDz', md),
+        count: $('#idStN', md),
+        id,
+        stands: stSrc.stands,
+        active: stSrc.standActive
+      });
       $('#idOk', md).onclick = async () => {
         const b = $('#idOk', md);
         b.disabled = true;
@@ -2480,7 +2370,7 @@
         const imAt = imCh ? now : p.imageAt || '';
         const nmCh = !!name && name !== nmOf(p, tk);
         const nmAt = nmCh ? now : p.nameAt || '';
-        const mkCh = tk && (nmCh || imCh || rkCh || stCh);
+        const mkCh = tk && (nmCh || imCh || rkCh || stEd.changed());
         try {
           if (mkCh)
             await MK().edit('trainers', id, d => {
@@ -2493,9 +2383,9 @@
                 d.imageAt = imAt;
               }
               if (rkCh) d.ranks = Object.assign({}, d.ranks || {}, R);
-              if (stCh) {
-                d.stands = cleanSt();
-                d.standActive = Math.max(0, Math.min(d.stands.length - 1, sAct));
+              if (stEd.changed()) {
+                d.stands = stEd.get().stands;
+                d.standActive = stEd.get().active;
               }
             });
         } catch (x) {
@@ -2523,15 +2413,10 @@
               motto: $('#idMotto', md).value.trim(),
               idNote: $('#idNote', md).value.trim()
             },
-            !tk && stCh
-              ? (() => {
-                  const L = cleanSt();
-                  return { stands: L, standActive: Math.max(0, Math.min(L.length - 1, sAct)) };
-                })()
-              : {}
+            !tk && stEd.changed() ? { stands: stEd.get().stands, standActive: stEd.get().active } : {}
           )
         );
-        if (stCh && tk) await MK().load(true);
+        if (stEd.changed() && tk) await MK().load(true);
         N().closeModal();
         N().render();
       };
