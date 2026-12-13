@@ -350,7 +350,8 @@ window.NT_SG_DB = (() => {
   }
   const NINPO_TYPES = ['공격', '서포트', '장비'];
   const RANK_IN_FX = /이 인법은 ((?:하급|중급|상급)닌자(?: 지휘관)?|두령) 이상이라면 습득할 수 있다/;
-  /* 이름 끝의 「(퇴)」 = 퇴마편 꼬리표, 「※」 = 시트의 표시 — 이름에서는 떼고 칸으로 옮긴다 */
+  /* 이름 끝의 「(퇴)」 = 퇴마편 꼬리표, 「※」 = 시트의 표시 — 이름에서는 떼고 칸으로 옮긴다
+     12-13 망령 「퇴마편 분류도 추가」: 퇴마편 인법은 기본 룰북 · 인비전 · 정인기에 고루 있어서 룰북(book)은 그대로 두고 toma 칸에 「퇴마편」으로 적는다 */
   function ninpoRow(row, bookNames) {
     const [school, sub] = kindSchool(row[0]);
     const fx = row[6] || '';
@@ -369,7 +370,7 @@ window.NT_SG_DB = (() => {
       school,
       sub,
       rank: rank ? rank[1] + ' 이상' : '-',
-      toma: /\(퇴\)/.test(row[1]) ? 'a' : '',
+      toma: /\(퇴\)/.test(row[1]) ? '퇴마편' : '',
       etc: row[1].includes('※') ? '※' : '-',
       book: bookNames.has(row[1]) ? '유파북' : '기본 룰북'
     };
@@ -461,6 +462,13 @@ window.NT_SG_DB = (() => {
     const names = new Set(fresh.map(row => row.n));
     return fresh.map(row => byName.get(row.n) || row).concat(own.filter(row => !names.has(row.n)));
   }
+  /* 12-13 망령 「인비전/정인기 인법도 기본 룰북으로 분류된 거 같네요」: 새 시트에는 룰북 칸이 없어 인비전 · 정인기가 다 기본 룰북으로 들어온다.
+     시트가 「기본 룰북」이라고 한 줄은 지금 DB 의 같은 줄(이름 · 유파 · 하위유파)에 적힌 다른 룰북을 지킨다 — 다시 가져와도 분류가 안 사라지게 */
+  const rowKey = row => [row.n, row.school || '', row.sub || ''].join('|');
+  function keepBook(old, fresh) {
+    const books = new Map(old.filter(row => row.book && row.book !== '기본 룰북').map(row => [rowKey(row), row.book]));
+    return fresh.map(row => (row.book === '기본 룰북' && books.has(rowKey(row)) ? { ...row, book: books.get(rowKey(row)) } : row));
+  }
   /* 시트 여섯 장을 읽어 목록마다 통째로 바꿔 넣는다 → [[목록, 줄 수]] */
   async function importDataSheet(sheetId, onStep) {
     const bookText = await sheetCsv(sheetId, DATA_BOOK_GID);
@@ -468,7 +476,7 @@ window.NT_SG_DB = (() => {
     for (const [name, gid, read] of DATA_SHEETS) {
       const fresh = read(await sheetCsv(sheetId, gid), bookText);
       if (!fresh.length) throw new Error(name + ' 시트에서 읽은 줄이 없어요');
-      const rows = keepOwn(DB[name], fresh);
+      const rows = keepOwn(DB[name], keepBook(DB[name], fresh));
       if (onStep) onStep(name, rows.length);
       await saveList(name, rows);
       done.push([name, rows.length]);

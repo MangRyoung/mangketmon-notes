@@ -981,7 +981,8 @@
         ['range', '간격'],
         ['cost', '코스트'],
         ['rank', '계급 제한'],
-        ['book', '룰북']
+        ['book', '룰북'],
+        ['toma', '퇴마편']
       ],
       metas: x => [
         `《${x.skill || '없음'}》`,
@@ -989,7 +990,8 @@
         `코스트 ${x.cost}`,
         `${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''}`,
         x.rank && x.rank !== '-' ? x.rank : '',
-        x.book
+        x.book,
+        x.toma
       ],
       blocks: (x, sheet) => X().ninpoBlocks(x, sheet),
       okLabel: '배울 수 있는 것만',
@@ -1199,7 +1201,7 @@
   ];
   const DBLINE = {
     ninpo: x =>
-      `《${x.skill || '없음'}》 · 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
+      `《${x.skill || '없음'}》 · 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.toma ? ' · ' + x.toma : ''}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
     bg: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}`,
     mod: x => [x.limit, x.book].filter(Boolean).join(' · '),
     school: x => `${x.tier || ''} · 특기분야 ${x.field || '—'} · 숙적 ${x.foe || '—'} · 조건 ${x.cond || '—'}`,
@@ -1247,7 +1249,8 @@
         ['cost', '코스트'],
         ['school', '유파'],
         ['sub', '하위유파'],
-        ['rank', '계급 제한']
+        ['rank', '계급 제한'],
+        ['toma', '퇴마편', ['', '퇴마편']]
       ].concat(FIELDS_TAIL)
     },
     bg: {
