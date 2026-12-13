@@ -634,6 +634,29 @@ window.NT_SG_DB = (() => {
     const extra = (sheet.toolsX || []).filter(t => !NOT_TOOL.includes((find('tool', t.n) || {}).type)).reduce((sum, t) => sum + (+t.c || 0), 0);
     return base + extra;
   }
+  /* 12-13 「닌구에는 기본 소지 닌구 입력칸이랑 공적점 소비로 얻은 닌구 갯수 입력칸 (공적점 계산용) · 공적점 칸은 기본 공적점, 획득 공적점(수동 입력),
+     소비 공적점(배경과 닌구 합산)으로 · 계급 소비는 수동으로」: 시트 칸 meritBase · meritGain · meritRank(계급 · 기타 소비, 손으로) · toolBuy(공적점으로 얻은 닌구 수).
+     배경은 필요 공적점 그대로 더한다(장점 −, 단점 +) — 숫자가 아닌 값(10/20/30 등)은 셈에서 빼고 odd 에 이름을 남긴다. 닌구 한 개 값은 DB 의 병량환 필요 공적점(없으면 2) */
+  const num0 = v => (Number.isFinite(+v) ? +v : 0);
+  function meritOf(sheet) {
+    const odd = [];
+    const bgSum = (sheet.bg || []).reduce((sum, b) => {
+      const v = String(b.pt == null ? 0 : b.pt).trim();
+      if (v !== '' && !Number.isFinite(+v)) {
+        odd.push(b.n);
+        return sum;
+      }
+      return sum + num0(v);
+    }, 0);
+    const toolCost = num0((find('tool', '병량환') || {}).pt) || 2;
+    const bg = -bgSum;
+    const tools = num0(sheet.toolBuy) * toolCost;
+    const rank = num0(sheet.meritRank);
+    const spent = bg + tools + rank;
+    const base = num0(sheet.meritBase);
+    const gain = num0(sheet.meritGain);
+    return { base, gain, bg, tools, toolCost, rank, spent, left: base + gain - spent, odd };
+  }
   /* 시트의 수와 계급 한도 → [{label, have, max}] + merit (계급이 표에 없으면 null) */
   function rankChecks(sheet) {
     const limit = RANK_LIMIT[sheet.rank];
@@ -807,6 +830,7 @@ window.NT_SG_DB = (() => {
     ninpoBlocks,
     schoolChecks,
     rankChecks,
+    meritOf,
     leadOf,
     enemySheet,
     ninpoAuto,

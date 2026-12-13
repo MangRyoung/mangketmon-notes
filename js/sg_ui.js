@@ -74,6 +74,11 @@
     rule: '',
     foe: '',
     merit: '',
+    meritBase: '',
+    meritGain: '',
+    meritRank: '',
+    toolBase: 2,
+    toolBuy: 0,
     field: '',
     skills: [],
     gapsX: [],
@@ -116,8 +121,9 @@
     /* 잠근 칸은 빈 글로 남긴다 — 빠져 있으면 보는 쪽이 새 시트 기본값(계급 「중급닌자」)으로 채운다 */
     for (const k of HEAD) o[k] = headOpen || HEAD_OPEN.includes(k) ? s[k] : '';
     if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
-    if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX });
+    if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX, toolBase: s.toolBase, toolBuy: s.toolBuy });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
+    if (secPub(s, 'merit')) Object.assign(o, { meritBase: s.meritBase, meritGain: s.meritGain, meritRank: s.meritRank });
     if (secPub(s, 'secret')) o.secretsX = s.secretsX || [];
     o.hid = {};
     for (const [k] of ROWS) {
@@ -394,6 +400,26 @@
     return `${secHead(s, 'skills', E, `<span class="sp"></span><span class="small dim">특기 ${own.size}개</span><label class="chk small"><input type="checkbox" data-judge ${U.judge ? 'checked' : ''}> 목표값 보기</label>${E ? `<label class="chk small" title="마계공학처럼 표의 양 끝(요술 · 기술)이 이어질 때"><input type="checkbox" data-wrap ${s.wrap ? 'checked' : ''}> 양 끝 이어짐</label>` : ''}`)}
     <div class="sgskwrap"><div class="sgskill"><span class="sgrn"></span>${head}${rows}</div></div>`;
   }
+  /* 12-13 닌구 아래 「기본 소지 · 공적점으로 얻음」 — 공적점 셈(meritOf)에 쓴다 */
+  const numField = (s, f, E, ph) =>
+    E
+      ? `<input type="number" class="n" data-f="${f}" value="${esc(s[f] == null ? '' : String(s[f]))}" placeholder="${esc(ph || '0')}">`
+      : `<span class="sgv">${esc(s[f] === '' || s[f] == null ? ph || '0' : String(s[f]))}</span>`;
+  function toolCountHtml(s, E) {
+    const m = X().meritOf(s);
+    return `<div class="row sgtoolcnt"><label class="lbl"><span>기본 소지 닌구</span>${numField(s, 'toolBase', E, '2')}</label><label class="lbl"><span>공적점으로 얻은 닌구</span>${numField(s, 'toolBuy', E)}</label><span class="small dim" data-meritcalc="tool">개당 ${m.toolCost}점 · 닌구 소비 ${m.tools}점</span></div>`;
+  }
+  /* 공적점 칸: 기본 · 획득 · 계급(기타) 소비는 손으로, 배경 · 닌구 소비와 남은 점수는 셈 */
+  function meritCalc(s) {
+    const m = X().meritOf(s);
+    const odd = m.odd.length ? ` · 셈에서 뺀 배경 ${m.odd.map(n => `「${esc(n)}」`).join(' ')}` : '';
+    return `소비 ${m.spent}점 = 배경 ${m.bg} + 닌구 ${m.tools} + 계급 · 기타 ${m.rank} · <b>남은 공적점 ${m.left}점</b> (기본 ${m.base} + 획득 ${m.gain} − 소비 ${m.spent})${odd}`;
+  }
+  function meritHtml(s, E) {
+    const fields = `<div class="sgfields">${lab('기본 공적점', numField(s, 'meritBase', E))}${lab('획득 공적점', numField(s, 'meritGain', E))}${lab('계급 · 기타 소비', numField(s, 'meritRank', E))}</div>`;
+    const memo = E || s.merit ? `<div class="sgmeritmemo">${lab('메모', text(s, 'merit', E, '공적점 메모'))}</div>` : '';
+    return `${secHead(s, 'merit', E)}${fields}<div class="small sgmeritcalc" data-meritcalc="all">${meritCalc(s)}</div>${memo}`;
+  }
   function toolHtml(s, E) {
     const num = (name, val, attr) =>
       `<span class="sgtool"><b>${esc(name)}</b>${E ? `<button type="button" class="btn xs ghost" ${attr}="-1">−</button>` : ''}<i>${val}</i>${E ? `<button type="button" class="btn xs ghost" ${attr}="1">＋</button>` : ''}</span>`;
@@ -405,7 +431,7 @@
           : `<span class="sgtool" title="${esc((X().find('tool', t.n) || {}).fx || '')}"><b>${esc(t.n || '')}</b><i>${+t.c || 0}</i></span>`
       )
       .join('');
-    return `${secHead(s, 'tools', E, E ? '<span class="sp"></span><button type="button" class="btn xs" data-pick="tool">DB 에서 고르기</button><button type="button" class="btn xs ghost" data-add="toolsX">＋ 직접 적기</button>' : '')}<div class="row sgtoolrow">${base}${extra}</div>`;
+    return `${secHead(s, 'tools', E, E ? '<span class="sp"></span><button type="button" class="btn xs" data-pick="tool">DB 에서 고르기</button><button type="button" class="btn xs ghost" data-add="toolsX">＋ 직접 적기</button>' : '')}<div class="row sgtoolrow">${base}${extra}</div>${toolCountHtml(s, E)}`;
   }
   const targetChip = (s, skill) => {
     const t = skill && X().POS[skill] ? X().target(skill, s.skills, gapsOf(s), s.wrap) : null;
@@ -607,7 +633,7 @@
     const bar = E
       ? `<div class="sgbar ${dirty ? 'dirty' : ''}"><span class="small">${dirty ? '고친 것이 있어요 — 저장해야 올라가요' : '눈 단추로 칸마다 공개 · 비공개를 정해요'}</span><span class="sp"></span>${npc ? `<label class="chk small"><input type="checkbox" data-open ${s.open ? 'checked' : ''}> PL 에게 보이기</label>` : ''}<button type="button" class="btn xs ghost danger" data-delchar>지우기</button><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn sm pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>`
       : '';
-    const merit = has('merit') ? `${secHead(s, 'merit', E)}${text(s, 'merit', E, '공적점')}` : '';
+    const merit = has('merit') ? meritHtml(s, E) : hidden('공적점');
     return `${bar}${headHtml(s, E, npc)}${lifeHtml(s, E)}
     ${has('skills') ? skillHtml(s, E) : hidden('특기')}
     ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
@@ -863,12 +889,24 @@
     const card = ROOT && $(`.sgcard[data-sel="${CSS.escape(id)}"]`, ROOT);
     if (card && !$('.tag:not(.me)', card)) card.querySelector('b').insertAdjacentHTML('afterend', '<span class="tag">고치는 중</span>');
   }
+  /* 숫자를 적는 동안 다시 그리지 않으므로(입력 칸 초점) 공적점 셈 줄만 고친다 */
+  function refreshMerit(s) {
+    const all = $('[data-meritcalc="all"]', ROOT);
+    if (all) all.innerHTML = meritCalc(s);
+    const tool = $('[data-meritcalc="tool"]', ROOT);
+    if (tool) {
+      const m = X().meritOf(s);
+      tool.textContent = `개당 ${m.toolCost}점 · 닌구 소비 ${m.tools}점`;
+    }
+  }
   function onInput(e, view) {
     const id = U.sel[view];
     const t = e.target;
     if (!id || !canFull(view, id) || t.type === 'checkbox' || t.tagName === 'SELECT') return;
-    if (t.dataset.f) draftOf(view, id)[t.dataset.f] = t.value;
-    else if (t.dataset.li) {
+    if (t.dataset.f) {
+      draftOf(view, id)[t.dataset.f] = t.value;
+      refreshMerit(draftOf(view, id));
+    } else if (t.dataset.li) {
       const [list, i, f] = t.dataset.li.split('|');
       draftOf(view, id)[list][+i][f] = t.type === 'number' ? +t.value || 0 : t.value;
     } else return;

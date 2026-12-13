@@ -258,3 +258,10 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sghide-g>b{display:block;font-size:12.5px;margin-bottom:4px}
 .sghide-g .row{gap:4px;flex-wrap:wrap}
 .sghide .chip.off{opacity:.45;text-decoration:line-through}
+/* 12-13 닌구 아래 기본 소지 · 공적점으로 얻은 닌구 / 공적점 셈 줄 */
+.sgtoolcnt{gap:10px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}
+.sgtoolcnt .lbl{display:flex;flex-direction:column;gap:3px}
+.sgtoolcnt input.n,.sgsheet .sgfields input.n{width:90px}
+.sgmeritcalc{margin:8px 0 4px;line-height:1.7}
+.sgmeritmemo{margin-top:6px}
+.sgmeritmemo .lbl{display:flex;flex-direction:column;gap:3px}
