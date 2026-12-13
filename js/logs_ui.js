@@ -223,10 +223,43 @@
     } catch (e) {}
     return null;
   }
-  /* 처음 = GM 정리기의 폴더 · 순서 (저장은 사용자가 처음 바꿀 때) */
+  /* 12-13 망령 「PL들은 내 폴더 분류를 못 따라가는데?」: GM 이 로그 탭에서 정리한 폴더 · 순서를 캠페인 설정(logLay)에 올려 모두의 처음 정리로.
+    PL 이 직접 바꾼 정리는 그 브라우저에 따로 남고 「GM 정리 따르기」로 되돌린다. 접힘(closed)은 사람마다.
+    logLay.at 은 [로그 id, 폴더 id] 줄 — campPatch 가 객체 칸을 안쪽까지 합쳐서, 객체로 두면 뺀 분류가 지워지지 않는다 */
+  function sharedLay() {
+    const S = camp().logLay;
+    if (!S || !Array.isArray(S.folders)) return null;
+    return {
+      folders: S.folders.map(f => ({ id: f.id, name: f.name })),
+      at: Object.fromEntries(S.at || []),
+      order: (S.order || []).slice(),
+      un: (S.un || []).slice()
+    };
+  }
+  let PUB = 0;
+  function layPublish(L) {
+    if (!N().gm()) return;
+    clearTimeout(PUB);
+    const S = { folders: L.folders.map(f => ({ id: f.id, name: f.name })), at: Object.entries(L.at || {}), order: L.order || [], un: L.un || [] };
+    const cur = camp().logLay || {};
+    if (['folders', 'at', 'order', 'un'].every(k => JSON.stringify(S[k]) === JSON.stringify(cur[k] || []))) return;
+    PUB = setTimeout(() => saveCamp({ logLay: S }), 1200);
+  }
+  /* GM 은 어느 기기에서나 올린 정리(logLay)를 쓴다(접힘만 이 브라우저). 아직 안 올렸으면 이 브라우저 정리를 그대로 올린다 */
+  function gmLay() {
+    const local = layRead();
+    const S = sharedLay();
+    if (!S) {
+      if (local) layPublish(local);
+      return local;
+    }
+    return S;
+  }
+  /* 처음 = GM 이 올린 정리(logLay), 없으면 GM 정리기의 폴더 · 순서 (저장은 사용자가 처음 바꿀 때) */
   /* 12-06 검토: 내 정리를 만든 뒤 새로 올라온 로그는 GM 이 정리기에서 넣은 폴더가 내 폴더에도 있으면 거기로 (내가 「분류 안 함」으로 뺀 것 = L.un 은 그대로) */
   function lay() {
-    const L = layRead();
+    const L = N().gm() ? gmLay() : layRead() || sharedLay();
+    if (L) L.closed = closedRead(L);
     if (L) {
       const mineF = new Set(L.folders.map(f => f.id));
       const un = new Set(L.un || []);
@@ -235,12 +268,13 @@
     }
     const at = {};
     for (const r of C.rows) if (r.folder) at[r.id] = r.folder;
-    return { folders: C.folders.map(f => ({ id: f.id, name: f.name })), at, order: C.rows.map(r => r.id) };
+    return { folders: C.folders.map(f => ({ id: f.id, name: f.name })), at, order: C.rows.map(r => r.id), closed: closedRead(null) };
   }
   function laySave(L) {
     try {
       localStorage.setItem(LAY_K(), JSON.stringify(L));
     } catch (e) {}
+    layPublish(L);
   }
   const sortGet = () => {
     try {
@@ -644,7 +678,7 @@
       ? `<button class="btn sm" data-lg="new" title="보관소와 상관없이 여기서 직접 기록을 쓴다">＋ 기록</button>${(d.logDel || []).length ? `<button class="btn sm ghost" data-lg="undel" title="목록에서 뺀 보관소 로그 되살리기">🗑 뺀 것 ${(d.logDel || []).length}</button>` : ''}${loose ? `<button class="btn sm ghost" data-lg="folders" title="캠페인이 정해지지 않은 옛 로그 중 이 캠페인 폴더 고르기">📁 옛 폴더</button>` : ''}<button class="btn sm pri" data-lg="tool" title="로그 넣기 · 정리 · 보관소 올리기 (정리기 전체 화면)">📝 로그 정리기</button>`
       : '';
     el.innerHTML = `<div class="toolbar lg-tb"><h2>로그</h2><span class="note">${all.length}개${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
-   <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm ghost" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button><button class="btn sm ghost" data-lgfx="view" title="카드 크기 · 요약 · 등장인물 얼굴 · 로그 창 꾸미기">⚙ 보기 설정</button><span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
+   <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm ghost" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button><button class="btn sm ghost" data-lgfx="view" title="카드 크기 · 요약 · 등장인물 얼굴 · 로그 창 꾸미기">⚙ 보기 설정</button>${!G && layRead() && camp().logLay ? '<button class="btn sm ghost" data-lgfx="follow" title="이 브라우저에서 바꾼 정리를 버리고 GM 의 폴더 · 순서로 돌아간다">↺ GM 정리 따르기</button>' : ''}<span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
    ${inboxBar()}
    ${
      !all.length
@@ -653,7 +687,7 @@
          ? '<div class="lg-empty">찾는 로그가 없어요.</div>'
          : `<div class="lgboard sz-${esc(V.size)} ${V.sum ? '' : 'no-sum'} ${V.who ? '' : 'no-who'}" data-keep>${secs}</div>`
    }
-   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 ${G ? '' : '(휴대폰은 카드의 ⋯)'} · 「✏️ 손질」로 제목 · 요약을 고쳐요 · 이 정리는 이 브라우저에만 남아요${G ? ' — 모두가 보는 처음 순서 · 폴더는 「📝 로그 정리기」에서' : ''} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
+   ${hintOff() ? '' : `<p class="lg-hint">카드를 누르면 열려요 · 끌어서 순서를 바꾸고 폴더 머리나 폴더 안에 놓아 정리해요 · 폴더 머리를 누르면 접고 펴요 ${G ? '' : '(휴대폰은 카드의 ⋯)'} · 「✏️ 손질」로 제목 · 요약을 고쳐요 · ${G ? '여기서 한 폴더 · 순서 정리는 PL 들의 처음 정리가 돼요(PL 이 직접 바꾼 정리는 그 사람 브라우저에 따로)' : '내가 바꾼 정리는 이 브라우저에만 남아요 — 바꾸기 전까지는 GM 의 정리를 따라가요'} <button type="button" class="btn xs ghost" data-lgfx="hint" title="이 안내 닫기">✕</button></p>`}`;
     bindList(el);
   }
   function bindList(el) {
@@ -707,12 +741,22 @@
     });
     bindDrag(el);
   }
+  /* 12-13: 접힘은 정리와 따로 둔다 — 폴더를 접고 펴기만 해도 PL 의 정리가 「내 정리」로 굳어 GM 정리를 못 따라가지 않게 */
+  const CLOSED_K = () => LAY_K() + '_closed';
+  function closedRead(L) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CLOSED_K()) || 'null');
+      if (c && typeof c === 'object') return c;
+    } catch (e) {}
+    return (L && L.closed) || {};
+  }
   function toggleSec(fid) {
-    const L = lay();
-    L.closed = L.closed || {};
-    if (L.closed[fid]) delete L.closed[fid];
-    else L.closed[fid] = 1;
-    laySave(L);
+    const closed = closedRead(layRead());
+    if (closed[fid]) delete closed[fid];
+    else closed[fid] = 1;
+    try {
+      localStorage.setItem(CLOSED_K(), JSON.stringify(closed));
+    } catch (e) {}
     N().render();
   }
   function openRow(id) {
@@ -777,7 +821,7 @@
       .filter(x => x !== id);
     o.push(id);
     L.order = o;
-    if (L.closed) delete L.closed[f];
+    if (L.closed && L.closed[f]) toggleSec(f);
     laySave(L);
     N().render();
     N().toast(f === NONE ? '분류를 뺐어요' : `「${(L.folders.find(x => x.id === f) || {}).name || ''}」 폴더로 옮겼어요`);
@@ -816,8 +860,18 @@
       return false;
     }
   }
+  /* 12-13: PL 이 직접 바꾼 정리를 버리고 GM 이 올린 정리(logLay)로 — 접힘은 남긴다 */
+  async function followGm() {
+    if (!(await N().confirmBox('이 브라우저에서 바꾼 로그 폴더 · 순서를 버리고 GM 의 정리를 따를까요?'))) return '';
+    try {
+      localStorage.removeItem(LAY_K());
+    } catch (e) {}
+    N().render();
+    return '';
+  }
   async function folderAct(k, fid) {
     if (k === 'view') return boardOpts();
+    if (k === 'follow') return followGm();
     if (k === 'hint') {
       try {
         localStorage.setItem('nt_loghint', '1');
