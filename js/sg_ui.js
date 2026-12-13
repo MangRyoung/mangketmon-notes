@@ -307,7 +307,14 @@
       ['tier', '6대 · 하위 · 고류'],
       ['gate', '습득 조건']
     ];
-    const P = { name: '유파', types: [], filters, metas: x => (x.field ? [`특기분야 ${x.field}`] : []), has: (sheet, x) => sheet.school === x.n };
+    const P = {
+      key: 'school',
+      name: '유파',
+      types: [],
+      filters,
+      metas: x => (x.field ? [`특기분야 ${x.field}`] : []),
+      has: (sheet, x) => sheet.school === x.n
+    };
     openPicker({
       P,
       all,
@@ -1123,7 +1130,160 @@
   };
   /* 「특기 분야」 칸: 유파처럼 field 칸이 있으면 그 값, 인법처럼 없으면 지정특기의 분야 */
   const valueOf = (x, k) => String(k === 'field' && x.field == null ? fieldOf(x) : x[k] == null ? '' : x[k]);
-  const rowMatch = (P, x, F) => (!F.type || x.type === F.type) && P.filters.every(([k]) => !F[k] || valueOf(x, k) === F[k]);
+  /* 12-13 (시노비 DB 보고 고쳤으면 하는 것) 「드롭다운이 가나다 순 — 룰북은 정발 순서대로, 계급 제한, 특기는 시트 배치 순서, 유파도 룰북 제시 순서와 PL 사용량대로, 하위유파도」:
+     거르개 값의 차례는 이 표 하나. 표에 없는 값은 뒤에 가나다 순. 대표 유파(faction)는 유파 차례를 같이 쓴다. 띄어쓰기 · 점은 무시하고 맞춘다(No. 9 = No.9) */
+  const FILTER_ORDER = {
+    book: [
+      '기본 룰북',
+      '인비전',
+      '정인기',
+      '유파북',
+      '하스바 인군 유파북',
+      '쿠라마신류 유파북',
+      '하구레모노 유파북',
+      '히라사카 기관 유파북',
+      '사립 오토기 학원 유파북',
+      '오니의 혈통 유파북',
+      '전국편'
+    ],
+    rank: ['-', '중급닌자 이상', '중급닌자 지휘관 이상', '상급닌자 이상', '상급닌자 지휘관 이상'],
+    field: ['없음', '기술', '체술', '인술', '모술', '전술', '요술', '가변', '자유', '그 밖'],
+    school: [
+      '범용',
+      '하스바 인군',
+      '쿠라마신류',
+      '하구레모노',
+      '히라사카 기관',
+      '사립 오토기 학원',
+      '오니의 혈통',
+      '고류 유파',
+      '요마',
+      '혈맹',
+      '헤이안',
+      '외도 유파'
+    ],
+    sub: [
+      '-',
+      '츠바노미구미',
+      '오오즈치군',
+      '사시가네한',
+      '오쿠기슈',
+      '켄반제이',
+      '마와리가라스',
+      '바요넷',
+      '마왕류',
+      '연화왕권',
+      '미츠쿠라반',
+      '요루가오',
+      'No. 9',
+      '세계 닌자 연합',
+      '카게에자',
+      '시라누이',
+      '토가메류',
+      '브레멘',
+      '슈라우드',
+      '토코요',
+      '시코메슈',
+      '공안 은밀국',
+      '쟈코카이 종합병원',
+      '외사 N과',
+      '특명 임시 교직원 파견위원회',
+      '오토기 학원 학생회',
+      '사립 타라오 여학원',
+      '구교사 관리위원회',
+      '맥퍼딘 탐정 교실',
+      '츠치구모',
+      '세샤',
+      '마가츠비',
+      '나가미미',
+      '엔마스지',
+      '이가',
+      '코우가',
+      '우라야규',
+      '네고로슈',
+      '슷파',
+      '노키자루',
+      '랏파',
+      '톳파',
+      '사이가슈',
+      '쿠로하바키구미',
+      '자토슈',
+      '하치야슈',
+      '야츠후사',
+      '쿠로쿠와구미',
+      '카와나미슈',
+      '야마쿠구리',
+      '카루타슈',
+      '콘지키안',
+      '스쿠나슈',
+      '진언 타치가와류',
+      '츠치미카도 가',
+      '바테렌',
+      '기케이류',
+      'ACES',
+      '반지의 귀족',
+      '죄를 먹는 자',
+      '용궁',
+      '윤회의 뱀',
+      '백기야행'
+    ]
+  };
+  FILTER_ORDER.faction = FILTER_ORDER.school;
+  const orderKey = v => String(v).replace(/[\s.·]/g, '');
+  function orderValues(k, values) {
+    const keys = (FILTER_ORDER[k] || []).map(orderKey);
+    const at = v => {
+      const i = keys.indexOf(orderKey(v));
+      return i < 0 ? keys.length : i;
+    };
+    return values.slice().sort((a, b) => at(a) - at(b) || a.localeCompare(b, 'ko', { numeric: true }));
+  }
+  /* 12-13 「선택 분류 감추기 — 어떤 걸 감출지 고르는 창, 고른 항목은 안 보이게 (히라사카만 감추는 등)」: 목록(P.key)마다 거르개 칸의 값 중 감출 것.
+     고르기 창과 DB 화면이 같이 쓰고, 이 브라우저에 남는다 { 목록: { 칸: [값] } } */
+  const HIDE_K = 'nt_sg_hide';
+  let HIDE = null;
+  function hides() {
+    if (HIDE) return HIDE;
+    try {
+      HIDE = JSON.parse(localStorage.getItem(HIDE_K) || '{}') || {};
+    } catch (e) {
+      HIDE = {};
+    }
+    return HIDE;
+  }
+  function hideToggle(list, k, v) {
+    const H = hides();
+    const vals = new Set((H[list] || {})[k] || []);
+    if (vals.has(v)) vals.delete(v);
+    else vals.add(v);
+    H[list] = Object.assign({}, H[list], { [k]: [...vals] });
+    try {
+      localStorage.setItem(HIDE_K, JSON.stringify(H));
+    } catch (e) {}
+  }
+  const hiddenOf = P => (P.key && hides()[P.key]) || {};
+  const hiddenRow = (P, x) => {
+    const H = hiddenOf(P);
+    return P.filters.some(([k]) => (H[k] || []).includes(valueOf(x, k)));
+  };
+  const rowMatch = (P, x, F) => (!F.type || x.type === F.type) && P.filters.every(([k]) => !F[k] || valueOf(x, k) === F[k]) && !hiddenRow(P, x);
+  /* 감추기 판: 거르개 칸마다 값 칩(누르면 감춤 · 다시 누르면 보임) */
+  function hidePanel(P, all) {
+    const H = hiddenOf(P);
+    const groups = P.filters
+      .map(([k, label]) => {
+        const values = orderValues(k, [...new Set(all.map(x => valueOf(x, k)))].filter(Boolean));
+        const chips = values
+          .map(
+            v =>
+              `<button type="button" class="chip ${(H[k] || []).includes(v) ? 'off' : ''}" data-phk="${esc(k)}" data-phv="${esc(v)}">${esc(v)}</button>`
+          )
+          .join('');
+        return values.length > 1 ? `<div class="sghide-g"><b>${esc(label)}</b><div class="row">${chips}</div></div>` : '';
+      })
+      .join('');
+    return `<div class="sghide"><div class="small dim">누른 분류는 목록에서 감춰요 — 다시 누르면 보여요 (이 브라우저에만 남아요)</div>${groups}</div>`;
+  }
   function pickerBar(P, all, F) {
     const chips = P.types.length
       ? `<div class="row sgpchips">${['']
@@ -1133,16 +1293,21 @@
       : '';
     const selects = P.filters
       .map(([k, label]) => {
-        const values = [...new Set(all.filter(x => k !== 'sub' || !F.school || x.school === F.school).map(x => valueOf(x, k)))]
-          .filter(Boolean)
-          .sort();
+        const values = orderValues(
+          k,
+          [...new Set(all.filter(x => k !== 'sub' || !F.school || x.school === F.school).map(x => valueOf(x, k)))].filter(Boolean)
+        );
         return `<select data-pf="${k}" data-nodirty><option value="">${label}</option>${values.map(v => `<option ${F[k] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
       })
       .join('');
     const checks = P.blocks
       ? `<label class="chk small"><input type="checkbox" data-pc="ok" data-nodirty ${F.ok ? 'checked' : ''}> ${P.okLabel}</label><label class="chk small"><input type="checkbox" data-pc="mine" data-nodirty ${F.mine ? 'checked' : ''}> 가진 특기만</label>`
       : '';
-    return `${chips}<div class="row sgpsel">${selects}${checks}<button type="button" class="btn xs ghost" data-preset>필터 지우기</button></div>`;
+    const nHid = Object.values(hiddenOf(P)).reduce((n, L) => n + L.length, 0);
+    const hideBtn = P.key
+      ? `<button type="button" class="btn xs ${U.hideOpen ? '' : 'ghost'}" data-phide title="고른 분류(유파 · 룰북 …)를 목록에서 감춰요">분류 감추기${nHid ? ` ${nHid}` : ''}</button>`
+      : '';
+    return `${chips}<div class="row sgpsel">${selects}${checks}<button type="button" class="btn xs ghost" data-preset>필터 지우기</button>${hideBtn}</div>${P.key && U.hideOpen ? hidePanel(P, all) : ''}`;
   }
   function pickerItem(P, x, sheet) {
     const blocks = P.blocks ? P.blocks(x, sheet) : [];
@@ -1204,6 +1369,8 @@
         return md.isConnected && draw();
       }
       if (D.ptype != null) F.type = D.ptype;
+      else if (D.phide != null) U.hideOpen = !U.hideOpen;
+      else if (D.phv != null) hideToggle(P.key, D.phk, D.phv);
       else if (D.preset != null) Object.keys(F).forEach(k => (F[k] = k === 'more' ? 60 : k === 'ok' || k === 'mine' ? false : ''));
       else if (D.pmore != null) F.more += 60;
       else if (D.pcustom != null) {
@@ -1215,7 +1382,7 @@
     });
   }
   function pickBox(view, id, list) {
-    const P = PICK[list];
+    const P = Object.assign({ key: list }, PICK[list]);
     const all = P.from ? P.from(X().DB[list]) : X().DB[list];
     if (!all.length) return N().toast('시노비 DB 가 비어 있어요 — 「시노비 DB」 화면에서 가져와요');
     const pub = (ROWS.find(x => x[0] === list) || [])[2];
@@ -1415,7 +1582,7 @@
   function dbListHtml(tab, G) {
     const all = X().DB[tab] || [];
     const F = U.dbF;
-    const P = { types: [...new Set(all.map(x => x.type).filter(Boolean))], filters: DBVIEW[tab].filters };
+    const P = { key: tab, types: [...new Set(all.map(x => x.type).filter(Boolean))], filters: DBVIEW[tab].filters };
     const q = U.dbQ.trim().toLowerCase();
     const hit = all
       .map((x, index) => [x, index])
@@ -1552,6 +1719,10 @@
       } else if (D.ptype != null) {
         U.dbF.type = D.ptype;
         U.dbMore = DB_PAGE;
+        N().render();
+      } else if (D.phide != null || D.phv != null) {
+        if (D.phv != null) hideToggle(U.dbTab, D.phk, D.phv);
+        else U.hideOpen = !U.hideOpen;
         N().render();
       } else if (D.preset != null) {
         resetDbFilter();
