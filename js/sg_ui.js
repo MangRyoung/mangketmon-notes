@@ -1013,9 +1013,10 @@
       filters: [
         ['pt', '공적점'],
         ['limit', '제한'],
-        ['book', '룰북']
+        ['book', '룰북'],
+        ['toma', '퇴마편']
       ],
-      metas: x => [`공적점 ${x.pt}`, x.limit, x.book],
+      metas: x => [`공적점 ${x.pt}`, x.limit, x.book, x.toma],
       has: (s, x) => (s.bg || []).some(r => r.n === x.n),
       add: (s, x, pub) => (s.bg = (s.bg || []).concat({ n: x.n, type: x.type, pt: x.pt, fx: x.fx, pub }))
     },
@@ -1202,7 +1203,7 @@
   const DBLINE = {
     ninpo: x =>
       `《${x.skill || '없음'}》 · 간격 ${x.range || '없음'} · 코스트 ${x.cost || '없음'} · ${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''} · ${x.book}${x.toma ? ' · ' + x.toma : ''}${x.rank && x.rank !== '-' ? ' · ' + x.rank : ''}`,
-    bg: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}`,
+    bg: x => `공적점 ${x.pt} · ${x.limit} · ${x.book}${x.toma ? ' · ' + x.toma : ''}`,
     mod: x => [x.limit, x.book].filter(Boolean).join(' · '),
     school: x => `${x.tier || ''} · 특기분야 ${x.field || '—'} · 숙적 ${x.foe || '—'} · 조건 ${x.cond || '—'}`,
     tool: x => [x.buy, x.pt ? `${x.ptLabel} ${x.pt}` : '', x.need ? `재료 ${x.need}` : '', x.book].filter(Boolean).join(' · '),
@@ -1233,6 +1234,8 @@
      목록마다 표 한 줄(DBVIEW) — filters(고르는 칸) · fields(편집 창의 칸: [열쇠, 이름표, 고를 값들 또는 'area']). 위 칩은 그 목록에 있는 종류로 만든다.
      고르기 창(openPicker)과 같은 막대(pickerBar) · 같은 거르기(rowMatch)를 쓴다. GM 이 줄을 누르면 편집 창 — 고치거나 새로 만든 줄에는 own 이 붙어
      「시트 주소로」 다시 가져와도 남는다(sg_db importDataSheet) */
+  /* 12-13 망령 「퇴마편 분류도」: 인법 · 배경의 퇴마편 꼬리표 칸 */
+  const TOMA_FIELD = ['toma', '퇴마편', ['', '퇴마편']];
   const FIELDS_TAIL = [
     ['book', '룰북'],
     ['fx', '효과', 'area'],
@@ -1250,17 +1253,12 @@
         ['school', '유파'],
         ['sub', '하위유파'],
         ['rank', '계급 제한'],
-        ['toma', '퇴마편', ['', '퇴마편']]
+        TOMA_FIELD
       ].concat(FIELDS_TAIL)
     },
     bg: {
       filters: PICK.bg.filters,
-      fields: [
-        ['n', '배경명'],
-        ['type', '타입', PICK.bg.types],
-        ['pt', '공적점 (장점은 −)'],
-        ['limit', '습득 제한']
-      ].concat(FIELDS_TAIL)
+      fields: [['n', '배경명'], ['type', '타입', PICK.bg.types], ['pt', '공적점 (장점은 −)'], ['limit', '습득 제한'], TOMA_FIELD].concat(FIELDS_TAIL)
     },
     mod: {
       filters: [

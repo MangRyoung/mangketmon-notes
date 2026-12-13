@@ -389,6 +389,7 @@ window.NT_SG_DB = (() => {
     return out;
   }
   /* 공적점: 장점은 쓰는 점수라 음수로 둔다(시트 점검이 합을 낸다) */
+  /* 12-13 망령 「(배경도 퇴마편을) 인법처럼 꼬리표로」: 시트의 「퇴마편」 구분 줄은 룰북이 아니라 toma 꼬리표로 — 룰북은 기본 룰북(인비전 · 정인기는 keepBook 이 지킨다) */
   const readBgSheet = text =>
     dataRows(text)
       .filter(d => ['장점', '단점'].includes(d.row[0]))
@@ -399,7 +400,8 @@ window.NT_SG_DB = (() => {
         limit: row[3] || '',
         fx: row[4] || '',
         flavor: row[5] || '',
-        book
+        book: book === '퇴마편' ? '기본 룰북' : book,
+        toma: book === '퇴마편' ? '퇴마편' : ''
       }));
   /* 기믹(오의 개조): 종류는 시트대로 강점 · 결점 · 카무나가라 · 오의 (12-01 20:51 망령 — 화면 용어도 새 번역으로: 결점 · 상태이상 · 오의 파훼) */
   const readModSheet = text =>
