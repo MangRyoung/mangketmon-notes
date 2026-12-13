@@ -14,7 +14,7 @@
   const ID = 'main';
   const U = { draft: null };
   let ROOT = null;
-  const CYCLES = [2, 3, 4, 5, 6];
+  const CYCLES = [1, 2, 3, 4, 5, 6];
   const blank = () => ({ title: '', cycles: 3, events: {}, handouts: {}, prizes: [], enigmas: [] });
   const stored = () => Object.assign(blank(), N().data(KIND, ID) || {});
   const planOf = () => U.draft || stored();
