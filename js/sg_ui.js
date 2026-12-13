@@ -94,6 +94,7 @@
     persons: [],
     mission: '',
     secret: '',
+    secretsX: [],
     story: '',
     vis: {},
     open: false
@@ -117,6 +118,7 @@
     if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
     if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
+    if (secPub(s, 'secret')) o.secretsX = s.secretsX || [];
     o.hid = {};
     for (const [k] of ROWS) {
       if (!secPub(s, k)) {
@@ -604,10 +606,23 @@
     ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
     ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}${listHtml(s, 'persona', E)}${listHtml(s, 'rite', E)}
     ${has('mission') ? `${secHead(s, 'mission', E)}${area(s, 'mission', E, '사명')}` : hidden('사명')}
-    ${has('secret') ? `${secHead(s, 'secret', E)}${area(s, 'secret', E, '비밀')}` : hidden('비밀')}
+    ${has('secret') ? secretHtml(s, E) : hidden('비밀')}
     ${has('persons') ? personHtml(s, E) : hidden('인물란')}
     ${has('story') ? `${secHead(s, 'story', E)}${area(s, 'story', E, '설정 · 백스토리')}` : hidden('설정')}
     ${merit}`;
+  }
+  /* 12-13 「비밀도 새로운 비밀칸 추가하는 기능이 있으면 좋을 듯 — 비밀 → 추가 비밀 같은 게 있는 경우도」: 비밀 칸 아래 추가 비밀(secretsX: {n 이름, t 내용}).
+     공개는 비밀 칸 잠금을 같이 따른다. 웹툴에서 비밀을 넘기면 추가 비밀도 함께 간다(sg_room secretOf) */
+  function secretHtml(s, E) {
+    const add = E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="secretsX">＋ 추가 비밀</button>' : '';
+    const extra = (s.secretsX || [])
+      .map((x, i) =>
+        E
+          ? `<div class="sgxsecret"><div class="row">${inputOf('secretsX', i, 'n', x.n, '추가 비밀')}<button type="button" class="btn xs ghost danger" data-del="secretsX|${i}" aria-label="이 추가 비밀 지우기">×</button></div>${areaOf('secretsX', i, 't', x.t, '추가 비밀 내용')}</div>`
+          : `<div class="sgxsecret"><b class="small">${esc(x.n || '추가 비밀')}</b><div class="sgv pre">${esc(x.t || '—')}</div></div>`
+      )
+      .join('');
+    return `${secHead(s, 'secret', E, add)}${area(s, 'secret', E, '비밀')}${extra}`;
   }
   function cardHtml(view, c, cur) {
     const s = sheetOf(view, c.id);
@@ -702,6 +717,7 @@
   };
   function addRow(s, list) {
     if (list === 'toolsX') s.toolsX = (s.toolsX || []).concat({ n: '', c: 1 });
+    else if (list === 'secretsX') s.secretsX = (s.secretsX || []).concat({ n: '추가 비밀', t: '' });
     else if (list === 'persons') s.persons = (s.persons || []).concat({ n: '', loc: false, secret: false, ougi: false, emo: '', etc: '' });
     else {
       const pub = ROWS.find(x => x[0] === list)[2];
@@ -959,7 +975,13 @@
       briefSec('닌구', tools),
       briefSec('인물 · 감정', persons),
       briefSec('사명', s.mission ? `<p class="pre">${esc(s.mission)}</p>` : ''),
-      briefSec('비밀', s.secret ? `<p class="pre sgbsecret">${esc(s.secret)}</p>` : '')
+      briefSec(
+        '비밀',
+        [s.secret, ...(s.secretsX || []).filter(x => x.t).map(x => `【${x.n || '추가 비밀'}】\n${x.t}`)]
+          .filter(Boolean)
+          .map(t => `<p class="pre sgbsecret">${esc(t)}</p>`)
+          .join('')
+      )
     ].join('');
     const right = [
       briefSec('인법', (s.ninpo || []).map(x => briefArtHtml(s, x, '인법')).join('')),
