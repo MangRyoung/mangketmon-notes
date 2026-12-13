@@ -14,6 +14,7 @@
   const ID = 'main';
   const U = { draft: null };
   let ROOT = null;
+  /* 12-13 망령 「메인페이즈 사이클 수가 1은 설정이 안되네요」: 1사이클 시나리오도 고를 수 있게 1부터 */
   const CYCLES = [1, 2, 3, 4, 5, 6];
   const blank = () => ({ title: '', cycles: 3, events: {}, handouts: {}, prizes: [], enigmas: [] });
   const stored = () => Object.assign(blank(), N().data(KIND, ID) || {});
