@@ -459,19 +459,36 @@ window.NT = (() => {
     } catch (e) {}
     render();
   }
+  /* 12-14 망령 「아컴호러 세션 노트 쪽도 한번 검토해보고」: 시작 안내의 단계는 룰 시스템마다 — 아컴호러 방에서 「제작기의 트레이너 · 루트」를 시키지 않게.
+     [화면, 이름, 풀이, 채운 수] · foot = 다 넣으면 어떻게 되는지. 표에 없는 룰 시스템은 망켓몬 것 */
+  const GUIDE_STEPS = {
+    '': {
+      steps: () => [
+        ['pc', 'PC 시트 넣기', '제작기의 트레이너를 불러와요', list('pc').length],
+        ['ents', '항목 쓰기', '인물 · 조직 · 설정 · 아이템', list('ents').length],
+        ['map', '지도 올리기', '그림을 올리고 장소를 찍어요', list('maps').length],
+        ['scen', '루트 짜기', '장소를 차례로 이어 시나리오를', list('routes').length]
+      ],
+      foot: '순서대로 넣으면 지도 위에 인물이 서고, 루트가 선으로 그어져요.'
+    },
+    mkh: {
+      steps: () => [
+        ['mkpc', '조사자 시트 만들기', '자리마다 조사자를 고르고 덱을 짜요', list('pc').filter(p => p.mkh && p.mkh.investigator).length],
+        ['mkscen', '캠페인 진행 만들기', '시나리오 · 진행에서 캠페인과 난이도를 골라요', list('mkhr').length],
+        ['tline', '타임라인 적기', '세션 날짜를 늘어놓아요', list('tl').length]
+      ],
+      foot: '다 넣으면 웹툴 아컴호러 방의 탁자에서 이 조사자 · 진행으로 시나리오를 펴요.'
+    }
+  };
   function guideHtml() {
     if (!gm() || guideOff() || ST.plView) return '';
-    const steps = [
-      ['pc', 'PC 시트 넣기', '제작기의 트레이너를 불러와요', list('pc').length],
-      ['ents', '항목 쓰기', '인물 · 조직 · 설정 · 아이템', list('ents').length],
-      ['map', '지도 올리기', '그림을 올리고 장소를 찍어요', list('maps').length],
-      ['scen', '루트 짜기', '장소를 차례로 이어 시나리오를', list('routes').length]
-    ];
+    const guide = GUIDE_STEPS[sysOf()] || GUIDE_STEPS[''];
+    const steps = guide.steps();
     const done = steps.filter(s => s[3] > 0).length;
     if (done === steps.length) return '';
     const full = done === 0 || ST.guideOpen;
     return `<section class="guide ${full ? '' : 'mini'}"><div class="gh"><b>시작 안내</b><small class="dim">${done}/${steps.length}</small><span class="sp"></span>${done ? `<button type="button" class="btn xs ghost" data-guide="${full ? 'fold' : 'open'}">${full ? '접기' : '펴기'}</button>` : ''}<button type="button" class="btn xs ghost" data-guide="off" title="치우기 (설정 탭에서 다시)">✕</button></div>
-   ${full ? `<ol class="gl">${steps.map(([v, t, d, n]) => `<li class="${n ? 'ok' : ''}"><i>${n ? '✓' : ''}</i><button type="button" class="linkbtn" data-v="${v}">${esc(t)}</button><small class="dim">${esc(d)}${n ? ` · ${n}개` : ''}</small></li>`).join('')}</ol><p class="small dim">순서대로 넣으면 지도 위에 인물이 서고, 루트가 선으로 그어져요. 다 넣으면 이 안내는 사라져요.</p>` : ''}</section>`;
+   ${full ? `<ol class="gl">${steps.map(([v, t, d, n]) => `<li class="${n ? 'ok' : ''}"><i>${n ? '✓' : ''}</i><button type="button" class="linkbtn" data-v="${v}">${esc(t)}</button><small class="dim">${esc(d)}${n ? ` · ${n}개` : ''}</small></li>`).join('')}</ol><p class="small dim">${esc(guide.foot)} 다 넣으면 이 안내는 사라져요.</p>` : ''}</section>`;
   }
   document.addEventListener('click', e => {
     const g = e.target.closest('[data-guide]');

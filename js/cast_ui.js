@@ -952,9 +952,15 @@
     bind(el);
     panelSync();
   }
+  /* 12-14 망령 「아컴호러 세션 노트 쪽도 한번 검토해보고」: 「11-13 배치 안」(학장 · 교사진 + 조직 다섯)은 미사그 대학 캠페인의 틀 — 꾸밈 「대학」 캠페인에만 내민다 */
   function emptyHtml(A) {
-    return `<div class="empty cg-empty"><b>아직 그룹이 없어요.</b><p class="small">상시 = 학장 · 선생들 · 사건 1 = 학교 · 사건 2 · 3 = 조직 둘씩 (11-13 정한 틀).${A.length ? '' : '<br>도안에 큰 사건이 아직 없어 「사건 미정」 열에 놓여요.'}</p>
-  <div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-c="seed" title="상시 교사진 + 학교 · 시청·경관 · 뒷골목 · 대성당 · 병원·구빈원 — 이름과 역할만 넣고 설정은 비워 둬요">11-13 배치 안으로 넣기 (교사진 + 5개)</button><button class="btn ghost" data-c="gnew" data-arc="">빈 그룹 하나</button></div></div>`;
+    const univ = N().skin() === 'univ';
+    const hint = univ ? '상시 = 학장 · 선생들 · 사건 1 = 학교 · 사건 2 · 3 = 조직 둘씩 (11-13 정한 틀).' : '그룹을 만들어 인물을 묶어요.';
+    const seed = univ
+      ? '<button class="btn pri" data-c="seed" title="상시 교사진 + 학교 · 시청·경관 · 뒷골목 · 대성당 · 병원·구빈원 — 이름과 역할만 넣고 설정은 비워 둬요">11-13 배치 안으로 넣기 (교사진 + 5개)</button>'
+      : '';
+    return `<div class="empty cg-empty"><b>아직 그룹이 없어요.</b><p class="small">${hint}${A.length || N().sysOf() ? '' : '<br>도안에 큰 사건이 아직 없어 「사건 미정」 열에 놓여요.'}</p>
+  <div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">${seed}<button class="btn ${univ ? 'ghost' : 'pri'}" data-c="gnew" data-arc="">빈 그룹 하나</button></div></div>`;
   }
   function colHtml(c, L) {
     const a = c.a;
