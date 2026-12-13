@@ -16,6 +16,9 @@
 .sgidtop{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1fr);gap:10px;padding-bottom:10px;border-bottom:2px solid var(--red)}
 .sgidtop:has(label:nth-child(4)){grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
 .sgidtop input,.sgidtop select,.sgfields input,.sgfields select{width:100%;box-sizing:border-box;min-width:0}
+/* 12-13 「간파판정 체크박스가 옆에 글씨랑 너무 멀리」: 칸 안 input 을 꽉 채우는 규칙이 체크박스까지 늘였다 */
+.sgf label.chk input[type=checkbox]{width:auto;flex:none;margin:2px 0 0}
+.sgf label.chk{justify-content:flex-start;align-items:flex-start;text-align:left}
 input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6px;padding-bottom:6px}
 .sgidtop .lbl:first-child .sgv{font-size:22px;font-weight:700;font-family:var(--head)}
 .sgfields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;align-content:start}
