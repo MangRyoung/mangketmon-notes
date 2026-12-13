@@ -29,6 +29,8 @@
       return;
     }
     const dr = drFor(S.camp);
+    /* 12-14 망령 「(설정의 꾸밈 · 신분증 줄 팀 칸도) 숨겨둬」: 아컴호러 캠페인에는 대학 꾸밈 · 신분증 · 서번트 칸이 쓸 데가 없다 — 칸은 남겨 두고(저장이 읽는다) 가린다 */
+    const skinOff = N().sysOf() === 'mkh' ? 'display:none;' : '';
     const vName = dr.name != null ? dr.name : c.name || '',
       vSub = dr.sub != null ? dr.sub : d.sub || '',
       vCover = dr.cover != null ? dr.cover : d.cover || '';
@@ -36,12 +38,12 @@
    <div class="card"><h3>캠페인</h3><label class="lbl">이름<input id="cpName" type="text" value="${esc(vName)}"></label><label class="lbl" style="margin-top:6px">한 줄 (세션 수 · 기간 …)<input id="cpSub" type="text" value="${esc(vSub)}" placeholder="예: 13세션 · 1부 6 · 2부 6 · 최종 1"></label>
     <div class="row" style="margin-top:6px;gap:8px;align-items:flex-end"><label class="lbl" style="flex:1;min-width:150px">기본 테마<select id="cpTheme"><option value="">정하지 않음 (각자 고른 테마)</option>${N()
       .VT.map(([k, l]) => `<option value="${k}" ${(dr.theme != null ? dr.theme : d.theme || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
-      .join('')}</select></label><label class="lbl" style="flex:1;min-width:150px">꾸밈<select id="cpSkin">${N()
+      .join('')}</select></label><label class="lbl" style="${skinOff}flex:1;min-width:150px">꾸밈<select id="cpSkin">${N()
       .SKINS.map(([k, l]) => `<option value="${k}" ${(dr.skin != null ? dr.skin : d.skin || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
       .join(
         ''
-      )}</select></label><label class="lbl" style="flex:1;min-width:150px" title="11-04 망령 「칼데아 소속 인물(서번트 제외)에게만 신분증」">신분증 줄 팀<input id="cpIdTeams" placeholder="비우면 인물 모두" value="${esc(dr.idt != null ? dr.idt : (d.idTeams || []).join(', '))}"></label><label class="lbl" style="flex:1;min-width:150px">항목 묶음 태그 <small class="dim">— 이 태그를 단 항목끼리 묶어 보여요 (쉼표, 순서대로)</small><input id="cpGroups" type="text" placeholder="예: 칼데아, 칼데아 외" value="${esc(dr.grp != null ? dr.grp : (d.entGroups || []).join(', '))}"></label><label class="lbl" style="flex:1 1 100%;display:flex;gap:6px;align-items:center;cursor:pointer"><input id="cpNest" type="checkbox" ${(dr.nest != null ? dr.nest : !!d.entNest) ? 'checked' : ''} style="width:auto"> 인물 칸엔 출입증만 — 서번트는 마스터 카드를 누르면 펼쳐 보이고(팀 「서번트」 + 한 줄에 「(마스터 이름)」), 출입증이 아닌 인물은 「외부 인물 기록」으로 따로</label></div>
-    <p class="small dim" style="margin:4px 0 0">기본 테마 = 이 캠페인을 열면 그 테마로 보여요(위 띠에서 바꾸면 각자 고른 것). 꾸밈 = 캠페인 분위기 장식(대학: 학생증 PC 시트 · 도서 목록 카드 항목 · 도면 지도 틀). 신분증 줄 팀 = 자료 탭에서 신분증 카드로 보일 인물의 팀(쉼표로). 소속에 클래스 이름이 있는 서번트는 빠지고, 태그 「신분증」 · 「신분증 없음」으로 하나씩 정할 수 있어요.</p>
+      )}</select></label><label class="lbl" style="${skinOff}flex:1;min-width:150px" title="11-04 망령 「칼데아 소속 인물(서번트 제외)에게만 신분증」">신분증 줄 팀<input id="cpIdTeams" placeholder="비우면 인물 모두" value="${esc(dr.idt != null ? dr.idt : (d.idTeams || []).join(', '))}"></label><label class="lbl" style="flex:1;min-width:150px">항목 묶음 태그 <small class="dim">— 이 태그를 단 항목끼리 묶어 보여요 (쉼표, 순서대로)</small><input id="cpGroups" type="text" placeholder="예: 칼데아, 칼데아 외" value="${esc(dr.grp != null ? dr.grp : (d.entGroups || []).join(', '))}"></label><label class="lbl" style="flex:1 1 100%;display:flex;gap:6px;align-items:center;cursor:pointer;${skinOff}"><input id="cpNest" type="checkbox" ${(dr.nest != null ? dr.nest : !!d.entNest) ? 'checked' : ''} style="width:auto"> 인물 칸엔 출입증만 — 서번트는 마스터 카드를 누르면 펼쳐 보이고(팀 「서번트」 + 한 줄에 「(마스터 이름)」), 출입증이 아닌 인물은 「외부 인물 기록」으로 따로</label></div>
+    <p class="small dim" style="margin:4px 0 0">기본 테마 = 이 캠페인을 열면 그 테마로 보여요(위 띠에서 바꾸면 각자 고른 것).<span style="${skinOff}"> 꾸밈 = 캠페인 분위기 장식(대학: 학생증 PC 시트 · 도서 목록 카드 항목 · 도면 지도 틀). 신분증 줄 팀 = 자료 탭에서 신분증 카드로 보일 인물의 팀(쉼표로). 소속에 클래스 이름이 있는 서번트는 빠지고, 태그 「신분증」 · 「신분증 없음」으로 하나씩 정할 수 있어요.</span></p>
     <label class="lbl" style="margin-top:6px">룰 시스템 <small class="dim">— 시노비가미로 두면 시트 탭이 닌자 시트 · NPC · 요마 · 시노비 DB 로 바뀌어요</small><select id="cpSys">${N()
       .SYSTEMS.map(([k, l]) => `<option value="${k}" ${(d.sys || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
       .join('')}</select></label>

@@ -101,6 +101,7 @@ window.NT = (() => {
     ['mkpc', '조사자 시트'],
     ['mkteam', '파티'],
     ['mkcustom', '커스텀 조사자'],
+    ['mkrec', '결과 기록지'],
     ['mkscen', '시나리오 · 진행'],
     ['blue', '도안'],
     ['cast', '조직'],
@@ -121,7 +122,7 @@ window.NT = (() => {
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'mkpc', 'mkteam', 'mkcustom']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
-    ['scen', '시나리오', ['tline', 'sgplan', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['tline', 'sgplan', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
@@ -150,10 +151,13 @@ window.NT = (() => {
   /* 12-09 망령 「DB 는 거기(망캄호러) 두되, 세션 노트 가서 방별로 편하게 제작 · 오리지널 시나리오는 세션 노트의 방 안쪽으로」: 룰 시스템이 아컴호러(mkh)인 방 —
      조사자 시트 · 파티 · 커스텀 조사자와 시나리오 · 진행이 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js)
      12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */
-  const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkscen'];
+  const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkrec', 'mkscen'];
   const otherSys = () => sysOf() === 'sg' || sysOf() === 'mkh';
+  /* 12-14 망령 「(조직 · 루트는) 숨기고 시나리오는 시나리오 결과 기록지로」: 아컴호러 캠페인의 시나리오 탭 = 타임라인 · 결과 기록지(mkrec) · 시나리오 · 진행 */
+  const SYS_OFF_VIEWS = { mkh: ['cast', 'scen'] };
   const subOk = v =>
     tabOk(tabOf(v)) &&
+    !(SYS_OFF_VIEWS[sysOf()] || []).includes(v) &&
     (!GM_SCEN.includes(v) || gm()) &&
     (SG_VIEWS.includes(v)
       ? sgOk(v)
