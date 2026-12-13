@@ -120,6 +120,8 @@
     if (!headOpen) o.lock.head = 1;
     /* 잠근 칸은 빈 글로 남긴다 — 빠져 있으면 보는 쪽이 새 시트 기본값(계급 「중급닌자」)으로 채운다 */
     for (const k of HEAD) o[k] = headOpen || HEAD_OPEN.includes(k) ? s[k] : '';
+    /* 스탠딩 그림은 늘 보인다(웹툴 무대) */
+    if ((s.stands || []).length) Object.assign(o, { stands: s.stands, standActive: +s.standActive || 0 });
     if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
     if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX, toolBase: s.toolBase, toolBuy: s.toolBuy });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
@@ -179,7 +181,13 @@
       else if (ok && N().doc('sgnp', id)) await N().del('sgnp', id);
     } else {
       const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: s });
-      const pub = Object.assign({}, N().data('pc', id) || {}, { name: s.name, image: s.img, sg: pubOf(s) });
+      const pub = Object.assign({}, N().data('pc', id) || {}, {
+        name: s.name,
+        image: s.img,
+        stands: s.stands || [],
+        standActive: +s.standActive || 0,
+        sg: pubOf(s)
+      });
       ok = (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
     }
     if (!ok) return;
@@ -351,7 +359,7 @@
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}${master}</div>`;
     const headLocked = !E && (s.lock || {}).head;
     const cond = condHtml(s);
-    const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b>${E ? `<span class="small dim">유파 · 신상</span>${eye(secPub(s, 'head'), 'data-secvis="head"', E)}` : ''}<span class="sp"></span><button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
+    const check = `<div class="sgcheck"><div class="sgcheckh"><b>${E ? '작성 점검' : '시트'}</b>${E ? `<span class="small dim">유파 · 신상</span>${eye(secPub(s, 'head'), 'data-secvis="head"', E)}` : ''}<span class="sp"></span>${E ? `<button type="button" class="btn xs ghost" data-stands title="웹툴 무대에 서는 누끼 그림 · 표정">스탠딩 ${(s.stands || []).length || ''}</button>` : ''}<button type="button" class="btn xs" data-brief>한 장 요약</button>${E ? '<button type="button" class="btn xs ghost" data-school title="DB 의 유파 표에서 법식 · 숙적 · 특기분야를 채워요">유파 값 채우기</button>' : ''}</div>${E ? countsHtml(s) : ''}${cond ? `<div class="row sgcounts">${cond}</div>` : ''}</div>`;
     return `<div class="sgscroll"><i class="sgrod"></i><div class="sghead">${port}<div class="sgid">${top}${headLocked ? '<div class="small dim">🔒 유파 · 신상 비공개</div>' : who + long}</div></div><i class="sgrod"></i></div>${check}`;
   }
   function lifeHtml(s, E) {
@@ -772,6 +780,25 @@
   }
   /* 누르면 초안을 고치는 단추들 (data-…) */
   /* 오의 컷인 그림 올리기: 파일을 골라 올리고 그 줄의 cut 에 주소를 적는다 */
+  /* 12-13 (웹툴 피드백) 「포켓몬처럼 누끼된 스탠딩을 넣을 수 있는 게 좋을 듯」: 닌자 시트의 스탠딩 · 표정(stands · standActive) — 학생증 창과 같은 칸(js/stand_edit.js).
+     PC 는 저장할 때 공개 문서(pc)의 stands 로, NPC 는 시트(sgn)와 공개 사본(sgnp)에 — 웹툴이 닌자를 불러올 때 읽는다(sg_room 02_load sheetList). 그림은 늘 보인다 */
+  function openStands(view, id) {
+    const s = draftOf(view, id);
+    const md = N().openModal(
+      `<div class="mhead"><h2>스탠딩 · 표정</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><p class="small dim" style="margin:0 0 8px">웹툴 RP 무대 · 플롯 대사창에 서는 그림이에요. 누끼(투명 배경) PNG · WebP 를 올리고, 말할 때 「@표정 이름」으로 바꿔요. ★ 은 기본 표정 — 없으면 초상으로 세워요. 고친 뒤 시트의 「저장」까지 눌러야 들어가요.</p>${window.NT_STAND.html()}<div class="row" style="margin-top:10px"><span class="sp"></span><button type="button" class="btn pri" data-stok>넣기</button></div>`,
+      'wide'
+    );
+    const ed = window.NT_STAND.mount({ box: $('[data-stbox]', md), dz: $('[data-stdz]', md), id, stands: s.stands, active: s.standActive });
+    $('[data-stok]', md).onclick = () => {
+      if (ed.changed()) {
+        const got = ed.get();
+        Object.assign(draftOf(view, id), { stands: got.stands, standActive: got.active });
+        markDirty(view, id);
+      }
+      N().closeModal();
+      paint();
+    };
+  }
   function uploadCut(view, id, index) {
     const input = document.createElement('input');
     input.type = 'file';
@@ -837,6 +864,7 @@
     if (D.modpick != null) return pickMod(view, id0, D.modpick);
     if (D.schoolpick != null) return pickSchool(view, id0);
     if (D.ougicut != null) return uploadCut(view, id0, +D.ougicut);
+    if (D.stands != null) return openStands(view, id0);
     if (D.edit != null) {
       U.open[U.open.has(D.edit) ? 'delete' : 'add'](D.edit);
       return paint();
