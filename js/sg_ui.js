@@ -112,7 +112,8 @@
     const o = { lock: {} };
     const headOpen = secPub(s, 'head');
     if (!headOpen) o.lock.head = 1;
-    for (const k of HEAD) if (headOpen || HEAD_OPEN.includes(k)) o[k] = s[k];
+    /* 잠근 칸은 빈 글로 남긴다 — 빠져 있으면 보는 쪽이 새 시트 기본값(계급 「중급닌자」)으로 채운다 */
+    for (const k of HEAD) o[k] = headOpen || HEAD_OPEN.includes(k) ? s[k] : '';
     if (secPub(s, 'skills')) Object.assign(o, { field: s.field, skills: s.skills, gapsX: s.gapsX, wrap: s.wrap });
     if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
