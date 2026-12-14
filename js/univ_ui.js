@@ -695,7 +695,7 @@ window.NT_UNIV = (() => {
       }
     return out;
   }
-  /* 은열쇠 카드 그림 — 제작기 · 웹툴과 같은 js/skcard.js (이름 · 종류 · 문양 · 효과까지) */
+  /* 은열쇠 카드 그림 — 제작기 저장소의 js/skcard.js 한 벌(12-14) (이름 · 종류 · 문양 · 효과까지) */
   function skc(n, o) {
     const r = n ? MK().card(n) : null;
     if (!window.SKCARD) return `<b>${esc(n || '')}</b>`;
