@@ -26,11 +26,7 @@ window.NT_WORD = (() => {
     const one = src =>
       new Promise(res => {
         const s = document.createElement('script');
-<<<<<<< Updated upstream
-        s.src = base() + src + '?v=202612141730cl';
-=======
         s.src = base() + src + '?v=202612141800dx';
->>>>>>> Stashed changes
         s.onload = () => res(true);
         s.onerror = () => res(false);
         document.head.appendChild(s);
