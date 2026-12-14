@@ -7,7 +7,7 @@
 window.NT_FLD = (() => {
   const N = () => window.NT;
   const MK = () => window.NT_MAKER;
-  const { $, $$, esc, cssu } = window.NT;
+  const { $, esc, cssu } = window.NT;
   const KINDS = ['필드', '스타디움', '이계'],
     KEN = ['FIELD', 'STADIUM', 'ANOTHER WORLD'];
   const TY = [

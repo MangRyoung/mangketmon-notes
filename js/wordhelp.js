@@ -7,7 +7,7 @@
 'use strict';
 window.NT_WORD = (() => {
   const N = () => window.NT;
-  const { $, $$, esc } = window.NT;
+  const { $, esc } = window.NT;
   const base = () => String((window.NT_CONFIG || {}).makerUrl || '').replace(/\/?$/, '/');
   let P = null,
     ST = ''; /* '' 아직 · ok · part(일부만) · fail */

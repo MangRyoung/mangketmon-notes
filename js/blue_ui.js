@@ -15,7 +15,7 @@
 'use strict';
 (() => {
   const N = () => window.NT;
-  const { $, $$, esc } = window.NT;
+  const { $$, esc } = window.NT;
   const PH = [
     ['c1', '커뮤 ①', '일상 · 자유 행동 — 사건의 전조와 단서를 흘린다'],
     ['dg', '던전', '사건 현장 탐사 — 커뮤에서 모은 단서 수로 난이도 · 보상이 갈린다'],

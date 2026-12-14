@@ -546,7 +546,6 @@
         const back = U.map;
         U.map = to;
         U.sel = '';
-        const cm = N().data('maps', to);
         /* 작은 지도에서 큰 지도로 갈 땐 그 장소를 골라 둔다 */ const was = N().data('maps', back);
         U.sel = was && was.up === to && was.upSpot && N().data('spots', was.upSpot) ? was.upSpot : '';
         U.fitDone = false;

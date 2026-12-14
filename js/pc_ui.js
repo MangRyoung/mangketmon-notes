@@ -1353,7 +1353,6 @@
     const G = N().gm();
     const free = m.awaken === 'free';
     const X = monInfo(t, m);
-    const u = MK().img(m);
     const s2 = String(m.memo || '');
     const mm = /【각성체 원전】[ \t]*([^\n]*)((?:\n(?!\s*\n)[^\n]*)*)/.exec(s2);
     const head = mm

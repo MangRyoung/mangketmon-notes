@@ -6,7 +6,7 @@
 'use strict';
 window.NT_GLOBE = (() => {
   const N = () => window.NT;
-  const { $, $$, esc, cssu } = window.NT;
+  const { $, esc } = window.NT;
   const RAD = Math.PI / 180;
   const STL = { cleared: '수복 완료', active: '진행 중', unobserved: '미관측' };
   const st = {
@@ -255,7 +255,6 @@ window.NT_GLOBE = (() => {
   }
   /* ---- 자료 ---- */
   function items(m) {
-    const G = N().gm();
     const sp = N()
       .list('spots')
       .filter(s => s.map === m.id);

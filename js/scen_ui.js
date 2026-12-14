@@ -277,7 +277,6 @@
   /* ---- 흐름도: 부(group)마다 세로 열, 루트 카드 안에 단계 체크리스트, next[] 는 화살표 ---- */
   const STI = { done: '✓', now: '▶', skip: '↷', fail: '✗', '': '' };
   function flowHtml(all, gs) {
-    const G = N().gm();
     return `<div class="flow" id="flow"><svg class="flowsvg"></svg>${gs
       .map(
         g =>

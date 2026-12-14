@@ -6,7 +6,7 @@
 'use strict';
 window.NT_HIST = (() => {
   const N = () => window.NT;
-  const { $, $$, esc } = window.NT;
+  const { $, esc } = window.NT;
   const KL = {
     ents: '항목',
     spots: '장소',

@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const N = () => window.NT;
-  const { $, $$, esc } = window.NT;
+  const { esc } = window.NT;
   const KEY = () => 'nt_fav_' + N().ST.camp;
   const get = () => {
     try {

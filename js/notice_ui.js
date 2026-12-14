@@ -4,7 +4,7 @@
 'use strict';
 (() => {
   const N = () => window.NT;
-  const { $, $$, esc } = window.NT;
+  const { $, esc } = window.NT;
   const L = [];
   let unread = 0,
     open = false;

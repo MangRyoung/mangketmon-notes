@@ -774,7 +774,6 @@ window.NT_SHELF = (() => {
         if (m.isConnected && m.querySelector('.shr-wait')) paint(m, b.id);
       });
   }
-  let RD = null; /* 열린 읽기 창 (저장 뒤 다시 그리기) */
   function open(id) {
     if (!window.NT_RB) return;
     if (!id) {
@@ -783,7 +782,6 @@ window.NT_SHELF = (() => {
       } catch (e) {}
     }
     const m = N().openModal('', 'wide shelfm');
-    RD = m;
     paint(m, id);
     m.addEventListener('click', e => {
       const t = e.target.closest('[data-shbk]');

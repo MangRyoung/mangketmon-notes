@@ -926,7 +926,6 @@ window.NT_AWK = (() => {
   }
   /* 10-31 망령 「결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」 */
   function candLine(e, first, extra, g) {
-    const b = e.base;
     return `<div class="awrc ${first ? 'top' : ''}"><div class="awrc-h"><b>${esc(e.n)}</b>${e.o ? ` <small class="dim">${esc(e.o)}</small>` : ''}${first ? ' <span class="awrc-1">1순위</span>' : ''}${extra ? '' : ' <span class="awrc-db">DB</span>'}<span class="sp"></span>${(e.t || []).map(tchip).join('')}</div>
    <div class="awrc-m small">${esc([e.r, e.e, e.c].filter(Boolean).join(' · '))}${e.f ? ` · 지명도 ${e.f}` : ''}${e.cost ? ` · <span class="awcostrec">대가 ${esc(e.cost)}</span>` : ''}</div>
    ${e.l ? `<div class="awrc-l small">${esc(e.l)}</div>` : ''}${specBlock(specOfCand(e), '', g)}
@@ -1025,7 +1024,6 @@ window.NT_AWK = (() => {
   }
   function bundleText(L, T) {
     T = T || [];
-    const cfg = naiCfg();
     const out = [
       '[각성체 원전 추천 부탁 — 미사그]',
       '그림 한 장에 번호 · 이름을 붙인 각성체 그림이 있어요. 그림마다 그 모습에 어울리는 역사 · 설화 속 원전 인물(마이너하거나 열화된 모습)을 3~5명씩 골라 주세요.',
@@ -2553,7 +2551,6 @@ window.NT_AWK = (() => {
         return N().toast('JSON 이 아니에요: ' + e.message);
       }
       const many = Array.isArray(j) ? j : [j];
-      let n = 0;
       const miss = [],
         done = [];
       for (const o of many) {
@@ -2571,7 +2568,6 @@ window.NT_AWK = (() => {
           continue;
         }
         await npAdd(sid, nps, 'chat');
-        n++;
         const d0 = done.find(x => x.sid === sid);
         if (d0) d0.names.push(...nps.map(q => q.n));
         else done.push({ sid, names: nps.map(q => q.n) });
@@ -2922,7 +2918,6 @@ window.NT_AWK = (() => {
     );
     const syncMain = () =>
       $$('[data-sm]', md).forEach(r => {
-        const i = +r.dataset.sm;
         r.parentElement.classList.toggle('on', r.checked);
         const w = r.closest('.awsprefs');
         $$('.awcost,.awcostt', w).forEach(e => (e.hidden = !r.checked));

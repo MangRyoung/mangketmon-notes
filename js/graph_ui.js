@@ -5,7 +5,7 @@
 'use strict';
 (() => {
   const N = () => window.NT;
-  const { $, $$, esc, cssu } = window.NT;
+  const { $, $$, esc } = window.NT;
   const U = { zoom: 1, px: 0, py: 0, mode: 'move', from: '', sel: '', tag: '', type: '', team: '', hl: '' };
   const RK = [
     ['', '보통', '#9aa0a6'],
