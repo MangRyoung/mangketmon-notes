@@ -705,14 +705,26 @@ window.NT = (() => {
       HIST.set(hkey(kind, id), L);
     }
   }
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  /* 12-14 (아컴호러 시험): 서버(jsonb)는 열쇠 순서를 바꿔 돌려주므로 열쇠를 줄 세워 견준다. 순서만 달라도 「남이 고쳤다」로 보고 합치다가,
+     지웠다 다시 넣은 칸(덱에서 뺐다 다시 넣은 카드)을 예전 판과 같다며 버렸다. */
+  const canon = v =>
+    JSON.stringify(v, (k, x) =>
+      isObj(x)
+        ? Object.fromEntries(
+            Object.keys(x)
+              .sort()
+              .map(key => [key, x[key]])
+          )
+        : x
+    );
   const jeq = (a, b) => {
     try {
-      return JSON.stringify(a) === JSON.stringify(b);
+      return canon(a) === canon(b);
     } catch (e) {
       return false;
     }
   };
-  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
   function mergeVal(m, t, P) {
     if (jeq(m, t)) return m;
     if (isObj(m) && isObj(t)) {
