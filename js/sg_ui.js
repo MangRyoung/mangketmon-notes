@@ -201,6 +201,8 @@
     const head = N().data('pc', id) || {};
     const sheet = N().clone(Object.assign(blank(head.name), { img: head.image || '' }, stored('sgpc', id) || {}));
     Object.assign(sheet, { mission, secret });
+    /* 12-14 전체 검토: 도안은 사명을 「공개」라고 적는데 시트 기본값이 비공개(12-13)라 배부한 사명이 남에게 안 보였다 — 공개를 따로 정한 적 없는 시트만 사명 칸을 연다 */
+    if (mission && (sheet.vis || {}).mission == null) sheet.vis = Object.assign({}, sheet.vis, { mission: true });
     delete U.draft[key('sgpc', id)];
     const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: sheet });
     const pub = Object.assign({}, head, { sg: pubOf(sheet) });
@@ -290,9 +292,13 @@
       const fine = r.upTo ? r.have <= r.max : r.have === r.max;
       return `<span class="sgcond ${fine ? 'ok' : 'no'}" title="${esc(s.rank)} 한도">${fine ? '✓' : r.have > r.max ? '⚠ 넘침' : '모자람'} ${esc(r.label)} ${r.have} / ${r.max}</span>`;
     };
-    const chips = rank
-      ? rank.rows.map(chip).join('') + `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>${leadChip(s)}`
-      : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
+    const free = s.kind && s.kind !== '닌자';
+    const chips = free
+      ? `<span class="small dim">분류 「${esc(s.kind)}」 — 계급 한도는 따지지 않아요</span>${leadChip(s)}`
+      : rank
+        ? rank.rows.map(chip).join('') +
+          `<span class="sgcond">${rank.merit ? `공적점 ${rank.merit}점 소비` : '공적점 소비 없음'}</span>${leadChip(s)}`
+        : '<span class="small dim">이 계급의 한도는 아직 표에 없어요</span>';
     return `<div class="row sgcounts">${chips}</div><div class="small dim">인법 공격 ${byType('공격')} · 서포트 ${byType('서포트')} · 장비 ${byType('장비')} · 배경 ${(s.bg || []).length} (공적점 합계 ${pts > 0 ? '+' : ''}${pts})</div>`;
   }
   /* 12-01 망령 「여기도 좀 제대로 꾸며놓으시고요」: 머리칸 = 큰 초상 + 이름 줄(이름 · 유파 · 계급) + 신상 칸 + 긴 글 칸(법식 · 숙적), 그 아래 「작성 점검」 상자 */
@@ -521,7 +527,9 @@
   const fxText = text => (text ? `<div class="sgfx pre">${esc(text)}</div>` : '');
   function ninpoRow(s, x, i, E) {
     const auto = X().ninpoAutoText(x);
-    const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${meta(`《${x.skill || '없음'}》`)}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
+    const needSkill = x.free && !x.skill;
+    const skillMeta = needSkill ? '<span class="sgcond no">⚠ 《자유》 — 지정특기를 골라요</span>' : meta(`《${x.skill || '없음'}》`);
+    const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${skillMeta}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
     const body = `${fxText(x.fx)}${x.memo ? `<div class="small dim pre sgflavor">${esc(x.memo)}</div>` : ''}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
     const form = `${field('인법명', inputOf('ninpo', i, 'n', x.n), 'w2')}${field('타입', selectOf('ninpo', i, 'type', x.type, ['공격', '서포트', '장비']))}${field('지정특기', skillSelect('ninpo', i, x.skill))}${field('간격', inputOf('ninpo', i, 'range', x.range))}${field('코스트', inputOf('ninpo', i, 'cost', x.cost))}${field('효과', areaOf('ninpo', i, 'fx', x.fx), 'full')}${field('코멘트 · 연출 대사 <i>웹툴에서 쓸 때 채팅과 연출에 함께 나와요</i>', areaOf('ninpo', i, 'memo', x.memo), 'full')}${field('자동화 구문 <i>비우면 효과 글을 읽어요 — 접근전2 · 사격전1 · 집단전1 · 상태이상:마비 · 회피-2 · 명중+1 · 범위(여럿) · 범위2(2명까지) · 스페셜11 · 스페셜-1</i>', inputOf('ninpo', i, 'auto', x.auto, '예: 접근전1 상태이상:마비'), 'full')}`;
     return rowCard('ninpo', i, x, E, head, body, form);
@@ -548,7 +556,7 @@
         ? `<div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn xs" data-modpick="${i}|str">＋ 강점</button><button type="button" class="btn xs" data-modpick="${i}|weak">＋ 결점</button></div>`
         : ''
     }${x.desc ? `<div class="small dim pre">${esc(x.desc)}</div>` : ''}${x.cut ? `<div class="sgcut" style="background-image:url('${cssu(x.cut)}')" title="컷인 그림"></div>` : ''}`;
-    const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('빛깔 직접 <i>#rrggbb · 적으면 이 색</i>', inputOf('ougi', i, 'tintHex', x.tintHex, '#c8553d'))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('효과음 <i>웹툴 컷인</i>', selectOf('ougi', i, 'se', x.se, [''].concat(Object.keys(X().OUGI_SOUNDS))))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
+    const decoForm = `${field('빛깔', selectOf('ougi', i, 'tint', x.tint, [''].concat(Object.keys(X().OUGI_TINTS))))}${field('빛깔 직접 <i>#rrggbb</i>', inputOf('ougi', i, 'tintHex', x.tintHex, '#c8553d'))}${field('문양', selectOf('ougi', i, 'mark', x.mark, [''].concat(X().OUGI_MARKS)))}${field('효과음 <i>웹툴 컷인</i>', selectOf('ougi', i, 'se', x.se, [''].concat(Object.keys(X().OUGI_SOUNDS))))}${field('부제 <i>이름 옆 · 컷인에 작게</i>', inputOf('ougi', i, 'sub', x.sub), 'w2')}${field('컷인 그림 <i>비우면 초상</i>', `<span class="row" style="gap:6px">${inputOf('ougi', i, 'cut', x.cut, '그림 주소')}<button type="button" class="btn xs" data-ougicut="${i}">그림 올리기</button></span>`, 'full')}`;
     const form = `${field('오의명', inputOf('ougi', i, 'n', x.n), 'w2')}${field(
       '효과',
       selectOf('ougi', i, 'fx', x.fx, [''].concat(X().OUGI_INFO.map(o => o[0])))
@@ -596,7 +604,7 @@
         ? `<button type="button" class="btn xs ghost" data-puball="${list}|1" title="이 목록의 줄을 모두 공개로">모두 공개</button><button type="button" class="btn xs ghost" data-puball="${list}|0" title="이 목록의 줄을 모두 비공개로">모두 비공개</button>`
         : '';
     const tools = E
-      ? `<span class="sp"></span>${all}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">＋ 직접 적기</button>`
+      ? `<span class="sp"></span>${all}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">${PICK[list] ? '＋ 직접 적기' : '＋ 새 줄'}</button>`
       : '';
     const note = E && locked ? '목록 전체 비공개 — 줄 공개와 상관없이 숨겨요' : `${E ? `공개 ${open}개 · ` : ''}줄마다 공개를 정해요`;
     return `<div class="sgsec"><b>${name}</b>${eye(!locked, `data-secvis="${list}"`, E)}<span class="small dim">${(s[list] || []).length}개 · ${note}</span>${tools}</div>${rows || (hid ? '' : '<div class="sgnone">아직 없어요</div>')}${hid}`;
@@ -1134,8 +1142,8 @@
       ],
       metas: x => [
         `《${x.skill || '없음'}》`,
-        `간격 ${x.range}`,
-        `코스트 ${x.cost}`,
+        `간격 ${x.range || '없음'}`,
+        `코스트 ${x.cost || '없음'}`,
         `${x.school}${x.sub && x.sub !== '-' ? ' ' + x.sub : ''}`,
         x.rank && x.rank !== '-' ? x.rank : '',
         x.book,
@@ -1149,6 +1157,7 @@
           n: x.n,
           type: x.type,
           skill: x.skill === '자유' || x.skill === '없음' ? '' : x.skill,
+          free: x.skill === '자유' || undefined,
           range: x.range,
           cost: x.cost,
           fx: x.fx,

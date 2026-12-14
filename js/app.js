@@ -475,6 +475,20 @@ window.NT = (() => {
       ],
       foot: '순서대로 넣으면 지도 위에 인물이 서고, 루트가 선으로 그어져요.'
     },
+    sg: {
+      steps: () => [
+        [
+          'sgpc',
+          '닌자 시트 만들기',
+          '자리마다 유파 · 특기 · 인법 · 오의를 짜요',
+          list('pcp').filter(p => p.sg).length || list('pc').filter(p => p.sg).length
+        ],
+        ['sgplan', '도안 쓰기', '핸드아웃 · 페이즈 이벤트 · 프라이즈', list('sgplan').length],
+        ['sgscene', '장면표 만들기', '장면마다 배경 · BGM · 글', list('sgscene').length],
+        ['set', '웹툴 방 잇기', '설정에서 시노비 방을 이어요', ((ST.campInfo.data || {}).om || {}).room ? 1 : 0]
+      ],
+      foot: '이 닌자 · 도안 · 장면표를 이어 둔 웹툴 시노비 방에서 불러 써요.'
+    },
     mkh: {
       steps: () => [
         ['mkpc', '조사자 시트 만들기', '자리마다 조사자를 고르고 덱을 짜요', list('pc').filter(p => p.mkh && p.mkh.investigator).length],

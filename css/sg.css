@@ -49,7 +49,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgsk{position:relative;background:#000;border:1px solid var(--line);color:var(--fg2);font-size:12px;padding:4px 2px;cursor:pointer}
 .sgsk.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
 .sgsk i{position:absolute;right:2px;top:0;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--yel)}
-.sgsk.on i{color:var(--red)}
+.sgsk.on i{color:inherit;opacity:.85}
 .sgtoolrow{gap:10px}
 .sgtool{display:inline-flex;align-items:center;gap:4px}
 .sgtool i{font-style:normal;font-family:var(--mono);min-width:18px;text-align:center}
@@ -242,10 +242,10 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgbtable>span:not(.n){display:flex;justify-content:space-between;gap:4px;padding:3px 6px;border:1px solid var(--line);white-space:nowrap;overflow:hidden}
 .sgbtable>span.own{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .sgbtable>span.off{opacity:.4}
-.sgbtable>span>i{font-style:normal;opacity:.7}
+.sgbtable>span>i{font-style:normal;opacity:.7;flex:none;white-space:nowrap}
 .sgbs>h4>small{font-weight:400;opacity:.7;letter-spacing:0}
 .sgbrief>.sgbs{margin:10px 0 2px}
-@media (max-width:760px){.sgbtable{grid-template-columns:16px repeat(6,minmax(0,1fr));font-size:11px}.sgbtable>span:not(.n){white-space:normal;word-break:break-all;line-height:1.25;padding:3px 3px;align-items:flex-end}}
+@media (max-width:760px){.sgbtable{grid-template-columns:14px repeat(6,minmax(0,1fr));font-size:10.5px;gap:1px}.sgbtable>span:not(.n){white-space:normal;word-break:break-all;line-height:1.25;padding:3px 2px;gap:1px;align-items:flex-end}}
 
 @media (max-width:760px){.mhead:has([data-briefpng]){flex-wrap:wrap;row-gap:6px}.mhead:has([data-briefpng]) h2,.sgsegb{white-space:nowrap}}
 /* 12-01 21:05 시노비 DB 화면: 거르는 막대 · 줄 편집 창 */
