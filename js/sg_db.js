@@ -497,12 +497,16 @@ window.NT_SG_DB = (() => {
     const got = readImport(text);
     const names = Object.keys(got);
     if (!names.length) throw new Error('넣을 목록이 없어요');
+    /* 12-14 전체 검토: 파일로 가져오면 목록을 통째로 갈아 끼워, 직접 만들거나 고친 줄(own)이 사라졌다 — 시트 주소로 가져올 때처럼 직접 줄은 지킨다(keepOwn) */
+    const done = [];
     for (const k of names) {
-      if (onStep) onStep(k, got[k].length);
-      await saveList(k, got[k]);
+      const rows = keepOwn(DB[k] || [], got[k]);
+      if (onStep) onStep(k, rows.length);
+      await saveList(k, rows);
+      done.push([k, rows.length]);
     }
     await stamp();
-    return names.map(k => [k, got[k].length]);
+    return done;
   }
 
   /* ----- 특기표 거리 · 목표값 -----

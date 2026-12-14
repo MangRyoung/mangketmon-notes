@@ -1704,14 +1704,23 @@
         .then(() => el.isConnected && N().render());
   }
   /* DB 한 줄 편집 창 (index 가 없으면 새 줄). 칸은 DBVIEW[tab].fields */
-  function dbFieldHtml([key, label, kind], row) {
+  /* 12-14 전체 검토: 새 줄의 고르는 칸(타입 등)이 빈 값으로 저장됐다(빈 선택지가 끝에 붙어 골라져 있었음) — 값이 없으면 첫 선택지.
+     적는 칸(유파 · 특기 · 룰북 …)은 그 목록에 이미 있는 값을 자동완성으로 띄운다(오타로 분류가 갈리지 않게 · DB_HINT_MAX 가지까지) */
+  const DB_HINT_MAX = 150;
+  function dbHints(tab, key) {
+    const values = [...new Set((X().DB[tab] || []).map(x => String(x[key] == null ? '' : x[key]).trim()).filter(Boolean))];
+    return key === 'n' || values.length > DB_HINT_MAX ? [] : values;
+  }
+  function dbFieldHtml([key, label, kind], row, tab) {
     const value = row[key] == null ? '' : String(row[key]);
     if (kind === 'area') return `<label class="wide">${label}<textarea rows="3" data-k="${key}" data-nodirty>${esc(value)}</textarea></label>`;
     if (Array.isArray(kind)) {
-      const options = kind.includes(value) ? kind : kind.concat(value);
+      const options = kind.includes(value) || !value ? kind : kind.concat(value);
       return `<label>${label}<select data-k="${key}" data-nodirty>${options.map(o => `<option ${o === value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
     }
-    return `<label>${label}<input type="text" data-k="${key}" data-nodirty value="${esc(value)}"></label>`;
+    const hints = dbHints(tab, key);
+    const list = hints.length ? `<datalist id="sgdl_${key}">${hints.map(v => `<option value="${esc(v)}">`).join('')}</datalist>` : '';
+    return `<label>${label}<input type="text" data-k="${key}" data-nodirty value="${esc(value)}" ${hints.length ? `list="sgdl_${key}"` : ''}>${list}</label>`;
   }
   async function saveDbRows(tab, rows, message) {
     try {
@@ -1728,7 +1737,7 @@
     const label = (DBTABS.find(t => t[0] === tab) || [])[1];
     const row = index == null ? {} : X().DB[tab][index];
     const md = N().openModal(
-      `<div class="mhead"><h2>${label} ${index == null ? '새로 만들기' : '고치기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="sgdbform">${DBVIEW[tab].fields.map(f => dbFieldHtml(f, row)).join('')}</div><div class="row" style="margin-top:10px">${index == null ? '' : '<button type="button" class="btn ghost danger" data-dbdel>지우기</button>'}<span class="sp"></span><button type="button" class="btn pri" data-dbsave>저장</button></div><p class="small dim">고치거나 새로 만든 줄은 「직접」 표시가 붙고, 시트에서 다시 가져와도 그대로 남아요.</p>`,
+      `<div class="mhead"><h2>${label} ${index == null ? '새로 만들기' : '고치기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="sgdbform">${DBVIEW[tab].fields.map(f => dbFieldHtml(f, row, tab)).join('')}</div><div class="row" style="margin-top:10px">${index == null ? '' : '<button type="button" class="btn ghost danger" data-dbdel>지우기</button>'}<span class="sp"></span><button type="button" class="btn pri" data-dbsave>저장</button></div><p class="small dim">고치거나 새로 만든 줄은 「직접」 표시가 붙고, 시트에서 다시 가져와도 그대로 남아요.</p>`,
       'wide'
     );
     $('[data-dbsave]', md).onclick = () => {
