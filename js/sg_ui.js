@@ -527,7 +527,8 @@
   const fxText = text => (text ? `<div class="sgfx pre">${esc(text)}</div>` : '');
   function ninpoRow(s, x, i, E) {
     const auto = X().ninpoAutoText(x);
-    const needSkill = x.free && !x.skill;
+    /* 예전에 넣은 줄에는 free 표시가 없다 — DB 의 같은 이름 인법이 《자유》면 같이 알린다 */
+    const needSkill = !x.skill && (x.free || (X().find('ninpo', x.n) || {}).skill === '자유');
     const skillMeta = needSkill ? '<span class="sgcond no">⚠ 《자유》 — 지정특기를 골라요</span>' : meta(`《${x.skill || '없음'}》`);
     const head = `<span class="tag sgt-${esc(x.type || '')}">${esc(x.type || '')}</span>${skillMeta}${meta(`간격 ${x.range || '없음'}`)}${meta(`코스트 ${x.cost || '없음'}`)}${targetChip(s, x.skill)}${blockChips(s, x.n)}`;
     const body = `${fxText(x.fx)}${x.memo ? `<div class="small dim pre sgflavor">${esc(x.memo)}</div>` : ''}${auto ? `<div class="small dim">웹툴 자동: ${esc(auto)}</div>` : ''}`;
