@@ -353,6 +353,15 @@
   const BELIEFS = ['', '흉', '율', '아', '정', '충', '화'];
   /* 12-01 망령 「포켓몬 처럼 카드랄까 닌자 두루마리 같은 느낌으로 꾸며도 되잖아」: 머리칸은 두루마리 한 폭 — 위아래 축(sgrod) 사이 종이에 초상 액자 · 붓글씨 이름 · 계급 낙관.
      고칠 때의 칸은 상자가 아니라 밑줄만 (css/sg.css .sgscroll) */
+  /* 12-14 전체 검토: 종자의 주인은 이름을 손으로 적어야 했고, 웹툴은 이름이 글자까지 같아야 잇는다 — 이 캠페인의 닌자 · NPC 이름에서 고른다(이미 적힌 다른 이름은 목록에 남긴다) */
+  function masterNames(s) {
+    const names = N()
+      .list('pc')
+      .concat(N().list('sgn'))
+      .map(d => (d.sg && d.sg.name) || d.name || '')
+      .filter(name => name && name !== s.name);
+    return [...new Set(['', ...names, s.master || ''])];
+  }
   function headHtml(s, E, npc) {
     const school = schoolPick(s, E);
     const port = `<div class="sgport ${E ? 'updz' : ''}" data-port ${E ? 'data-cut="포트레이트"' : ''}><div class="pv" style="${s.img ? `background-image:url('${cssu(s.img)}')` : ''}"></div>${E ? '<b>＋ 그림</b>' : ''}</div>`;
@@ -361,7 +370,7 @@
       : `<div class="sgtitle"><b>${esc(s.name || '(이름 없음)')}</b>${s.rank ? `<span class="sgseal">${esc(s.rank)}</span>` : ''}<span class="sgschool">${esc(s.school || '')}${npc && s.kind ? ' · ' + esc(s.kind) : ''}</span></div>`;
     const beliefNote = s.belief ? X().glossOf('신념', s.belief) : '';
     const who = `<div class="sgfields">${lab('연령', text(s, 'age', E))}${lab('성별', text(s, 'sex', E))}${lab('대외적 신분', text(s, 'cover', E))}${lab('신념', pick(s, 'belief', E, BELIEFS.includes(s.belief || '') ? BELIEFS : BELIEFS.concat(s.belief)))}</div>${beliefNote ? `<div class="small dim">신념 「${esc(s.belief)}」 — ${esc(beliefNote)}</div>` : ''}`;
-    const master = npc && s.kind === '종자' ? lab('주인 (이름)', text(s, 'master', E, '이 종자를 부리는 캐릭터의 이름')) : '';
+    const master = npc && s.kind === '종자' ? lab('주인', pick(s, 'master', E, masterNames(s))) : '';
     const long = `<div class="sgfields wide">${lab('법식', text(s, 'rule', E))}${lab('숙적', text(s, 'foe', E))}${master}</div>`;
     const headLocked = !E && (s.lock || {}).head;
     const cond = condHtml(s);
