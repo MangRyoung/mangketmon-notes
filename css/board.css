@@ -89,6 +89,9 @@ html[data-vt] .cb-dossier h2{color:var(--cb-manila-ink)}
 .cb-dossier .bar{background:#17140f;color:transparent;border-radius:1px;user-select:none}
 .cb-dossier .lock{display:inline-block;font:700 11px/1 var(--f-type);color:var(--cb-red);border:1px solid var(--cb-red);padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle}
 @media(max-width:980px){.cb-wrap{grid-template-columns:minmax(0,1fr)}.cb-dossier{position:static;max-height:none}}
+/* 12-15 망령 「시노비 웹툴 ui」: 채팅 창이 옆에 붙어 무대가 좁으면(화면은 넓어도) 보드가 250px 남짓으로 쪼그라들었다 → 화면 너비가 아니라 관계도 칸 너비로 서류철을 아래로 내린다 */
+.cb{container:cb/inline-size}
+@container cb (max-width:860px){.cb-wrap{grid-template-columns:minmax(0,1fr)}.cb-dossier{position:static;max-height:none}}
 .cb-dossier .acts button.del{border-color:#c46a6a;color:#9b1c1c}
 .cb-dossier .cb-mini{all:unset;cursor:pointer;font-size:12px;color:#6c5a33;padding:0 4px}
 /* 10-26 망령: 터치로 실을 톡 치면 메모가 잠깐 보인다 */
