@@ -84,6 +84,21 @@
       if (pics) p.d4.port = pics[1];
     });
   }
+  /* 제작기에 코드로 들어 있는 기본 세팅(js/presets.js)의 이름 — 고르는 창을 열 때만 한 번 읽는다 */
+  let presets = null;
+  function loadPresets() {
+    presets =
+      presets ||
+      new Promise(done => {
+        const s = document.createElement('script');
+        s.src = URL4 + 'js/presets.js';
+        s.onload = s.onerror = done;
+        document.head.appendChild(s);
+      });
+    return presets.then(() => {
+      for (const [id, p] of Object.entries(window.D4E_PRESETS || {})) if (!M.sets[id]) M.sets[id] = (p.set || {}).name || id;
+    });
+  }
   let syncing = false;
   async function syncSeats() {
     if (syncing || N().ST.plView) return;
@@ -158,6 +173,7 @@
     teamId,
     setTeam,
     newTeam,
+    loadPresets,
     row,
     chOf,
     mine,

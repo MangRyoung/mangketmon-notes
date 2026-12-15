@@ -255,7 +255,8 @@
     frame.className = 'd4frame';
     frame.title = '4판 제작기 시트';
     frame.dataset.ch = chId;
-    frame.src = D().sheetUrl(chId, '&embed=1');
+    /* t: 제작기를 막 고쳤을 때 브라우저가 들고 있던 옛 화면이 뜨지 않게 10분마다 새 주소 */
+    frame.src = D().sheetUrl(chId, '&embed=1&t=' + Math.floor(Date.now() / 600000));
     return frame;
   }
   window.addEventListener('message', e => {
@@ -288,7 +289,7 @@
     return `<div class="d4team"><span>제작기 팀 <b>${esc(name || '(없어진 팀)')}</b></span>${L.length ? `<span>아직 안 넣은 시트 <b>${L.length}</b> — ${esc(L.map(x => x.name).join(', '))}</span>` : ''}<span class="sp"></span>${L.length ? '<button type="button" class="btn sm pri" data-d4="addall">모두 넣기</button>' : ''}<button type="button" class="btn sm ghost" data-d4="team">팀 바꾸기</button></div>`;
   }
   async function teamModal() {
-    await D().load();
+    await Promise.all([D().load(), D().loadPresets()]);
     const T = Object.entries(D().M.teams).sort((a, b) => a[1].localeCompare(b[1], 'ko'));
     const camp = (N().ST.campInfo || {}).name || '';
     const nowSet = ((N().ST.campInfo || {}).data || {}).d4set || '';
