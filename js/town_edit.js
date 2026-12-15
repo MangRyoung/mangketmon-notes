@@ -330,15 +330,25 @@
     await N().del('town', id);
     N().toastUndo('마을을 지웠어요');
   }
-  function open(id) {
+  /* tab · row 를 주면 그 탭의 그 줄을 편 채로 연다 */
+  function open(id, tab, row) {
     const d = N().doc('town', id);
     if (!d || !N().gm()) return;
-    Object.assign(S, { id, tab: 'base', town: N().clone(d.data), sec: N().clone(N().data('sec', 'town:' + id) || {}), vis: d.vis, open: {} });
+    Object.assign(S, {
+      id,
+      tab: tab || 'base',
+      town: N().clone(d.data),
+      sec: N().clone(N().data('sec', 'town:' + id) || {}),
+      vis: d.vis,
+      open: row ? { [row]: true } : {}
+    });
     const m = N().openModal(
       `<div class="mhead"><h2>마을 고치기</h2></div><div class="te-body"></div><div class="mfoot"><button type="button" class="btn ghost danger" data-drop>마을 지우기</button><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn pri" data-save>저장</button></div>`,
       'wide town-edit'
     );
     paint(m);
+    const at = row && $(`[data-row="${CSS.escape(row)}"]`, m);
+    if (at) at.scrollIntoView({ block: 'start' });
     m.addEventListener('input', onInput);
     m.addEventListener('change', e => (e.target.dataset.up ? upload(e.target, m) : onInput(e)));
     m.addEventListener('click', e => onClick(e, m));

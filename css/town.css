@@ -157,6 +157,37 @@
   .tw-who button{min-height:40px}
 }
 
+/* 꾸미기 (js/town_layout.js) */
+.tw-road{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tw-stage.night .tw-road{filter:brightness(.5) saturate(.65) hue-rotate(12deg)}
+.tw-stage>img.tw-art{transform:translate(-50%,-50%) rotate(var(--rot,0deg))}
+.tw-stage.lay{user-select:none}
+.tw-stage.lay>img.tw-art{pointer-events:auto;cursor:grab;touch-action:none}
+.tw-stage.lay>img.tw-art.shut{opacity:.55}
+.tw-stage.lay>img.tw-art:hover{filter:drop-shadow(0 0 5px #fff)}
+.tw-stage.lay .tw-pin{cursor:grab;touch-action:none}
+.tl-box{position:absolute;transform:translate(-50%,-50%);border:2px dashed #fff;outline:1px solid rgba(0,0,0,.5);border-radius:4px;pointer-events:none;z-index:4}
+.tl-box[hidden]{display:none}
+.tl-box b{position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#f3c552;border:2px solid #2b1f08;cursor:nwse-resize;pointer-events:auto;touch-action:none}
+.tl-head{position:sticky;top:-10px;background:var(--panel);z-index:2;padding:4px 0}
+.tl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-bottom:14px}
+.tl-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg2);cursor:grab}
+.tl-tile:hover{background:var(--panel2);color:var(--fg)}
+.tl-tile i{width:100%;aspect-ratio:6/5;border-radius:4px;background:#7f8a4e center/108% no-repeat}
+.tl-tile i.none{display:flex;align-items:center;justify-content:center;background:var(--panel2);font-style:normal;font-size:24px}
+.tl-tile small{font-size:11.5px}
+.tl-ghost{position:fixed;left:0;top:0;width:90px;height:75px;z-index:2000;pointer-events:none;background:center/contain no-repeat}
+.tl-sel{display:flex;flex-direction:column;gap:11px}
+.tl-sel>.lbl{font-size:12px}
+.tl-range span{display:flex;align-items:center;gap:10px}
+.tl-range input{flex:1;accent-color:var(--yel2)}
+.tl-range output{min-width:46px;text-align:right;color:var(--fg)}
+.tl-stage{width:100%;aspect-ratio:6/5;border-radius:5px;border:2px solid transparent;background:#7f8a4e center/112% no-repeat;cursor:pointer}
+.tl-stage.now{border-color:var(--yel2)}
+.tl-q{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.tw-side .te-img{width:78px}
+.tw-side input[type=file]{display:none}
+
 /* 밝은 테마(화이트 · 시노비)는 화면 전체를 뒤집는다(css/vtheme.css html[data-lt]) — 지도 판은 통째로 도로 뒤집어, 밤 · 불빛 · 팻말이 어느 테마에서나 같게 */
 html[data-lt] .tw-stage,html[data-lt] .tw-when{filter:invert(1) hue-rotate(180deg)}
 html[data-lt] .town .tw-main .tw-stage :is(img,[style*="url("],.tw-pin){filter:none!important}

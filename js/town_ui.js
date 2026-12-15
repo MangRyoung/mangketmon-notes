@@ -15,6 +15,7 @@
   const N = () => window.NT;
   const { $, esc, cssu } = window.NT;
   const PHASES = ['낮', '밤'];
+  const LAY = () => window.NT_TOWN_LAYOUT; /* 꾸미기 · 건물과 장식 · 길 그리기: js/town_layout.js */
   const Q = () => window.NT_TOWN_QUEST; /* 퀘스트: js/town_quest.js */
   const U = { town: '', spot: '', tab: 'today' };
   const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -97,18 +98,6 @@
     SEEN[t.id] = { lv, grow };
     return f => now - (grow[f.id] || 0) < GROW_MS;
   }
-  function artHtml(t) {
-    const grew = grewNow(t);
-    return openFacs(t)
-      .map(f => [f, N().data('spots', f.sp), artUrl(f, f.lv || 0)])
-      .filter(([, s, u]) => s && u)
-      .sort((a, b) => a[1].y - b[1].y)
-      .map(
-        ([f, s, u]) =>
-          `<img class="tw-art ${f.lv ? 'lit' : ''} ${grew(f) ? 'grew' : ''}" src="${esc(u)}" alt="" style="left:${+s.x}%;top:${+s.y}%;width:${+f.w || 16}%" draggable="false">`
-      )
-      .join('');
-  }
   /* 밤의 불빛: 지은 곳과 쉬는 곳(핀 종류 「휴식」). 건물 그림 밑에 깐다 */
   const glowHtml = t =>
     spotsOf(t)
@@ -189,6 +178,12 @@
   }
   /* 팻말이 건물을 가리지 않게 그림 아래쪽으로 내린다(지도 너비의 %) */
   const signDrop = f => ((+f.w || 16) * [0.2, 0.26, 0.34, 0.37][Math.min(3, f.lv || 0)]).toFixed(1);
+  /* 꾸미기 중에는 팻말도 끌 수 있는 손잡이다 */
+  function layPinHtml(t, s) {
+    const f = (t.fac || []).find(x => x.sp === s.id);
+    const lay = f ? 'fac|' + f.id : 'spot|' + s.id;
+    return `<div class="tw-pin ${f && artUrl(f, 0) ? 'built' : ''} ${LAY().selected() === lay ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${f ? `;--drop:${signDrop(f)}cqw` : ''}" data-lay="${esc(lay)}" data-at="spot|${esc(s.id)}"><span class="tw-sign">${esc(s.name || '장소')}</span></div>`;
+  }
   function pinHtml(t, s, F, hot) {
     const here = F.filter(p => (findAct(t, pickOf(t, p.id)) || {}).sp === s.id);
     const f = (t.fac || []).find(x => x.sp === s.id);
@@ -205,17 +200,20 @@
       return `<div class="empty">마을 지도가 아직 없어요. ${N().gm() ? '지도 탭에서 그림을 올리고 장소를 찍은 뒤 「고치기」에서 골라 주세요.' : ''}</div>`;
     const F = folks(t);
     const E = ripeEvents(t);
-    return `<div class="tw-stage ${t.ph === 1 ? 'night' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
-   ${t.ph === 1 ? glowHtml(t) : ''}${artHtml(t)}${spotsOf(t)
-     .map(s =>
-       pinHtml(
-         t,
-         s,
-         F,
-         E.some(e => e.sp === s.id)
-       )
-     )
-     .join('')}</div>`;
+    const on = LAY().isOn();
+    const art = LAY().artsHtml(t, grewNow(t));
+    const pins = spotsOf(t).map(s =>
+      on
+        ? layPinHtml(t, s)
+        : pinHtml(
+            t,
+            s,
+            F,
+            E.some(e => e.sp === s.id)
+          )
+    );
+    return `<div class="tw-stage ${t.ph === 1 && !on ? 'night' : ''} ${on ? 'lay' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" draggable="false" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
+   ${LAY().roadSvg(t)}${art.low}${t.ph === 1 && !on ? glowHtml(t) : ''}${art.top}${pins.join('')}${on ? '<div class="tl-box" hidden><b data-size title="끌어서 크기 바꾸기"></b></div>' : ''}</div>`;
   }
   function chips(t, a) {
     const b = (t.bond || []).find(x => x.id === a.bond);
@@ -331,6 +329,7 @@
     ['log', '기록', logHtml]
   ];
   function sideHtml(t) {
+    if (LAY().isOn()) return LAY().panelHtml(t);
     const s = U.spot && spotsOf(t).find(x => x.id === U.spot);
     if (s) return spotHtml(t, s);
     const cur = SIDE.find(x => x[0] === U.tab) || SIDE[0];
@@ -356,18 +355,21 @@
     const g = N().gm();
     return `<div class="toolbar"><h2>마을</h2>${L.length > 1 ? `<select data-tsel>${L.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name || '마을')}</option>`).join('')}</select>` : `<b class="tw-name">${esc(t.name || '마을')}</b>`}
    <span class="tw-when ${t.ph === 1 ? 'night' : ''}">${esc(when(t.day || 1, t.ph || 0))}</span>${g ? N().visBadge(t._vis, 'town', t.id) : ''}${g && t._vis === 'pub' && hiddenParts(t).length ? '<button type="button" class="btn xs" data-tshow title="지금은 PL 에게 지도나 장소가 안 보여요">지도 · 장소도 공개</button>' : ''}<span class="sp"></span>
-   ${g ? `<button type="button" class="btn sm ghost" data-tedit>고치기</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
+   ${g ? `<button type="button" class="btn sm ghost" data-tlay="${LAY().isOn() ? 'off' : 'on'}" title="건물 · 장식 · 길을 지도에서 바로 놓고 옮기고 지워요">${LAY().isOn() ? '꾸미기 끝' : '꾸미기'}</button><button type="button" class="btn sm ghost" data-tedit>고치기</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
   }
   function emptyHtml() {
     return `<div class="toolbar"><h2>마을</h2></div><div class="empty">${N().gm() ? '머무는 마을을 만들면, 낮과 밤마다 PC가 어디서 무엇을 할지 지도 위에서 고를 수 있어요.<br>먼저 지도 탭에 마을 그림을 올리고 장소를 찍어 두면 편해요.<br><br><button type="button" class="btn pri" data-tnew>마을 만들기</button>' : '아직 공개된 마을이 없어요.'}</div>`;
   }
   function render(el) {
+    /* 끄는 중에 남의 저장이 들어와 다시 그려지면 손에서 놓친다 — 놓을 때 저장하며 다시 그린다 */
+    if (LAY().busy() && $('.tw-stage', el)) return;
     const t = curTown();
     if (t) U.town = t.id;
     el.innerHTML = t
       ? `${headHtml(t)}<div class="town">${barHtml(t)}<div class="tw-main"><div class="tw-left">${stageHtml(t)}</div><aside class="tw-side card">${sideHtml(t)}</aside></div></div>`
       : emptyHtml();
     el.onclick = e => N().ST.view === 'town' && onClick(e);
+    if (t && LAY().isOn()) LAY().bind(t);
     const sel = $('[data-tsel]', el);
     if (sel)
       sel.onchange = () => {
@@ -564,6 +566,7 @@
     },
     tev: (t, v) => eventDone(t, v),
     tquest: (t, v) => Q().click(t, v),
+    tlay: (t, v) => LAY().click(t, v),
     tend: t => settle(t),
     tshow: t => showParts(t),
     tedit: t => window.NT_TOWN_EDIT.open(t.id),
