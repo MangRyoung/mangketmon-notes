@@ -285,9 +285,16 @@ window.NT = (() => {
     if (all) L.forEach(b => closeOne(b, 'all'));
     else closeOne(L[L.length - 1], 'code');
   }
+  /* 12-15 망령 「숫자 키를 단축키로 넣어버리면 카드 검색을 어떻게 하라는 거야」: 붙은 화면(아컴호러 — shadow root) 안의 글 칸에 글을 쓰는 중에는
+     document.activeElement 가 그 묶음의 바깥 틀이라 「입력칸이면 무시」가 통하지 않아 1 ~ 8 이 탭을 바꿨다. 지금 글을 받는 칸은 shadow root 안까지 따라 들어가 찾는다. */
+  function focusedElement() {
+    let a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  }
   document.addEventListener('keydown', e => {
     if (e.key !== '/' || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-    const a = document.activeElement;
+    const a = focusedElement();
     if (a && a.matches('input,textarea,select,[contenteditable]')) return;
     if (!ST.camp || !window.NT_SEARCH) return;
     e.preventDefault();
@@ -320,7 +327,7 @@ window.NT = (() => {
   /* 11-03 감우 「단축키」: 1~7 탭 · N 새 항목(항목 탭) · F 지도 · 흐름도 · 보드 맞춤 · Shift+F 발표 모드 · 진행 뷰 N/P. 입력칸 · 창 · 조합 중엔 무시 */
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey || !ST.camp) return;
-    const a = document.activeElement;
+    const a = focusedElement();
     if (a && a.matches('input,textarea,select,[contenteditable],[contenteditable] *')) return;
     if ($('.modalbg,.ntctx,.visqm')) return;
     const k = e.key;
