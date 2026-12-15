@@ -1449,6 +1449,13 @@
       F.more = 60;
       draw();
     });
+    /* 12-15 망령 「해봐」(브라우저 기본 입력 창을 앱 안 창으로): 직접 이름을 적는 칸은 고르기 창 위에 겹쳐 뜨는 입력 창(promptBox) */
+    const addCustom = async () => {
+      const name = ((await N().promptBox('직접 적기', '', '이름을 적어 주세요')) || '').trim();
+      if (!name) return;
+      cfg.add({ n: name });
+      if (md.isConnected) draw();
+    };
     md.addEventListener('click', e => {
       /* 12-01 17:36 망령 「넣기 버튼 안눌러도 그냥 클릭하면 넣게 하면 되잖아」: 줄 어디를 눌러도 넣는다 */
       const b = e.target.closest('button') || e.target.closest('.sgpi[data-pn]');
@@ -1463,10 +1470,8 @@
       else if (D.phv != null) hideToggle(P.key, D.phk, D.phv);
       else if (D.preset != null) Object.keys(F).forEach(k => (F[k] = k === 'more' ? 60 : k === 'ok' || k === 'mine' ? false : ''));
       else if (D.pmore != null) F.more += 60;
-      else if (D.pcustom != null) {
-        const name = (prompt('이름을 적어 주세요') || '').trim();
-        if (name) cfg.add({ n: name });
-      } else if (D.n != null) cfg.add(all.find(y => y.n === D.n));
+      else if (D.pcustom != null) return addCustom();
+      else if (D.n != null) cfg.add(all.find(y => y.n === D.n));
       else return;
       draw();
     });
