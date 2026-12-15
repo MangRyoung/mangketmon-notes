@@ -127,7 +127,7 @@
 
 /* 밝은 테마(화이트 · 시노비)는 화면 전체를 뒤집는다(css/vtheme.css html[data-lt]) — 지도 판은 통째로 도로 뒤집어, 밤 · 불빛 · 팻말이 어느 테마에서나 같게 */
 html[data-lt] .tw-stage,html[data-lt] .tw-when{filter:invert(1) hue-rotate(180deg)}
-html[data-lt] .tw-stage :is(img,[style*="url("],.tw-pin){filter:none!important}
-html[data-lt] .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)!important}
-html[data-lt] .tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)!important}
+html[data-lt] .town .tw-main .tw-stage :is(img,[style*="url("],.tw-pin){filter:none!important}
+html[data-lt] .town .tw-main .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)!important}
+html[data-lt] .town .tw-main .tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)!important}
 .te-img input{display:none!important}
