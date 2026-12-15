@@ -83,6 +83,8 @@ window.NT_STORE = (() => {
     claimDecide: (camp, secret, uid, ok) => rpc('nt_claim_decide', { p_camp: camp, p_secret: secret, p_uid: uid, p_ok: !!ok }),
     /* 11-04 여러 자리: 이미 앉은 자리 중 하나로 바꾸기 (patch_2026-11-04_여러자리.sql) */
     seatUse: (camp, secret, seat) => rpc('nt_seat_use', { p_camp: camp, p_secret: secret, p_seat: seat }),
+    /* 12-15 아컴호러: 계정 PL 이 제 자리(PC 시트)를 새로 만들고 앉는다 (patch_2026-12-15_아컴호러_새자리_파티.sql) */
+    seatNew: (camp, secret, seat, data) => rpc('nt_seat_new', { p_camp: camp, p_secret: secret, p_seat: seat, p_data: data || {} }),
     /* 11-03: 변경 이력 · 휴지통 (patch_2026-11-03_노트.sql). 함수가 없으면 null */
     async history(camp, secret, kind, id, limit) {
       const r = await sb().rpc('nt_history', { p_camp: camp, p_secret: secret, p_kind: kind, p_id: id, p_limit: limit || 20 });

@@ -247,6 +247,27 @@ window.NT_ACCT = (() => {
       );
     }
   }
+  /* 12-15 망령 「(아컴호러 세션 노트 — 자리 새로 파는 기능) PL도 보이게 해줘」: 다 같이 하는 게임이라 계정으로 들어온 PL 이 제 자리(PC 시트)를 스스로 만든다.
+     서버 nt_seat_new 가 시트를 만들고 바로 앉힌다(patch_2026-12-15_아컴호러_새자리_파티.sql). 화면은 망캄호러 쪽 「새 시트」 단추(notes/store.js)가 부른다. */
+  const canNewSeat = () => on() && !!A.tok() && N().ST.acct === 'pl' && N().sysOf() === 'mkh';
+  async function newSeat(id, data) {
+    const S = N().ST;
+    try {
+      await DB().seatNew(S.camp, 'u:' + A.tok(), id, data);
+    } catch (e) {
+      N().toast(
+        /nt_seat_new|Could not find the function|schema cache/.test(String(e && e.message))
+          ? '서버에 자리 만들기 기능이 아직 없어요 — GM 이 patch_2026-12-15_아컴호러_새자리_파티.sql 을 돌려야 해요'
+          : errMsg(e)
+      );
+      return false;
+    }
+    await me(true);
+    N().toast(`「${(data && data.name) || '새 조사자'}」 자리를 만들고 앉았어요`);
+    if (PR) PR.send({ uid: (A.get() || {}).uid, camp: S.camp, seat: id });
+    await N().open(S.camp, S.view);
+    return true;
+  }
   function seatPicker(again) {
     const S = N().ST;
     if (!S.camp || !A.tok()) return;
@@ -589,6 +610,8 @@ window.NT_ACCT = (() => {
 
   return {
     seatPicker,
+    canNewSeat,
+    newSeat,
     afterOpen,
     tok: () => A.tok(),
     get: () => A.get(),
