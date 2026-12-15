@@ -245,7 +245,9 @@
       const pts = `points="${z.pts.map(p => p.join(',')).join(' ')}"`;
       return `<polygon class="rim" ${pts}/><polygon ${pts} style="--c:${esc(z.c || COLORS[0])}" class="${z.on ? 'on' : 'off'} ${E && U.sel === z.id ? 'sel' : ''}"/>`;
     };
+    /* 12-16 망령 「장소 태그가 두개씩 있는데?」: 평소에는 장소 핀이 있는 구역의 이름은 안 띄운다 — 핀 이름과 겹친다. 빈 구역만 글씨로 */
     const label = z => {
+      if (!E && spotsIn(m, z).length) return '';
       const [x, y] = z.lp || center(z.pts);
       const cls = `mzlab ${z.on ? 'on' : 'off'} ${E && U.sel === z.id ? 'sel' : ''}`;
       const at = `style="--x:${x}%;top:${y}%;--c:${esc(z.c || COLORS[0])}"`;
@@ -329,7 +331,7 @@
   }
   const toolBtns = m => {
     const n = (N().gm() ? conf(m.id).zones : m.zn || []).length;
-    return `${N().gm() ? `<button data-mode="zone" class="${mode() === 'zone' ? 'on' : ''}" title="지도에 구역을 긋고, 안 가 본 곳을 안개로 가려요">구역 · 안개</button>` : ''}${n && mode() !== 'zone' ? `<button data-zn="hide|" class="${U.hide ? '' : 'on'}" title="지도 위의 구역 테두리와 이름">구역 이름 ${U.hide ? '숨김' : '보임'}</button>` : ''}`;
+    return `${N().gm() ? `<button data-mode="zone" class="${mode() === 'zone' ? 'on' : ''}" title="지도에 구역을 긋고, 안 가 본 곳을 안개로 가려요">구역 · 안개</button>` : ''}${n && mode() !== 'zone' ? `<button data-zn="hide|" class="${U.hide ? '' : 'on'}" title="지도 위의 구역 테두리와 빈 구역의 이름">구역 ${U.hide ? '숨김' : '보임'}</button>` : ''}`;
   };
 
   /* ----- 하는 일 ----- */
