@@ -80,7 +80,7 @@
   /* 아직 안 열린 빈터뿐인 장소: PL 에게는 안 보이고 GM 에게는 흐리게 */
   const closedSpot = (t, s) => {
     const F = (t.fac || []).filter(f => f.sp === s.id);
-    return F.length > 0 && F.every(f => locked(t, f)) && !(t.act || []).some(a => a.sp === s.id);
+    return F.length > 0 && F.every(f => locked(t, f)) && !(t.act || []).some(a => a.sp === s.id && !a.fac);
   };
   /* 방금 지은 건물은 커지며 나타난다: 앞서 그린 단계와 견줘 올랐으면 잠깐 표시 — GM · PL 어느 화면에서나 */
   const SEEN = {};

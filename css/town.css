@@ -119,7 +119,7 @@
 .tw-boon ul{margin:5px 0 0;padding-left:17px;font-size:13px;color:var(--fg2)}
 .tw-fac h4 .tw-res{float:right;padding:0 4px}
 .te-sec{font-style:normal;color:var(--red2)}
-.toolbar:has(+.town) .btn.ghost{background:var(--panel)}
+.toolbar:has(+.town) .btn.ghost{background:var(--panel)!important}
 
 /* 시간 마치기 */
 .tw-sets{display:flex;flex-direction:column;gap:10px}
