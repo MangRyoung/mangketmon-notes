@@ -1643,7 +1643,8 @@ window.NT = (() => {
     /* 10-29 접속자 */ if (!ST.camp) return renderLobby(app);
     cacheSave();
     if (ST.view === 'rb' && ST.campInfo && !rbOn()) ST.view = 'ents';
-    if (ST.campInfo && !subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
+    /* 12-16: 여는 중(권한 · 문서가 오기 전)에 그려지면 GM 만 보는 화면이 「못 보는 화면」으로 판정돼 새로고침마다 첫 탭으로 튕겼다 */
+    if (ST.campInfo && !ST.opening && !subOk(ST.view)) ST.view = firstSub(tabOf(ST.view));
     let sh = $('#ntShell', app);
     if (!sh) {
       app.innerHTML = `<div id="ntShell"><header class="top"></header><div id="ntBody"><div id="ntFavSlot"></div><main id="ntMain"></main></div></div>`;
@@ -1927,6 +1928,7 @@ window.NT = (() => {
   async function open(camp, view) {
     const q = readHash();
     ST.camp = camp;
+    ST.opening = true;
     let sec = '';
     try {
       sec = localStorage.getItem(SK(camp)) || '';
@@ -2001,6 +2003,7 @@ window.NT = (() => {
         ST.seats = [];
       }
       await loadAll();
+      ST.opening = false;
       if (window.NT_NOTICE && NT_NOTICE.away) setTimeout(() => NT_NOTICE.away(), 1500);
       await newSysApply();
       /* 11-07: GM 이 지난번 「🪑 PL 로」 앉은 자리 — 아직 있으면 그 자리로 연다 */
@@ -2035,6 +2038,7 @@ window.NT = (() => {
     }
   }
   function leave() {
+    ST.opening = false;
     clearTimeout(cacheT);
     if (unsub) {
       unsub();

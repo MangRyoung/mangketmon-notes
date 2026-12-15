@@ -56,7 +56,11 @@
         ['sp', '장소', 'sel', SPOT],
         ['lv', '지금 단계', 'num', '0'],
         ['d', '설명', 'area'],
-        ['lvs', '단계', 'area', '목재 3, 광석 1 → 긴 휴식 뒤 회복 기운 +1']
+        ['open', '빈터가 열리는 마을 크기', 'num', '0'],
+        ['art', '지도에 서는 그림', 'sel', () => T().ARTS],
+        ['w', '그림 너비(지도의 %)', 'num', '16'],
+        ['lvs', '단계', 'area', '목재 3, 광석 1 → 긴 휴식 뒤 회복 기운 +1'],
+        ['imgs', '내 그림으로 (바탕이 투명한 그림이 좋아요)', 'imgs']
       ]
     ],
     [
@@ -130,6 +134,32 @@
   const holder = src => (src === 'sec' ? S.sec : S.town);
 
   /* ----- 그리기 ----- */
+  /* 시설 그림: 빈터(0)부터 단계마다 한 장. 올리지 않은 단계는 앞 단계 그림이나 기본 그림을 쓴다 */
+  function imgsHtml(x, i, label) {
+    const n = T().levels(x).length;
+    const cell = lv => {
+      const own = (x.imgs || [])[lv];
+      const u = T().artUrl(x, lv);
+      return `<div class="te-img"><i ${u ? `style="background-image:url(${N().cssu(u)})"` : ''}></i><small>${lv ? lv + '단계' : '빈터'}</small><label class="btn xs ghost">올리기<input type="file" accept="image/*" hidden data-up="${i}|${lv}"></label>${own ? `<button type="button" class="btn xs ghost" data-noimg="${i}|${lv}">빼기</button>` : ''}</div>`;
+    };
+    return `<div class="lbl wide">${label}<div class="te-imgs">${Array.from({ length: n + 1 }, (_, lv) => cell(lv)).join('')}</div></div>`;
+  }
+  async function upload(el, m) {
+    const [i, lv] = el.dataset.up.split('|').map(Number);
+    const f = el.files[0];
+    if (!f) return;
+    const x = S.town.fac[i];
+    try {
+      const u = await N().upload(f, 'thumb', 'town_' + x.id);
+      x.imgs = x.imgs || [];
+      for (let k = 0; k < lv; k++) x.imgs[k] = x.imgs[k] || '';
+      x.imgs[lv] = u;
+      m.parentElement._dirty = 1;
+      paint(m);
+    } catch (e) {
+      N().toast('올리지 못했어요: ' + e.message);
+    }
+  }
   function inputHtml(x, i, [k, label, type, extra]) {
     const v = x[k] == null ? '' : x[k];
     const at = `data-f="${k}" data-i="${i}"`;
@@ -139,6 +169,7 @@
       return `<label class="lbl">${label}<select ${at}>${extra()
         .map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`)
         .join('')}</select></label>`;
+    if (type === 'imgs') return imgsHtml(x, i, label);
     if (type === 'chk') return `<label class="chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${label}</label>`;
     return `<label class="lbl ${type}">${label}<input type="${type === 'num' ? 'number' : 'text'}" ${at} value="${esc(v)}" placeholder="${esc(extra || '')}"></label>`;
   }
@@ -186,6 +217,7 @@
   const NUMS = { num: true };
   function onInput(e) {
     const el = e.target;
+    if (el.dataset.up) return;
     if (el.matches('[data-memo]')) S.sec.t = el.value;
     else if (el.id === 'teVis') S.vis = el.value;
     else if (el.dataset.b) S.town[el.dataset.b] = ['day', 'ph'].includes(el.dataset.b) ? +el.value : el.value;
@@ -208,7 +240,10 @@
       S.open[x.id] = true;
     } else if (b.dataset.rm) L.splice(+b.dataset.rm, 1);
     else if (b.dataset.mv) L.splice(+b.dataset.mv - 1, 0, L.splice(+b.dataset.mv, 1)[0]);
-    else if (b.hasAttribute('data-save')) return save();
+    else if (b.dataset.noimg) {
+      const [i, lv] = b.dataset.noimg.split('|').map(Number);
+      L[i].imgs[lv] = '';
+    } else if (b.hasAttribute('data-save')) return save();
     else if (b.hasAttribute('data-drop')) return drop();
     else return;
     e.preventDefault();
@@ -263,7 +298,7 @@
     );
     paint(m);
     m.addEventListener('input', onInput);
-    m.addEventListener('change', onInput);
+    m.addEventListener('change', e => (e.target.dataset.up ? upload(e.target, m) : onInput(e)));
     m.addEventListener('click', e => onClick(e, m));
     m.addEventListener(
       'toggle',

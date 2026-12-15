@@ -2,8 +2,10 @@
    12-16 망령 「현재로썬 도중에 나올 타운맵 시스템」: 캠페인 도중에 머무는 마을. 낮 · 밤마다 사람마다 할 일을 하나 고르고, GM 이 그 시간을 마치면
    자원 · 시설 · 인연이 움직이고 기록이 남는다. 지도와 장소는 지도 탭의 것(maps · spots)을 그대로 쓴다 — 핀을 옮기거나 그림을 바꾸는 것은 지도 탭에서.
    town 문서(GM 만 쓴다): {name, map, order, day, ph(0 낮 · 1 밤), guest[{id,n,img}], res[{id,n,v,day 하루마다}], gauge[{id,n,v,max,day,d}],
-     fac[{id,n,sp,d,lv,lvs 글}], act[{id,n,sp,d,ph,chk,gain,cost,bond,fac,flv}], bond[{id,n,img,sp,v,max,d}], log[{d,p,L[글]}]}
+     fac[{id,n,sp,d,lv,lvs 글, art 기본 그림, imgs[단계마다 올린 그림], w 지도 너비의 몇 %, open 마을 크기가 이만큼일 때 빈터가 열린다}], act[{id,n,sp,d,ph,chk,gain,cost,bond,fac,flv}], bond[{id,n,img,sp,v,max,d}], log[{d,p,L[글]}]}
      · 드는 것 · 얻는 것은 글로 적는다 「목재 3, 광석 1」(자원 이름 + 수). 시설 단계(lvs)는 한 줄에 한 단계 「목재 3, 광석 1 → 효과」
+   12-16 망령 「진행에 따라 마을 건물이 추가/개선 되는 느낌의」: 시설은 지도 위에 단계마다 다른 그림(img/town/<이름>_<단계>.webp · 0 = 빈터)으로 서고,
+     지은 단계의 합(마을 크기)이 커지면 새 빈터가 열린다. 바탕 지도 그림을 바꿔도 건물은 그 위에 따로 얹힌다.
    비밀(다가올 일 · 메모)은 공개되는 town 문서에 두지 않고 sec 'town:<id>' {ev[], t} 에만 — GM 눈에만 보인다.
    고른 것은 avail 'town_<마을>_<사람>' {town, day, ph, act}: PL 은 서버 규칙(avail 은 자기 자리 것만)으로 자기 것만 쓴다. 날짜 · 시간이 다르면 지난 것으로 본다.
    고치는 창은 js/town_edit.js */
@@ -51,6 +53,72 @@
         return i < 0 ? { cost: '', d: x } : { cost: x.slice(0, i).trim(), d: x.slice(i + 1).trim() };
       });
   const facLv = (t, id) => ((t.fac || []).find(f => f.id === id) || {}).lv || 0;
+  /* ----- 자라는 마을 ----- */
+  const ARTS = [
+    ['', '그림 없음'],
+    ['green', '온실'],
+    ['forge', '대장간'],
+    ['cure', '치료소'],
+    ['dock', '나루터'],
+    ['pen', '짐승 쉼터'],
+    ['tower', '전망대'],
+    ['well', '우물'],
+    ['home', '집'],
+    ['market', '장터'],
+    ['song', '돌 원']
+  ];
+  const ART_MAX = { green: 3, forge: 3, cure: 3 }; /* 적지 않은 것은 2단계까지 그려 두었다 */
+  const artUrl = (f, lv) => {
+    const own = (f.imgs || []).slice(0, lv + 1).filter(Boolean);
+    return own.length ? own[own.length - 1] : f.art ? `img/town/${f.art}_${Math.min(lv, ART_MAX[f.art] || 2)}.webp` : '';
+  };
+  const townSize = t => (t.fac || []).reduce((a, f) => a + (f.lv || 0), 0);
+  const locked = (t, f) => !f.lv && townSize(t) < (+f.open || 0);
+  const openFacs = t => (t.fac || []).filter(f => !locked(t, f));
+  /* 아직 안 열린 빈터뿐인 장소: PL 에게는 안 보이고 GM 에게는 흐리게 */
+  const closedSpot = (t, s) => {
+    const F = (t.fac || []).filter(f => f.sp === s.id);
+    return F.length > 0 && F.every(f => locked(t, f)) && !(t.act || []).some(a => a.sp === s.id);
+  };
+  /* 방금 지은 건물은 커지며 나타난다: 앞서 그린 단계와 견줘 올랐으면 잠깐 표시 — GM · PL 어느 화면에서나 */
+  const SEEN = {};
+  const GROW_MS = 1500;
+  function grewNow(t) {
+    const was = SEEN[t.id];
+    const now = Date.now();
+    const grow = (was && was.grow) || {};
+    const lv = {};
+    for (const f of t.fac || []) {
+      lv[f.id] = f.lv || 0;
+      if (was && lv[f.id] > (was.lv[f.id] || 0)) grow[f.id] = now;
+    }
+    SEEN[t.id] = { lv, grow };
+    return f => now - (grow[f.id] || 0) < GROW_MS;
+  }
+  function artHtml(t) {
+    const grew = grewNow(t);
+    return openFacs(t)
+      .map(f => [f, N().data('spots', f.sp), artUrl(f, f.lv || 0)])
+      .filter(([, s, u]) => s && u)
+      .sort((a, b) => a[1].y - b[1].y)
+      .map(
+        ([f, s, u]) =>
+          `<img class="tw-art ${f.lv ? 'lit' : ''} ${grew(f) ? 'grew' : ''}" src="${esc(u)}" alt="" style="left:${+s.x}%;top:${+s.y}%;width:${+f.w || 16}%" draggable="false">`
+      )
+      .join('');
+  }
+  /* 밤의 불빛: 지은 곳과 쉬는 곳(핀 종류 「휴식」). 건물 그림 밑에 깐다 */
+  const glowHtml = t =>
+    spotsOf(t)
+      .filter(s => (t.fac || []).some(f => f.sp === s.id && f.lv) || s.kind === '휴식')
+      .map(s => `<span class="tw-glow" style="left:${+s.x}%;top:${+s.y}%"></span>`)
+      .join('');
+  function sizeHtml(t) {
+    const next = (t.fac || []).filter(f => locked(t, f)).map(f => +f.open);
+    return (t.fac || []).length
+      ? `<span class="tw-res size" title="지은 단계를 모두 더한 수"><em>마을 크기</em><b>${townSize(t)}</b>${next.length ? `<small>${Math.min(...next)}이면 새 빈터</small>` : ''}</span>`
+      : '';
+  }
   /* 이 마을에서 움직이는 사람: PC 시트(객원 · PVP 빼고) + 마을에 적어 둔 동행 */
   function folks(t) {
     const map = N().MOD.map;
@@ -67,14 +135,14 @@
   /* 시설을 올리는 일은 따로 적지 않아도 생긴다: id 'up:<시설>' */
   function buildAct(t, f) {
     const next = levels(f)[f.lv || 0];
-    return next ? { id: 'up:' + f.id, n: f.n + (f.lv ? ' 넓히기' : ' 짓기'), sp: f.sp, d: '', gain: '', cost: next.cost, up: f, next } : null;
+    return next ? { id: 'up:' + f.id, n: f.n + (f.lv ? ' 키우기' : ' 짓기'), sp: f.sp, d: '', gain: '', cost: next.cost, up: f, next } : null;
   }
   const actsAt = (t, sp) =>
     (t.act || [])
       .filter(a => a.sp === sp && (a.ph === '' || a.ph == null || +a.ph === t.ph) && (!a.fac || facLv(t, a.fac) >= (a.flv || 1)))
       .concat(
         (t.fac || [])
-          .filter(f => f.sp === sp)
+          .filter(f => f.sp === sp && !locked(t, f))
           .map(f => buildAct(t, f))
           .filter(Boolean)
       );
@@ -113,12 +181,16 @@
       g =>
         `<span class="tw-res gauge" title="${esc(g.d || '')}"><em>${esc(g.n)}</em>${pips(g.v || 0, g.max || 5)}${N().gm() ? step('gauge', g.id, g.v || 0) : ''}</span>`
     );
-    return `<div class="tw-bar">${res.concat(gauge).join('')}</div>`;
+    return `<div class="tw-bar">${sizeHtml(t)}${res.concat(gauge).join('')}</div>`;
   }
+  /* 팻말이 건물을 가리지 않게 그림 아래쪽으로 내린다(지도 너비의 %) */
+  const signDrop = f => ((+f.w || 16) * [0.2, 0.26, 0.34, 0.37][Math.min(3, f.lv || 0)]).toFixed(1);
   function pinHtml(t, s, F, hot) {
     const here = F.filter(p => (findAct(t, pickOf(t, p.id)) || {}).sp === s.id);
     const f = (t.fac || []).find(x => x.sp === s.id);
-    return `<button type="button" class="tw-pin ${U.spot === s.id ? 'on' : ''} ${(f && f.lv) || s.kind === '휴식' ? 'lit' : ''}" style="left:${+s.x}%;top:${+s.y}%" data-tspot="${esc(s.id)}">
+    const closed = closedSpot(t, s);
+    if (closed && !N().gm()) return '';
+    return `<button type="button" class="tw-pin ${closed ? 'closed' : ''} ${f && artUrl(f, 0) ? 'built' : ''} ${U.spot === s.id ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${f ? `;--drop:${signDrop(f)}cqw` : ''}" data-tspot="${esc(s.id)}">
    ${here.length ? `<span class="tw-here">${here.map(p => face(p)).join('')}</span>` : ''}
    <span class="tw-sign">${hot ? '<u title="일어날 일이 있어요 (GM 에게만)">!</u>' : ''}${esc(s.name || '장소')}${f ? pips(f.lv || 0, levels(f).length) : ''}</span></button>`;
   }
@@ -129,7 +201,7 @@
     const F = folks(t);
     const E = ripeEvents(t);
     return `<div class="tw-stage ${t.ph === 1 ? 'night' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
-   ${spotsOf(t)
+   ${t.ph === 1 ? glowHtml(t) : ''}${artHtml(t)}${spotsOf(t)
      .map(s =>
        pinHtml(
          t,
@@ -168,7 +240,17 @@
   function facHtml(t, f) {
     const L = levels(f);
     const lv = f.lv || 0;
-    return `<section class="tw-fac"><h4>${esc(f.n)} ${pips(lv, L.length)}</h4>${f.d ? `<p>${esc(f.d)}</p>` : ''}<ol>${L.map((x, i) => `<li class="${i < lv ? 'on' : ''}">${esc(x.d)}${i >= lv && x.cost ? ` <small>${esc(x.cost)}</small>` : ''}</li>`).join('')}</ol></section>`;
+    const shut = locked(t, f) ? `<p class="tw-shut">마을 크기가 ${+f.open} 이상이면 빈터가 열려요.</p>` : '';
+    const pics = artUrl(f, 0)
+      ? `<div class="tw-grow">${[{}]
+          .concat(L)
+          .map(
+            (x, i) =>
+              `<i class="${i === lv ? 'now' : i > lv ? 'yet' : ''}" style="background-image:url(${cssu(artUrl(f, i))})" title="${i ? i + '단계' : '빈터'}"></i>`
+          )
+          .join('')}</div>`
+      : '';
+    return `<section class="tw-fac"><h4>${esc(f.n)} ${pips(lv, L.length)}</h4>${f.d ? `<p>${esc(f.d)}</p>` : ''}${shut}${pics}<ol>${L.map((x, i) => `<li class="${i < lv ? 'on' : ''}">${esc(x.d)}${i >= lv && x.cost ? ` <small>${esc(x.cost)}</small>` : ''}</li>`).join('')}</ol></section>`;
   }
   const bondHtml = b =>
     `<div class="tw-bond">${face(b)}<div><b>${esc(b.n)}</b>${pips(b.v || 0, b.max || 5)}${b.d ? `<p>${esc(b.d)}</p>` : ''}</div>${N().gm() ? `<span class="tw-res">${step('bond', b.id, b.v || 0)}</span>` : ''}</div>`;
@@ -216,7 +298,7 @@
       .join('') || '<p class="dim">아직 지나간 날이 없어요.</p>';
   const SIDE = [
     ['today', '지금', todayHtml],
-    ['fac', '시설', t => (t.fac || []).map(f => facHtml(t, f)).join('') || '<p class="dim">시설이 없어요.</p>'],
+    ['fac', '시설', t => (N().gm() ? t.fac || [] : openFacs(t)).map(f => facHtml(t, f)).join('') || '<p class="dim">시설이 없어요.</p>'],
     ['bond', '인연', t => (t.bond || []).map(bondHtml).join('') || '<p class="dim">인연이 없어요.</p>'],
     ['log', '기록', logHtml]
   ];
@@ -465,5 +547,5 @@
     N().render();
     window.NT_TOWN_EDIT.open(id);
   }
-  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES };
+  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES, ARTS, artUrl };
 })();

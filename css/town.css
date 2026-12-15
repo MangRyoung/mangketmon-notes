@@ -18,7 +18,7 @@
 
 /* 지도 */
 .tw-stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;isolation:isolate}
-.tw-stage>img{display:block;width:100%;height:auto;transition:filter .5s}
+.tw-stage img{display:block;width:100%;height:auto;transition:filter .5s}
 .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)}
 .tw-pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;z-index:1}
 .tw-pin:hover,.tw-pin.on{z-index:3}
@@ -26,12 +26,32 @@
 .tw-pin:hover .tw-sign{background:#3a2a18}
 .tw-pin.on .tw-sign{background:#f7efdf;color:#241a0e;border-color:#241a0e}
 .tw-sign u{position:absolute;right:-8px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;text-decoration:none;font-size:12px;line-height:18px;text-align:center}
-.tw-stage.night .tw-pin.lit::before{content:'';position:absolute;left:50%;top:50%;width:170px;height:130px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,196,96,.5),rgba(255,180,80,0));z-index:-1;pointer-events:none}
+.tw-glow{position:absolute;width:26cqw;height:22cqw;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,190,84,.62),rgba(255,180,80,.2) 60%,rgba(255,180,80,0));pointer-events:none}
 .tw-here{position:absolute;bottom:calc(100% + 2px);display:flex}
 .tw-face{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:#6b4a2b;color:#fff;font-size:14px;border:2px solid #f7efdf}
 .tw-face i{position:absolute;inset:0;background:center 15%/cover}
 .tw-here .tw-face{width:34px;height:34px;box-shadow:0 2px 5px rgba(0,0,0,.45)}
 .tw-here .tw-face+.tw-face{margin-left:-9px}
+
+/* 지도 위 건물: 바탕 그림과 따로 얹힌 투명 그림(단계마다 다름) */
+.tw-stage{container-type:inline-size}
+.tw-stage>img.tw-art{position:absolute;height:auto;transform:translate(-50%,-50%);pointer-events:none;user-select:none}
+.tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)}
+.tw-art.grew{animation:twGrow 1.1s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes twGrow{from{transform:translate(-50%,-50%) scale(.35);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.tw-pin.built{margin-top:var(--drop,5cqw)}
+.tw-pin.closed{opacity:.5}
+.tw-pin.closed .tw-sign{border-style:dashed;font-weight:400}
+.tw-res.size{border-color:var(--yel2)}
+.tw-grow{display:flex;gap:4px;margin:6px 0}
+.tw-grow i{flex:1;max-width:92px;aspect-ratio:6/5;border-radius:5px;background:#7f8a4e center/112% no-repeat;border:2px solid transparent}
+.tw-grow i.now{border-color:var(--yel2)}
+.tw-grow i.yet{opacity:.42}
+.tw-shut{color:var(--yel2)!important}
+.te-imgs{display:flex;flex-wrap:wrap;gap:8px}
+.te-img{display:flex;flex-direction:column;gap:4px;align-items:center;width:112px}
+.te-img i{width:100%;aspect-ratio:6/5;border-radius:5px;background:#7f8a4e center/112% no-repeat}
+@media (prefers-reduced-motion:reduce){.tw-art.grew{animation:none}}
 
 /* 오른쪽 칸 */
 .tw-side h3{font-size:19px}
@@ -109,3 +129,5 @@
 html[data-lt] .tw-stage,html[data-lt] .tw-when{filter:invert(1) hue-rotate(180deg)}
 html[data-lt] .tw-stage :is(img,[style*="url("],.tw-pin){filter:none!important}
 html[data-lt] .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)!important}
+html[data-lt] .tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)!important}
+.te-img input{display:none!important}
