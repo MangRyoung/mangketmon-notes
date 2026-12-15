@@ -368,6 +368,8 @@
     await im.decode();
     const old = N().clone(N().data('maps', t.map));
     const write = d => N().put('maps', t.map, d, null, { force: true });
+    const Z = window.NT_MAP_ZONE;
+    if (Z.fogged(t.map)) return N().toast('안개가 켜진 지도예요 — 지도 탭의 「지도 설정」에서 그림을 바꿔 주세요');
     await write(Object.assign({}, old, { img, w: im.naturalWidth, h: im.naturalHeight }));
     N().toast('바탕을 바꿨어요', { undo: () => write(old), ms: 8000 });
   }

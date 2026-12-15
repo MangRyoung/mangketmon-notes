@@ -17,6 +17,8 @@
   const kc = k => KINDS.find(x => x[0] === k) || KINDS[KINDS.length - 1];
   /* 10-26 감우: linkFrom = 「🔗 잇기」 중인 출발 장소 · multi = 「연속 찍기」 · hoverAt = 포인터가 지도에 들어온 때(휠 확대 판정) */
   const U = { map: '', sel: '', zoom: 1, px: 0, py: 0, drag: null, mode: 'sel', filter: '', linkFrom: '', multi: false, hoverAt: 0 };
+  const ZN = window.NT_MAP_ZONE; /* 구역 · 안개: js/map_zone.js */
+  ZN.useMode(() => U.mode);
   const maps = () =>
     N()
       .list('maps')
@@ -330,12 +332,13 @@
     }${mapNav(m)}
    <div class="seg" id="mapKinds"><button data-k="" class="${!U.filter ? 'on' : ''}">전체</button>${KINDS.map(([k, , c]) => `<button data-k="${k}" class="${U.filter === k ? 'on' : ''}" style="--c:${c}"><i class="kdot"></i>${k}</button>`).join('')}</div>
    ${CL() ? CL().chips('map', clsCount(m)) : ''}
-   ${G ? `<div class="seg"><button data-mode="sel" class="${U.mode === 'sel' ? 'on' : ''}">고르기 · 끌기</button><button data-mode="add" class="${U.mode === 'add' ? 'on' : ''}">＋ 장소 찍기</button>${U.mode === 'add' ? `<button data-multi class="${U.multi ? 'on' : ''}" title="켜 두면 편집 창 없이 계속 찍어요 (Shift+클릭과 같아요)">연속 찍기</button>` : ''}</div>` : ''}
+   ${G ? `<div class="seg"><button data-mode="sel" class="${U.mode === 'sel' ? 'on' : ''}">고르기 · 끌기</button><button data-mode="add" class="${U.mode === 'add' ? 'on' : ''}">＋ 장소 찍기</button>${ZN.toolBtns(m)}${U.mode === 'add' ? `<button data-multi class="${U.multi ? 'on' : ''}" title="켜 두면 편집 창 없이 계속 찍어요 (Shift+클릭과 같아요)">연속 찍기</button>` : ''}</div>` : (m.zn || []).length ? `<div class="seg">${ZN.toolBtns(m)}</div>` : ''}
    <span class="sp"></span>${N().presentBtn()}${G && omRoom() && window.NT_LINK && NT_LINK.omUrl ? `<a class="btn sm" href="${esc(NT_LINK.omUrl(omRoom()) + '&map=' + encodeURIComponent(m.id))}" target="oremas" rel="noopener" title="이어 둔 웹툴 방으로 이 지도를 한 번에 보내고 연동을 켜요 — 그 뒤로 장소 핀 · 루트 · 인물 배치 · PC 위치가 서로 따라가요 (웹툴 GM 이 방을 열어 둔 동안)">🗺 웹툴로 · 연동</a>` : ''}${N().bulkBtns('spots', null, '이 지도의 장소')}${U.linkFrom && N().data('spots', U.linkFrom) ? `<span class="note linking">🔗 「${esc(spotNm(U.linkFrom))}」 에서 이을 장소를 누르세요 <button type="button" class="btn xs ghost" data-m="linkcancel">취소 (Esc)</button></span>` : `<span class="note">${sp.length}곳${G ? ' · Ctrl+휠 확대 · 빈 곳 끌어 이동' : ' · Ctrl+휠 확대'}</span>`}
    ${G ? `${maps().length > 1 ? '<button class="btn xs ghost" data-m="maporder" title="지도 순서 바꾸기">지도 순서</button>' : ''}<button class="btn xs" data-m="mapedit">지도 설정</button><button class="btn xs ghost" data-m="newmap">＋ 지도</button>` : ''}</div>
    <div class="split">
-    <div class="mapwrap ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
-     ${m.img ? `<img class="mapimg" src="${esc(m.img)}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
+    <div class="mapwrap ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
+     ${m.img ? `<img class="mapimg" src="${esc(ZN.src(m))}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
+     ${ZN.layer(m)}
      ${routeSvg(m)}
      ${sp
        .map(s => {
@@ -346,7 +349,8 @@
        .join('')}
      ${npcLayer(m, sp)}
     </div></div>
-    <aside class="side" id="mapSide">${sel ? spotPanel(sel, m) : mapPanel(m, sp)}</aside></div>`;
+    <aside class="side" id="mapSide">${G && U.mode === 'zone' ? ZN.panel(m) : sel ? spotPanel(sel, m) : mapPanel(m, sp)}</aside></div>`;
+    ZN.bind(el, m);
     bind(el);
     fit(el, m);
     showPop(el);
@@ -567,6 +571,7 @@
         (b.onclick = () => {
           U.mode = b.dataset.mode;
           if (U.mode !== 'add') U.multi = false;
+          if (U.mode === 'zone') U.pop = null;
           N().render();
         })
     );
@@ -609,6 +614,7 @@
         const g = t.closest('[data-go]');
         if (g) {
           U.sel = g.dataset.go;
+          if (U.mode === 'zone') U.mode = 'sel';
           U.pop = g.dataset.go ? { k: 'spot', id: g.dataset.go } : null;
           N().render();
           return;
@@ -1430,8 +1436,9 @@
     }
   }
   function editMap(id) {
-    const m = N().data('maps', id);
-    if (!m) return;
+    const m0 = N().data('maps', id);
+    if (!m0) return;
+    const m = Object.assign({}, m0, { img: ZN.src(Object.assign({ id }, m0)) });
     const md = N().openModal(`<div class="mhead"><h2>지도 설정</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
    <div class="mrow"><label class="lbl">이름<input id="mpName" type="text" value="${esc(m.name || '')}"></label><label class="lbl">순서<input id="mpOrd" type="number" class="n" value="${m.order || 0}"></label><label class="lbl">공개${N().visSelect(N().doc('maps', id).vis, 'mpVis', { noPl: true })}</label></div>
    <label class="lbl">설명<textarea id="mpD" rows="2">${esc(m.d || '')}</textarea></label>
@@ -1614,7 +1621,7 @@
           name: $('#mpName', md).value.trim() || '지도',
           order: +$('#mpOrd', md).value || 0,
           d: $('#mpD', md).value.trim(),
-          img,
+          img: await ZN.keep(id, img),
           w,
           h,
           kind: $('#mpKind', md).value,
@@ -1634,6 +1641,7 @@
     $('#mpDel', md).onclick = async () => {
       if (!(await N().confirmBox(`「${m.name}」 지도를 지울까요? 이 지도의 장소 ${spots(id).length}곳도 같이 지워져요.`, '지우기'))) return;
       for (const s of spots(id)) await N().del('spots', s.id);
+      await ZN.forget(id);
       await N().del('maps', id);
       N().closeModal();
       U.map = '';
@@ -1645,8 +1653,9 @@
     지금 지도 틀(옛 그림 비율) 위에 핀을 그대로 두고, 새 그림을 끌어 옮기고(드래그) 키워(휠 · 막대) 핀 자리에 맞춘다.
     저장하면 그림을 바꾸고, 장소 x · y 와 인물 자유 자리(atPos)를 새 그림 기준 % 로 다시 셈한다. 옛 그림을 흐리게 깔아 비교할 수 있다 */
   async function alignMap(mid, img) {
-    const m = N().data('maps', mid);
-    if (!m) return;
+    const m0 = N().data('maps', mid);
+    if (!m0) return;
+    const m = Object.assign({}, m0, { img: ZN.src(Object.assign({ id: mid }, m0)) });
     const sp = spots(mid);
     let nw = 0,
       nh = 0;
@@ -1790,10 +1799,11 @@
       const ids = new Set(sp.map(x => x.id));
       try {
         await N().patch('maps', mid, d => {
-          d.img = img;
+          if (!ZN.fogged(mid)) d.img = img;
           d.w = nw;
           d.h = nh;
         });
+        await ZN.refit(mid, img, conv);
         for (const o of out)
           await N().patch('spots', o.x.id, d => {
             d.x = cl(o.p.x);

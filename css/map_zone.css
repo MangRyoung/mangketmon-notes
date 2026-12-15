@@ -1,0 +1,35 @@
+/* 지도의 구역과 안개 (js/map_zone.js) */
+.mapfog{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+.mapfog.full,body.present .mapfog{opacity:1}
+.mz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.mz polygon{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke;paint-order:stroke}
+.mz polygon.off{stroke-dasharray:7 6;opacity:.75}
+.mz polygon.sel{fill:var(--c);fill-opacity:.2;stroke-width:3.5}
+.mzdraw polyline{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.mzdraw path{stroke:#ffe100;stroke-width:12;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.mzdraw path.first{stroke:#ff5a5a;stroke-width:17}
+.mzlab{position:absolute;transform:translate(-50%,-50%);z-index:1;padding:1px 8px;border:0;border-radius:3px;background:rgba(18,24,20,.72);color:#fff;font-size:12px;font-weight:700;line-height:1.6;white-space:nowrap;border-bottom:2px solid var(--c);pointer-events:none}
+.mzlab.off{opacity:.8;border-bottom-style:dashed}
+button.mzlab{z-index:4;pointer-events:auto;cursor:pointer;min-height:28px}
+button.mzlab.on{background:var(--c);color:#17140c}
+button.mzlab:hover,button.mzlab.sel{outline:2px solid #fff}
+.mzh b{position:absolute;z-index:5;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid #17140c;border-radius:50%;background:#fff;cursor:grab;touch-action:none}
+.mzh b.mid{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;opacity:.7}
+.mapwrap[data-mode=zone] :is(.pin,.mnpc){pointer-events:none;opacity:.55}
+.mapwrap[data-mode=zone] .pin span{display:none}
+.mzp{display:flex;flex-direction:column;gap:9px}
+.mzp h3{margin:0}
+.mzp p{margin:0}
+.mzp .row{flex-wrap:wrap;gap:6px}
+.mzrow{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:4px}
+.mzrow.on{background:var(--panel2)}
+.mzrow .nm{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.mzrow .nm i{flex:none;width:12px;height:12px;border-radius:3px}
+.mzrow .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mzrow .nm small{color:var(--fg2)}
+.mzcard{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:5px}
+.mzcard ul{margin:0}
+.mzc{width:28px;height:28px;padding:0;border:2px solid transparent;border-radius:50%;cursor:pointer}
+.mzc.on{border-color:var(--fg)}
+body.present :is(.mz polygon.off,.mzlab.off){display:none}
+@media(max-width:760px){.mapwrap:not(.lbl) span.mzlab{display:none}button.mzlab{font-size:11px;padding:1px 5px}.mzh b{width:20px;height:20px;margin:-10px 0 0 -10px}.mzrow .nm,.mzp .btn{min-height:36px}}

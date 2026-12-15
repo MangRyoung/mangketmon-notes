@@ -213,7 +213,7 @@
             E.some(e => e.sp === s.id)
           )
     );
-    return `<div class="tw-stage ${t.ph === 1 && !on ? 'night' : ''} ${on ? 'lay' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" draggable="false" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
+    return `<div class="tw-stage ${t.ph === 1 && !on ? 'night' : ''} ${on ? 'lay' : ''}"><img src="${esc(window.NT_MAP_ZONE.src(Object.assign({ id: t.map }, m)))}" alt="${esc(t.name || '마을')} 지도" draggable="false" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
    ${LAY().roadSvg(t)}${art.low}${t.ph === 1 && !on ? glowHtml(t) : ''}${art.top}${pins.join('')}${WHO().layer(t, x => x.k === 'pc' && !on && !!pickOf(t, x.id))}${on ? '<div class="tl-box" hidden><b data-size title="끌어서 크기 바꾸기"></b></div>' : ''}</div>`;
   }
   function chips(t, a) {
