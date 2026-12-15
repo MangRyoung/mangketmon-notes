@@ -621,6 +621,7 @@ window.NT_ACCT = (() => {
 
   return {
     seatPicker,
+    useSeat,
     canNewSeat,
     newSeat,
     leftSeat,
