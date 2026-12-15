@@ -15,6 +15,7 @@
   const N = () => window.NT;
   const { $, esc, cssu } = window.NT;
   const PHASES = ['낮', '밤'];
+  const WHO = () => window.NT_TOWN_PEOPLE; /* 판 위의 인물: js/town_people.js */
   const LAY = () => window.NT_TOWN_LAYOUT; /* 꾸미기 · 건물과 장식 · 길 그리기: js/town_layout.js */
   const Q = () => window.NT_TOWN_QUEST; /* 퀘스트: js/town_quest.js */
   const U = { town: '', spot: '', tab: 'today' };
@@ -213,7 +214,7 @@
           )
     );
     return `<div class="tw-stage ${t.ph === 1 && !on ? 'night' : ''} ${on ? 'lay' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" draggable="false" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
-   ${LAY().roadSvg(t)}${art.low}${t.ph === 1 && !on ? glowHtml(t) : ''}${art.top}${pins.join('')}${on ? '<div class="tl-box" hidden><b data-size title="끌어서 크기 바꾸기"></b></div>' : ''}</div>`;
+   ${LAY().roadSvg(t)}${art.low}${t.ph === 1 && !on ? glowHtml(t) : ''}${art.top}${pins.join('')}${WHO().layer(t, x => x.k === 'pc' && !on && !!pickOf(t, x.id))}${on ? '<div class="tl-box" hidden><b data-size title="끌어서 크기 바꾸기"></b></div>' : ''}</div>`;
   }
   function chips(t, a) {
     const b = (t.bond || []).find(x => x.id === a.bond);
@@ -265,6 +266,7 @@
     const E = ripeEvents(t).filter(e => e.sp === s.id);
     return `<div class="tw-spot"><div class="row"><h3>${esc(s.name || '장소')}</h3><span class="sp"></span><button type="button" class="btn xs ghost" data-tspot="">닫기</button></div>
    ${s.img ? `<div class="tw-simg" style="background-image:url(${cssu(s.img)})"></div>` : ''}${s.summary ? `<p class="tw-sum">${esc(s.summary)}</p>` : ''}
+   ${WHO().atHtml(t, s)}
    ${E.map(e => eventHtml(t, e)).join('')}
    ${Q()
      .atSpot(t, s.id)
@@ -329,6 +331,8 @@
     ['log', '기록', logHtml]
   ];
   function sideHtml(t) {
+    const who = WHO().cardHtml(t);
+    if (who) return who;
     if (LAY().isOn()) return LAY().panelHtml(t);
     const s = U.spot && spotsOf(t).find(x => x.id === U.spot);
     if (s) return spotHtml(t, s);
@@ -362,13 +366,14 @@
   }
   function render(el) {
     /* 끄는 중에 남의 저장이 들어와 다시 그려지면 손에서 놓친다 — 놓을 때 저장하며 다시 그린다 */
-    if (LAY().busy() && $('.tw-stage', el)) return;
+    if ((LAY().busy() || WHO().busy()) && $('.tw-stage', el)) return;
     const t = curTown();
     if (t) U.town = t.id;
     el.innerHTML = t
       ? `${headHtml(t)}<div class="town">${barHtml(t)}<div class="tw-main"><div class="tw-left">${stageHtml(t)}</div><aside class="tw-side card">${sideHtml(t)}</aside></div></div>`
       : emptyHtml();
     el.onclick = e => N().ST.view === 'town' && onClick(e);
+    if (t) WHO().bind(t);
     if (t && LAY().isOn()) LAY().bind(t);
     const sel = $('[data-tsel]', el);
     if (sel)
@@ -551,6 +556,7 @@
   /* ----- 누르기 ----- */
   const CLICK = {
     tspot: (t, v) => {
+      WHO().clear();
       U.spot = U.spot === v ? '' : v;
       N().render();
       if (U.spot && innerWidth < 900) $('.tw-side').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -567,6 +573,8 @@
     tev: (t, v) => eventDone(t, v),
     tquest: (t, v) => Q().click(t, v),
     tlay: (t, v) => LAY().click(t, v),
+    twho: (t, v) => WHO().click(t, v),
+    tperson: (t, v) => WHO().show(v),
     tend: t => settle(t),
     tshow: t => showParts(t),
     tedit: t => window.NT_TOWN_EDIT.open(t.id),
@@ -595,5 +603,5 @@
     N().render();
     window.NT_TOWN_EDIT.open(id);
   }
-  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES, ARTS, artUrl, facLv, townSize, locked, folks, face, addLog, spend };
+  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES, ARTS, artUrl, facLv, townSize, locked, folks, face, addLog, spend, signDrop };
 })();

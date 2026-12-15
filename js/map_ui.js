@@ -127,7 +127,9 @@
   async function placeMove(key, to, keepOthers) {
     const x = personOf(key);
     if (!canPlace(x)) return;
-    const m = curMap();
+    /* 12-16: 마을 화면(town_people.js)에서도 이 창을 쓴다 — 지도 탭이 보던 지도가 아니라 놓을 장소의 지도에서 뺀다 */
+    const s0 = to && N().data('spots', to);
+    const m = (s0 && N().data('maps', s0.map) && { id: s0.map }) || curMap();
     const here = new Set(m ? spots(m.id).map(s => s.id) : []);
     await N().patch(x.k, x.id, d => {
       let a = Array.isArray(d.at) ? d.at.slice() : [];
@@ -2038,5 +2040,17 @@
     curMap,
     spots
   };
-  N().MOD.map = Object.assign(N().MOD.map || {}, { editSpot, editMap, curMap, mapSelHtml, people });
+  N().MOD.map = Object.assign(N().MOD.map || {}, {
+    editSpot,
+    editMap,
+    curMap,
+    mapSelHtml,
+    people,
+    personOf,
+    pKey,
+    canPlace,
+    placePick,
+    openPerson,
+    stBub
+  });
 })();

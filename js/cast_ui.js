@@ -1824,5 +1824,5 @@
   }
 
   N().MOD.cast = { render };
-  window.NT_CAST = { grps, clues, outline, open: panelOpen, close: panelClose, faceOf, nameOf, roles: RL, linkByName };
+  window.NT_CAST = { grps, clues, outline, open: panelOpen, close: panelClose, card: memCard, faceOf, nameOf, roles: RL, linkByName };
 })();

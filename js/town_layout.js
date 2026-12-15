@@ -189,6 +189,7 @@
     const p = U.place;
     const t = cur();
     U.place = null;
+    if (p.kind === 'who') return window.NT_TOWN_PEOPLE.drop(t, p.art, x, y);
     const id = T().uid('p');
     const sid = 'sp_' + id;
     if (p.kind === 'deco') {
@@ -252,8 +253,8 @@
   /* ----- 옆 칸 ----- */
   const tile = (attr, url, name) =>
     `<button type="button" class="tl-tile" ${attr} title="${esc(name)}">${url ? `<i style="background-image:url(${cssu(url)})"></i>` : '<i class="none">+</i>'}<small>${esc(name)}</small></button>`;
-  const PAL = { fac: '건물', deco: '장식' };
-  function paletteHtml() {
+  const PAL = { fac: '건물', deco: '장식', who: '인물' };
+  function paletteHtml(t) {
     const fac = T()
       .ARTS.filter(a => a[0])
       .map(([k, n]) => tile(`data-pal="fac|${k}"`, `img/town/${k}_1.webp`, n))
@@ -261,11 +262,15 @@
     const deco = DECO.map(([k, n]) => tile(`data-pal="deco|${k}"`, `img/town/deco_${k}.webp`, n)).join('');
     return `<div class="seg tw-tabs">${Object.entries(PAL)
       .map(([k, n]) => `<button type="button" data-tlay="tab|${k}" class="${U.tab === k ? 'on' : ''}">${n}</button>`)
-      .join('')}</div><div class="tl-tiles">${
-      U.tab === 'fac'
-        ? fac + tile('data-pal="fac|"', '', '그림 없이') + tile('data-pal="spot|"', '', '팻말만')
-        : `<label class="tl-tile" title="내 그림을 올려 장식으로"><i class="none">+</i><small>내 그림</small><input type="file" accept="image/*" hidden data-upl="deco"></label>${deco}`
-    }</div>`;
+      .join('')}</div>${
+      U.tab === 'who'
+        ? window.NT_TOWN_PEOPLE.paletteHtml(t)
+        : `<div class="tl-tiles">${
+            U.tab === 'fac'
+              ? fac + tile('data-pal="fac|"', '', '그림 없이') + tile('data-pal="spot|"', '', '팻말만')
+              : `<label class="tl-tile" title="내 그림을 올려 장식으로"><i class="none">+</i><small>내 그림</small><input type="file" accept="image/*" hidden data-upl="deco"></label>${deco}`
+          }</div>`
+    }`;
   }
   const field = (k, label, v, extra) =>
     `<label class="lbl">${label}<input type="text" data-set="${k}" value="${esc(v || '')}" ${extra || ''}></label>`;
@@ -305,7 +310,7 @@
     const head = `<div class="row tl-head"><h3>꾸미기</h3><span class="sp"></span>${toolBtn('undo', '되돌리기')}${toolBtn('off', '끝내기', 'pri')}</div>`;
     const sel = U.sel && selHtml(t);
     if (sel) return head + sel;
-    return `${head}<p class="small dim">${U.place ? '지도에서 놓을 자리를 눌러 주세요. ' + toolBtn('cancel', '그만두기') : '지도의 건물이나 장식을 끌면 옮겨지고, 누르면 고칠 수 있어요. 새로 놓을 것은 아래에서 끌어다 놓거나, 누른 뒤 지도를 눌러 주세요.'}</p>${paletteHtml()}
+    return `${head}<p class="small dim">${U.place ? '지도에서 놓을 자리를 눌러 주세요. ' + toolBtn('cancel', '그만두기') : '지도의 건물이나 장식을 끌면 옮겨지고, 누르면 고칠 수 있어요. 새로 놓을 것은 아래에서 끌어다 놓거나, 누른 뒤 지도를 눌러 주세요.'}</p>${paletteHtml(t)}
    <div class="lbl">바탕<div class="row"><label class="btn sm ghost">바탕 그림 바꾸기<input type="file" accept="image/*" data-upl="base"></label></div><small class="dim">건물과 길, 장식은 그대로 두고 밑그림만 바뀌어요.</small></div>`;
   }
 
