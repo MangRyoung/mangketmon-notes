@@ -26,11 +26,13 @@
     tl: '타임라인',
     mtlog: '로그',
     mtinbox: '웹툴에서 온 로그',
-    dgs: '던전'
+    dgs: '던전',
+    town: '마을'
   };
   const nameOf = (kind, id, d) => {
     d = d || N().data(kind, id) || {};
     if (kind === 'ents') return d.title;
+    if (kind === 'town') return d.name || '마을';
     if (kind === 'spots' || kind === 'maps' || kind === 'routes' || kind === 'pc' || kind === 'npc') return d.name;
     if (kind === 'rels') {
       const a = N().data('ents', d.a) || {},
@@ -67,6 +69,7 @@
       const d = N().data('plan', id) || {};
       return { kind: d.t === 'sess' ? 'sess' : 'plan', id };
     }
+    if (kind === 'town') return { kind: 'tab', id: 'town' };
     if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };
     if (kind === 'tl') return { kind: 'tab', id: 'tline' };
@@ -75,6 +78,8 @@
   };
   function push(kind, id, ev, data) {
     if (!N().ST.camp) return;
+    /* 마을에서 고른 할 일(avail 'town_…' · js/town_ui.js)은 알리지 않는다 — 지도 위 얼굴이 바로 움직인다 */
+    if (kind === 'avail' && String(id).startsWith('town_')) return;
     const t = { kind, id, ev, at: Date.now(), name: nameOf(kind, id, data) || '', who: (data && data._by) || '' };
     L.unshift(t);
     if (L.length > 50) L.pop();

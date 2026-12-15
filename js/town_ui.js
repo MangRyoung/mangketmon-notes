@@ -1,0 +1,469 @@
+/* ---------- 지도 탭 「마을」 — 거점 마을의 하루 ----------
+   12-16 망령 「현재로썬 도중에 나올 타운맵 시스템」: 캠페인 도중에 머무는 마을. 낮 · 밤마다 사람마다 할 일을 하나 고르고, GM 이 그 시간을 마치면
+   자원 · 시설 · 인연이 움직이고 기록이 남는다. 지도와 장소는 지도 탭의 것(maps · spots)을 그대로 쓴다 — 핀을 옮기거나 그림을 바꾸는 것은 지도 탭에서.
+   town 문서(GM 만 쓴다): {name, map, order, day, ph(0 낮 · 1 밤), guest[{id,n,img}], res[{id,n,v,day 하루마다}], gauge[{id,n,v,max,day,d}],
+     fac[{id,n,sp,d,lv,lvs 글}], act[{id,n,sp,d,ph,chk,gain,cost,bond,fac,flv}], bond[{id,n,img,sp,v,max,d}], log[{d,p,L[글]}]}
+     · 드는 것 · 얻는 것은 글로 적는다 「목재 3, 광석 1」(자원 이름 + 수). 시설 단계(lvs)는 한 줄에 한 단계 「목재 3, 광석 1 → 효과」
+   비밀(다가올 일 · 메모)은 공개되는 town 문서에 두지 않고 sec 'town:<id>' {ev[], t} 에만 — GM 눈에만 보인다.
+   고른 것은 avail 'town_<마을>_<사람>' {town, day, ph, act}: PL 은 서버 규칙(avail 은 자기 자리 것만)으로 자기 것만 쓴다. 날짜 · 시간이 다르면 지난 것으로 본다.
+   고치는 창은 js/town_edit.js */
+'use strict';
+(() => {
+  const N = () => window.NT;
+  const { $, esc, cssu } = window.NT;
+  const PHASES = ['낮', '밤'];
+  const U = { town: '', spot: '', tab: 'today' };
+  const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  /* ----- 읽기 ----- */
+  const towns = () =>
+    N()
+      .list('town')
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const curTown = () => {
+    const L = towns();
+    return L.find(t => t.id === U.town) || L[0] || null;
+  };
+  const spotsOf = t =>
+    N()
+      .list('spots')
+      .filter(s => s.map === t.map)
+      .sort((a, b) => (+a.num || 99) - (+b.num || 99));
+  const secretOf = t => N().data('sec', 'town:' + t.id) || {};
+  const when = (d, p) => `${d}일째 ${PHASES[p] || ''}`;
+  /* 「목재 3, 숲 -1」 → [{name, r 자원이나 눈금, n 수}] · 모르는 이름은 r 이 없다 */
+  function amounts(t, text) {
+    return String(text || '')
+      .split(/[,·]/)
+      .map(x => /^\s*(.+?)\s*([+-]?\d+)\s*$/.exec(x))
+      .filter(Boolean)
+      .map(m => ({ name: m[1], r: (t.res || []).concat(t.gauge || []).find(r => r.n === m[1]), n: +m[2] }));
+  }
+  const affordable = (t, text) => amounts(t, text).every(a => !a.r || (a.r.v || 0) >= a.n);
+  /* 시설 단계 글 → [{cost, d}] */
+  const levels = f =>
+    String(f.lvs || '')
+      .split('\n')
+      .map(x => x.trim())
+      .filter(Boolean)
+      .map(x => {
+        const i = x.indexOf('→');
+        return i < 0 ? { cost: '', d: x } : { cost: x.slice(0, i).trim(), d: x.slice(i + 1).trim() };
+      });
+  const facLv = (t, id) => ((t.fac || []).find(f => f.id === id) || {}).lv || 0;
+  /* 이 마을에서 움직이는 사람: PC 시트(객원 · PVP 빼고) + 마을에 적어 둔 동행 */
+  function folks(t) {
+    const map = N().MOD.map;
+    const pcs = map && map.people ? map.people().filter(x => x.k === 'pc' && x.cls === 'pc') : [];
+    return pcs
+      .map(p => ({ id: p.id, n: p.name || '?', img: p.img }))
+      .concat((t.guest || []).map(g => ({ id: g.id, n: g.n, img: g.img, guest: true })));
+  }
+  const pickId = (t, who) => `town_${t.id}_${who}`;
+  function pickOf(t, who) {
+    const a = N().data('avail', pickId(t, who));
+    return a && a.act && a.day === t.day && a.ph === t.ph ? a.act : '';
+  }
+  /* 시설을 올리는 일은 따로 적지 않아도 생긴다: id 'up:<시설>' */
+  function buildAct(t, f) {
+    const next = levels(f)[f.lv || 0];
+    return next ? { id: 'up:' + f.id, n: f.n + (f.lv ? ' 넓히기' : ' 짓기'), sp: f.sp, d: '', gain: '', cost: next.cost, up: f, next } : null;
+  }
+  const actsAt = (t, sp) =>
+    (t.act || [])
+      .filter(a => a.sp === sp && (a.ph === '' || a.ph == null || +a.ph === t.ph) && (!a.fac || facLv(t, a.fac) >= (a.flv || 1)))
+      .concat(
+        (t.fac || [])
+          .filter(f => f.sp === sp)
+          .map(f => buildAct(t, f))
+          .filter(Boolean)
+      );
+  const findAct = (t, id) => {
+    if (!String(id).startsWith('up:')) return (t.act || []).find(a => a.id === id);
+    const f = (t.fac || []).find(x => 'up:' + x.id === id);
+    return f && buildAct(t, f);
+  };
+  /* 다가올 일(GM): 적어 둔 조건이 모두 맞고 아직 안 일어난 것 */
+  const EV_WHEN = {
+    day: (t, e) => t.day >= +e.day,
+    ph: (t, e) => t.ph === +e.ph,
+    bond: (t, e) => (((t.bond || []).find(b => b.id === e.bond) || {}).v || 0) >= (+e.bv || 1),
+    gauge: (t, e) => (((t.gauge || []).find(g => g.id === e.gauge) || {}).v || 0) >= (+e.gv || 1),
+    fac: (t, e) => facLv(t, e.fac) >= (+e.fl || 1)
+  };
+  const ripe = (t, e) => !e.done && Object.keys(EV_WHEN).every(k => e[k] == null || e[k] === '' || EV_WHEN[k](t, e));
+  const ripeEvents = t => (N().gm() ? (secretOf(t).ev || []).filter(e => ripe(t, e)) : []);
+
+  /* ----- 그리기 ----- */
+  const face = (p, cls) =>
+    `<span class="tw-face ${cls || ''}" title="${esc(p.n)}"><b>${esc(String(p.n || '?').slice(0, 1))}</b>${p.img ? `<i style="background-image:url(${cssu(p.img)})"></i>` : ''}</span>`;
+  const pips = (v, max) =>
+    `<span class="tw-pips" aria-label="${v} / ${max}">${'<i class="on"></i>'.repeat(v)}${'<i></i>'.repeat(Math.max(0, max - v))}</span>`;
+  const signed = n => (n > 0 ? '+' : '') + n;
+  const step = (kind, id, v) =>
+    N().gm()
+      ? `<button type="button" data-tstep="${kind}|${esc(id)}|-1" aria-label="내리기">−</button><b>${v}</b><button type="button" data-tstep="${kind}|${esc(id)}|1" aria-label="올리기">+</button>`
+      : `<b>${v}</b>`;
+  function barHtml(t) {
+    const res = (t.res || []).map(
+      r =>
+        `<span class="tw-res ${(r.v || 0) + (+r.day || 0) < 0 ? 'low' : ''}" ${r.day ? `title="하루가 지날 때마다 ${signed(+r.day)}"` : ''}><em>${esc(r.n)}</em>${step('res', r.id, r.v || 0)}${+r.day ? `<small>하루 ${signed(+r.day)}</small>` : ''}</span>`
+    );
+    const gauge = (t.gauge || []).map(
+      g =>
+        `<span class="tw-res gauge" title="${esc(g.d || '')}"><em>${esc(g.n)}</em>${pips(g.v || 0, g.max || 5)}${N().gm() ? step('gauge', g.id, g.v || 0) : ''}</span>`
+    );
+    return `<div class="tw-bar">${res.concat(gauge).join('')}</div>`;
+  }
+  function pinHtml(t, s, F, hot) {
+    const here = F.filter(p => (findAct(t, pickOf(t, p.id)) || {}).sp === s.id);
+    const f = (t.fac || []).find(x => x.sp === s.id);
+    return `<button type="button" class="tw-pin ${U.spot === s.id ? 'on' : ''} ${(f && f.lv) || s.kind === '휴식' ? 'lit' : ''}" style="left:${+s.x}%;top:${+s.y}%" data-tspot="${esc(s.id)}">
+   ${here.length ? `<span class="tw-here">${here.map(p => face(p)).join('')}</span>` : ''}
+   <span class="tw-sign">${hot ? '<u title="일어날 일이 있어요 (GM 에게만)">!</u>' : ''}${esc(s.name || '장소')}${f ? pips(f.lv || 0, levels(f).length) : ''}</span></button>`;
+  }
+  function stageHtml(t) {
+    const m = N().data('maps', t.map);
+    if (!m || !m.img)
+      return `<div class="empty">마을 지도가 아직 없어요. ${N().gm() ? '지도 탭에서 그림을 올리고 장소를 찍은 뒤 「고치기」에서 골라 주세요.' : ''}</div>`;
+    const F = folks(t);
+    const E = ripeEvents(t);
+    return `<div class="tw-stage ${t.ph === 1 ? 'night' : ''}"><img src="${esc(m.img)}" alt="${esc(t.name || '마을')} 지도" ${m.w ? `width="${+m.w}" height="${+m.h}"` : ''}>
+   ${spotsOf(t)
+     .map(s =>
+       pinHtml(
+         t,
+         s,
+         F,
+         E.some(e => e.sp === s.id)
+       )
+     )
+     .join('')}</div>`;
+  }
+  function chips(t, a) {
+    const b = (t.bond || []).find(x => x.id === a.bond);
+    return [
+      a.ph === 0 || a.ph === '0' ? '낮에만' : a.ph === 1 || a.ph === '1' ? '밤에만' : '',
+      a.chk && `판정 ${a.chk}`,
+      a.cost && `<span class="${affordable(t, a.cost) ? '' : 'no'}">드는 것 ${esc(a.cost)}</span>`,
+      a.gain && `얻는 것 ${a.gain}`,
+      b && `인연 ${b.n}`
+    ]
+      .filter(Boolean)
+      .map(x => `<li>${x.startsWith('<') ? x : esc(x)}</li>`)
+      .join('');
+  }
+  /* 할 일 한 장: 아래 얼굴을 누르면 그 사람이 이 일을 한다(다시 누르면 거둔다). GM 은 모두, PL 은 자기 얼굴만 */
+  function actHtml(t, a, F) {
+    const can = affordable(t, a.cost);
+    return `<article class="tw-act ${a.up ? 'up' : ''}"><h4>${esc(a.n)}</h4>${a.d ? `<p>${esc(a.d)}</p>` : ''}${a.next ? `<p>다 지으면: ${esc(a.next.d)}</p>` : ''}<ul>${chips(t, a)}</ul>
+   <div class="tw-who">${
+     F.map(p => {
+       const on = pickOf(t, p.id) === a.id;
+       const mine = N().canEdit('avail', pickId(t, p.id));
+       return `<button type="button" class="${on ? 'on' : ''}" data-tpick="${esc(p.id)}|${esc(a.id)}" ${mine && (can || on) ? '' : 'disabled'} aria-pressed="${on}" title="${esc(p.n)}${on ? ' — 거두기' : ' 이(가) 하기'}">${face(p)}<span>${esc(p.n)}</span></button>`;
+     }).join('') || '<small class="dim">PC 시트나 동행이 생기면 여기에 얼굴이 떠요.</small>'
+   }</div></article>`;
+  }
+  function facHtml(t, f) {
+    const L = levels(f);
+    const lv = f.lv || 0;
+    return `<section class="tw-fac"><h4>${esc(f.n)} ${pips(lv, L.length)}</h4>${f.d ? `<p>${esc(f.d)}</p>` : ''}<ol>${L.map((x, i) => `<li class="${i < lv ? 'on' : ''}">${esc(x.d)}${i >= lv && x.cost ? ` <small>${esc(x.cost)}</small>` : ''}</li>`).join('')}</ol></section>`;
+  }
+  const bondHtml = b =>
+    `<div class="tw-bond">${face(b)}<div><b>${esc(b.n)}</b>${pips(b.v || 0, b.max || 5)}${b.d ? `<p>${esc(b.d)}</p>` : ''}</div>${N().gm() ? `<span class="tw-res">${step('bond', b.id, b.v || 0)}</span>` : ''}</div>`;
+  const eventHtml = (t, e) =>
+    `<div class="tw-ev"><b>${esc(e.t || '일어날 일')}</b>${e.sp ? ` <small>${esc((N().data('spots', e.sp) || {}).name || '')}</small>` : ''}<p>${esc(e.d || '')}</p><button type="button" class="btn xs" data-tev="${esc(e.id)}" title="일어난 것으로 하고, 공개 글을 마을 기록에 남겨요">일어났다</button></div>`;
+  function spotHtml(t, s) {
+    const F = folks(t);
+    const memo = N().gm() && N().data('sec', 'spot:' + s.id);
+    const E = ripeEvents(t).filter(e => e.sp === s.id);
+    return `<div class="tw-spot"><div class="row"><h3>${esc(s.name || '장소')}</h3><span class="sp"></span><button type="button" class="btn xs ghost" data-tspot="">닫기</button></div>
+   ${s.img ? `<div class="tw-simg" style="background-image:url(${cssu(s.img)})"></div>` : ''}${s.summary ? `<p class="tw-sum">${esc(s.summary)}</p>` : ''}
+   ${E.map(e => eventHtml(t, e)).join('')}
+   ${(t.fac || [])
+     .filter(f => f.sp === s.id)
+     .map(f => facHtml(t, f))
+     .join('')}
+   ${(t.bond || [])
+     .filter(b => b.sp === s.id)
+     .map(bondHtml)
+     .join('')}
+   ${
+     actsAt(t, s.id)
+       .map(a => actHtml(t, a, F))
+       .join('') || '<p class="dim small">지금 할 수 있는 일이 없어요.</p>'
+   }
+   ${memo && memo.t ? `<div class="tw-ev memo"><b>GM 메모</b><p>${esc(memo.t)}</p></div>` : ''}</div>`;
+  }
+  function todayHtml(t) {
+    const rows = folks(t).map(p => {
+      const a = findAct(t, pickOf(t, p.id));
+      const s = a && N().data('spots', a.sp);
+      return `<button type="button" class="tw-row ${a ? '' : 'none'}" ${s ? `data-tspot="${esc(a.sp)}"` : ''}>${face(p)}<b>${esc(p.n)}</b><span>${a ? `${esc((s || {}).name || '')} · ${esc(a.n)}` : '아직 고르지 않았어요'}</span></button>`;
+    });
+    return `${rows.join('') || '<p class="dim">이 캠페인에 PC 시트가 생기면 여기에 떠요. 동행은 「고치기」에서 적어요.</p>'}
+   <p class="dim small">지도의 장소를 눌러 할 일을 골라요. ${PHASES[t.ph]} 한 번에 한 사람이 하나씩.</p>
+   ${ripeEvents(t)
+     .map(e => eventHtml(t, e))
+     .join('')}`;
+  }
+  const logHtml = t =>
+    (t.log || [])
+      .slice()
+      .reverse()
+      .map(l => `<section class="tw-log"><h4>${esc(when(l.d, l.p))}</h4><ul>${(l.L || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>`)
+      .join('') || '<p class="dim">아직 지나간 날이 없어요.</p>';
+  const SIDE = [
+    ['today', '지금', todayHtml],
+    ['fac', '시설', t => (t.fac || []).map(f => facHtml(t, f)).join('') || '<p class="dim">시설이 없어요.</p>'],
+    ['bond', '인연', t => (t.bond || []).map(bondHtml).join('') || '<p class="dim">인연이 없어요.</p>'],
+    ['log', '기록', logHtml]
+  ];
+  function sideHtml(t) {
+    const s = U.spot && spotsOf(t).find(x => x.id === U.spot);
+    if (s) return spotHtml(t, s);
+    const cur = SIDE.find(x => x[0] === U.tab) || SIDE[0];
+    return `<div class="seg tw-tabs">${SIDE.map(([k, n]) => `<button type="button" data-ttab="${k}" class="${k === cur[0] ? 'on' : ''}">${n}</button>`).join('')}</div><div class="tw-list">${cur[2](t)}</div>`;
+  }
+  /* 마을만 공개하고 지도 · 장소가 「GM만」이면 PL 눈에는 빈 마을이다 → GM 에게 한 번에 공개하는 단추 */
+  function hiddenParts(t) {
+    const m = N().doc('maps', t.map);
+    return (m && m.vis !== 'pub' ? [['maps', t.map, m]] : []).concat(
+      spotsOf(t)
+        .filter(s => s._vis !== 'pub')
+        .map(s => ['spots', s.id, N().doc('spots', s.id)])
+    );
+  }
+  async function showParts(t) {
+    const L = hiddenParts(t);
+    if (!(await N().confirmBox(`이 마을의 지도와 장소 ${L.length}개를 「모두」에게 공개할까요?`, '공개'))) return;
+    await N().putMany(L.map(([kind, id, d]) => ({ kind, id, data: N().clone(d.data), vis: 'pub' })));
+    N().toast('지도와 장소도 공개했어요');
+  }
+  function headHtml(t) {
+    const L = towns();
+    const g = N().gm();
+    return `<div class="toolbar"><h2>마을</h2>${L.length > 1 ? `<select data-tsel>${L.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name || '마을')}</option>`).join('')}</select>` : `<b class="tw-name">${esc(t.name || '마을')}</b>`}
+   <span class="tw-when ${t.ph === 1 ? 'night' : ''}">${esc(when(t.day || 1, t.ph || 0))}</span>${g ? N().visBadge(t._vis, 'town', t.id) : ''}${g && t._vis === 'pub' && hiddenParts(t).length ? '<button type="button" class="btn xs" data-tshow title="지금은 PL 에게 지도나 장소가 안 보여요">지도 · 장소도 공개</button>' : ''}<span class="sp"></span>
+   ${g ? `<button type="button" class="btn sm ghost" data-tedit>고치기</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
+  }
+  function emptyHtml() {
+    return `<div class="toolbar"><h2>마을</h2></div><div class="empty">${N().gm() ? '머무는 마을을 만들면, 낮과 밤마다 PC가 어디서 무엇을 할지 지도 위에서 고를 수 있어요.<br>먼저 지도 탭에 마을 그림을 올리고 장소를 찍어 두면 편해요.<br><br><button type="button" class="btn pri" data-tnew>마을 만들기</button>' : '아직 공개된 마을이 없어요.'}</div>`;
+  }
+  function render(el) {
+    const t = curTown();
+    if (t) U.town = t.id;
+    el.innerHTML = t
+      ? `${headHtml(t)}<div class="town">${barHtml(t)}<div class="tw-main"><div class="tw-left">${stageHtml(t)}</div><aside class="tw-side card">${sideHtml(t)}</aside></div></div>`
+      : emptyHtml();
+    el.onclick = e => N().ST.view === 'town' && onClick(e);
+    const sel = $('[data-tsel]', el);
+    if (sel)
+      sel.onchange = () => {
+        U.town = sel.value;
+        U.spot = '';
+        N().render();
+      };
+  }
+
+  /* ----- 움직이기 ----- */
+  async function pick(t, who, act) {
+    const id = pickId(t, who);
+    if (!N().canEdit('avail', id)) return;
+    const same = pickOf(t, who) === act;
+    await N().put('avail', id, { town: t.id, day: t.day, ph: t.ph, act: same ? '' : act }, t._vis === 'gm' ? 'gm' : 'pub');
+  }
+  const LISTS = { res: 'res', gauge: 'gauge', bond: 'bond' };
+  async function stepValue(t, kind, id, by) {
+    await N().patch('town', t.id, d => {
+      const x = (d[LISTS[kind]] || []).find(y => y.id === id);
+      if (!x) return false;
+      x.v = Math.max(0, Math.min(kind === 'res' ? 9999 : x.max || 5, (x.v || 0) + by));
+    });
+  }
+  function addLog(d, day, ph, lines) {
+    if (!lines.length) return;
+    d.log = d.log || [];
+    const last = d.log[d.log.length - 1];
+    if (last && last.d === day && last.p === ph) last.L.push(...lines);
+    else d.log.push({ d: day, p: ph, L: lines });
+  }
+  async function eventDone(t, id) {
+    const e = (secretOf(t).ev || []).find(x => x.id === id);
+    if (!e) return;
+    await N().patch('sec', 'town:' + t.id, s => {
+      (s.ev || []).find(x => x.id === id).done = true;
+    });
+    if (e.pub) await N().patch('town', t.id, d => addLog(d, d.day, d.ph, [e.pub]));
+    N().toast(e.pub ? '기록에 남겼어요' : '일어난 것으로 했어요');
+  }
+
+  /* ----- 시간 마치기 -----
+     고른 일마다 결과(잘 됨 · 반쯤 · 안 됨)와 실제로 얻은 것을 GM 이 확인하고 한꺼번에 얹는다. 시설은 「잘 됨」일 때만 값을 치르고 한 단계 오른다 */
+  const RESULTS = [
+    ['ok', '잘 됨'],
+    ['half', '반쯤'],
+    ['no', '안 됨']
+  ];
+  const halfGain = (t, text) =>
+    amounts(t, text)
+      .map(a => ({ name: a.name, n: Math.ceil(a.n / 2) }))
+      .filter(a => a.n)
+      .map(a => `${a.name} ${a.n}`)
+      .join(', ');
+  function settleRow(t, p) {
+    const a = findAct(t, pickOf(t, p.id));
+    if (!a) return `<div class="tw-set none">${face(p)}<b>${esc(p.n)}</b><span class="dim">쉬었다</span></div>`;
+    const b = (t.bond || []).find(x => x.id === a.bond);
+    return `<div class="tw-set" data-sp="${esc(p.id)}" data-sa="${esc(a.id)}">${face(p)}<div><b>${esc(p.n)}</b> · ${esc((N().data('spots', a.sp) || {}).name || '')} · ${esc(a.n)}${a.chk ? ` <small class="dim">판정 ${esc(a.chk)}</small>` : ''}
+   <div class="row"><span class="seg">${RESULTS.map(([k, n]) => `<button type="button" data-sr="${k}" class="${k === 'ok' ? 'on' : ''}">${n}</button>`).join('')}</span>
+   ${a.up ? `<small class="dim">드는 것 ${esc(a.cost || '없음')}</small>` : `<label class="lbl">얻는 것<input type="text" data-sg value="${esc(a.gain || '')}" placeholder="없음"></label>`}
+   ${b ? `<label class="chk"><input type="checkbox" data-sb checked> ${esc(b.n)} 인연 +1</label>` : ''}</div>
+   <input type="text" data-sn placeholder="한 줄 기록 (비우면 기본 글로)"></div></div>`;
+  }
+  function settle(t) {
+    const m = N().openModal(
+      `<div class="mhead"><h2>${esc(when(t.day, t.ph))} 마치기</h2></div><div class="tw-sets">${
+        folks(t)
+          .map(p => settleRow(t, p))
+          .join('') || '<p class="dim">움직인 사람이 없어요. 시간만 지나가요.</p>'
+      }</div>
+   ${t.ph === 1 ? `<p class="small dim">밤이 지나면 하루가 넘어가요: ${dayNotes(t) || '저절로 변하는 것은 없어요.'}</p>` : ''}
+   <div class="mfoot"><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn pri" data-sok>${t.ph === 1 ? '다음 날로' : '밤으로'}</button></div>`,
+      'tw-modal'
+    );
+    m.addEventListener('click', e => {
+      const r = e.target.closest('[data-sr]');
+      if (r) return setResult(t, r);
+      if (e.target.closest('[data-sok]')) finish(t, m);
+    });
+  }
+  const dayNotes = t =>
+    (t.res || [])
+      .concat(t.gauge || [])
+      .filter(x => +x.day)
+      .map(x => `${esc(x.n)} ${signed(+x.day)}`)
+      .join(' · ');
+  function setResult(t, btn) {
+    const row = btn.closest('[data-sa]');
+    row.querySelectorAll('[data-sr]').forEach(b => b.classList.toggle('on', b === btn));
+    const a = findAct(t, row.dataset.sa) || {};
+    const g = $('[data-sg]', row);
+    if (g) g.value = { ok: a.gain || '', half: halfGain(t, a.gain), no: '' }[btn.dataset.sr];
+    const b = $('[data-sb]', row);
+    if (b) b.checked = btn.dataset.sr !== 'no';
+  }
+  const readRow = row => ({
+    who: row.dataset.sp,
+    act: row.dataset.sa,
+    r: $('[data-sr].on', row).dataset.sr,
+    gain: ($('[data-sg]', row) || {}).value || '',
+    bond: !!($('[data-sb]', row) || {}).checked,
+    note: $('[data-sn]', row).value.trim()
+  });
+  function spend(d, text, sign) {
+    for (const a of amounts(d, text)) if (a.r) a.r.v = Math.max(0, Math.min(a.r.max || 9999, (a.r.v || 0) + sign * a.n));
+  }
+  /* 한 사람 몫을 d(마을 사본)에 얹고 기록 한 줄을 돌려준다 */
+  function applyRow(d, x, name) {
+    const a = findAct(d, x.act);
+    if (!a) return `${name}: ${x.note || '하던 일이 없어졌다'}`;
+    const word = RESULTS.find(r => r[0] === x.r)[1];
+    let tail = '';
+    if (a.up) {
+      if (x.r === 'ok' && affordable(d, a.cost)) {
+        spend(d, a.cost, -1);
+        a.up.lv = (a.up.lv || 0) + 1;
+        tail = ` (${a.up.n} ${a.up.lv}단계)`;
+      } else tail = x.r === 'ok' ? ' (자재가 모자라 멈췄다)' : ` (${word})`;
+    } else {
+      spend(d, a.cost, -1);
+      spend(d, x.gain, 1);
+      tail = x.r === 'ok' ? '' : ` (${word})`;
+      if (x.gain) tail += ` · ${x.gain}`;
+    }
+    const b = x.bond && (d.bond || []).find(y => y.id === a.bond);
+    if (b && (b.v || 0) < (b.max || 5)) {
+      b.v = (b.v || 0) + 1;
+      tail += ` · ${b.n} 인연 ${b.v}`;
+    }
+    return `${name}: ${x.note || a.n}${tail}`;
+  }
+  /* 밤이 지나 하루가 넘어갈 때 저절로 변하는 것 */
+  function passDay(d, lines) {
+    for (const r of d.res || []) {
+      if (!+r.day) continue;
+      const left = (r.v || 0) + +r.day;
+      if (left < 0) lines.push(`${r.n}이(가) ${-left}만큼 모자랐다`);
+      r.v = Math.max(0, left);
+    }
+    for (const g of d.gauge || []) if (+g.day) g.v = Math.max(0, Math.min(g.max || 5, (g.v || 0) + +g.day));
+  }
+  async function finish(t, m) {
+    const rows = [...m.querySelectorAll('[data-sa]')].map(readRow);
+    const names = Object.fromEntries(folks(t).map(p => [p.id, p.n]));
+    const before = N().clone(N().data('town', t.id));
+    N().closeModal();
+    const ok = await N().patch('town', t.id, d => {
+      const lines = rows.map(x => applyRow(d, x, names[x.who] || '?'));
+      if (d.ph === 1) passDay(d, lines);
+      addLog(d, d.day, d.ph, lines.length ? lines : ['별일 없이 지나갔다']);
+      d.day = (d.day || 1) + (d.ph === 1 ? 1 : 0);
+      d.ph = d.ph === 1 ? 0 : 1;
+    });
+    if (!ok) return;
+    U.spot = '';
+    U.tab = 'today';
+    N().render();
+    N().toast('시간이 지났어요', { undo: () => N().put('town', t.id, before, null, { force: true }), ms: 8000 });
+  }
+
+  /* ----- 누르기 ----- */
+  const CLICK = {
+    tspot: (t, v) => {
+      U.spot = U.spot === v ? '' : v;
+      N().render();
+      if (U.spot && innerWidth < 900) $('.tw-side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+    ttab: (t, v) => {
+      U.tab = v;
+      N().render();
+    },
+    tpick: (t, v) => pick(t, ...v.split('|')),
+    tstep: (t, v) => {
+      const [k, id, by] = v.split('|');
+      return stepValue(t, k, id, +by);
+    },
+    tev: (t, v) => eventDone(t, v),
+    tend: t => settle(t),
+    tshow: t => showParts(t),
+    tedit: t => window.NT_TOWN_EDIT.open(t.id),
+    tnew: () => create()
+  };
+  function onClick(e) {
+    const b = e.target.closest(
+      Object.keys(CLICK)
+        .map(k => `[data-${k}]`)
+        .join(',')
+    );
+    if (!b || b.disabled) return;
+    const k = Object.keys(CLICK).find(x => b.hasAttribute('data-' + x));
+    CLICK[k](curTown(), b.getAttribute('data-' + k));
+  }
+  async function create() {
+    if (!N().gm()) return;
+    const id = uid('t');
+    const used = towns().map(t => t.map);
+    const maps = N().list('maps');
+    const map = maps.find(m => !used.includes(m.id)) || maps[0];
+    const res = ['식량', '목재', '광석'].map(n => ({ id: uid('r'), n, v: 0 }));
+    const ok = await N().put('town', id, { name: '새 마을', map: map ? map.id : '', order: towns().length, day: 1, ph: 0, res }, 'gm');
+    if (!ok) return;
+    U.town = id;
+    U.spot = '';
+    N().render();
+    window.NT_TOWN_EDIT.open(id);
+  }
+  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES };
+})();

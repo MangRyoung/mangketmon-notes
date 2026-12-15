@@ -86,6 +86,7 @@ window.NT = (() => {
   const VIEWS = [
     ['rb', '룰북'],
     ['map', '지도'],
+    ['town', '마을'],
     ['graph', '관계도'],
     ['ents', '항목'],
     ['pc', 'PC 시트'],
@@ -118,7 +119,7 @@ window.NT = (() => {
     ['rb', '룰북', ['rb']],
     ['logs', '로그', ['logs']],
     ['ents', '자료', ['ents']],
-    ['map', '지도', ['map']],
+    ['map', '지도', ['map', 'town']],
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'mkpc', 'mkteam', 'mkcustom']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
@@ -133,8 +134,17 @@ window.NT = (() => {
   const GM_SCEN = ['sgplan', 'blue', 'cast', 'dgp', 'scen'];
   const tabOk = ([k]) => (k === 'rb' ? rbOn() : k !== 'set' || gm() || me());
   /* 10-29: 각성체 DB 는 GM만. 10-30 망령 「PC 시트 옆에 NPC 시트」: NPC 시트는 GM, 또는 공개된 NPC 가 있을 때만 */
+  /* 12-16 망령 「도중에 나올 타운맵 시스템」: 마을(town · js/town_ui.js)은 GM, 또는 공개된 마을이 있을 때만 */
   const mkOk = v =>
-    v === 'rb' ? rbOn() : v === 'awdb' || v === 'cast' || v === 'dgp' || v === 'dgsh' ? gm() : v === 'npc' ? gm() || list('npc').length > 0 : true;
+    v === 'town'
+      ? gm() || list('town').length > 0
+      : v === 'rb'
+        ? rbOn()
+        : v === 'awdb' || v === 'cast' || v === 'dgp' || v === 'dgsh'
+          ? gm()
+          : v === 'npc'
+            ? gm() || list('npc').length > 0
+            : true;
   /* 12-01 망령 「세션노트/웹툴 방을 시노비가미로도」: 캠페인 설정의 룰 시스템(data.sys) — 'sg' 면 시트 탭이 시노비 화면(js/sg_ui.js)으로 바뀌고 망켓몬 전용 화면은 숨는다 */
   const SYSTEMS = [
     ['', '망켓몬'],

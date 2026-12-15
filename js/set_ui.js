@@ -258,6 +258,7 @@
           sec: 'GM 메모',
           logs: '기록',
           dgs: '던전',
+          town: '마을',
           shelf: '서가'
         };
         const pick = await new Promise(res => {

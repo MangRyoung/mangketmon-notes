@@ -22,11 +22,13 @@ window.NT_HIST = (() => {
     sec: 'GM 메모',
     logs: '기록',
     dgs: '던전',
+    town: '마을',
     shelf: '서가'
   };
   const nameOf = (kind, d) => {
     d = d || {};
     if (kind === 'ents') return d.title;
+    if (kind === 'town') return d.name;
     if (kind === 'rels') return (N().data('ents', d.a) || {}).title + ' → ' + (N().data('ents', d.b) || {}).title;
     if (kind === 'plan')
       return d.t === 'sess'

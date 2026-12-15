@@ -1,0 +1,106 @@
+/* ---------- 지도 탭 「마을」 (js/town_ui.js · js/town_edit.js) — 테마 변수만 쓴다. 지도 위 팻말은 어느 그림 위에서도 읽히게 짙은 바탕 고정 ---------- */
+.tw-name{font-size:17px}
+.tw-when{padding:2px 12px;border-radius:99px;background:#f3d27a;color:#2b1f08;font-weight:700;font-size:13px}
+.tw-when.night{background:#24325c;color:#dfe7ff}
+.tw-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tw-res{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);padding:3px 8px;border-radius:6px;font-size:13px}
+.tw-res em{font-style:normal;color:var(--fg2)}
+.tw-res b{min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums}
+.tw-res small{color:var(--mute);font-size:11px}
+.tw-res.low b{color:var(--red2)}
+.tw-res button{width:24px;height:24px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--fg2);cursor:pointer;font-size:15px;line-height:1}
+.tw-res button:hover{background:var(--panel2);color:var(--fg)}
+.tw-pips{display:inline-flex;gap:3px;vertical-align:middle}
+.tw-pips i{width:8px;height:8px;border-radius:50%;border:1px solid currentColor;opacity:.55}
+.tw-pips i.on{background:currentColor;opacity:1}
+.tw-main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px;align-items:start}
+.tw-side{max-height:calc(100dvh - 190px);overflow:auto}
+
+/* 지도 */
+.tw-stage{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:6px;isolation:isolate}
+.tw-stage>img{display:block;width:100%;height:auto;transition:filter .5s}
+.tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)}
+.tw-pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;z-index:1}
+.tw-pin:hover,.tw-pin.on{z-index:3}
+.tw-sign{position:relative;display:inline-flex;align-items:center;gap:6px;background:rgba(24,18,12,.88);color:#f7efdf;border:1px solid rgba(247,239,223,.35);border-radius:6px;padding:4px 9px;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.tw-pin:hover .tw-sign{background:#3a2a18}
+.tw-pin.on .tw-sign{background:#f7efdf;color:#241a0e;border-color:#241a0e}
+.tw-sign u{position:absolute;right:-8px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;text-decoration:none;font-size:12px;line-height:18px;text-align:center}
+.tw-stage.night .tw-pin.lit::before{content:'';position:absolute;left:50%;top:50%;width:170px;height:130px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,196,96,.5),rgba(255,180,80,0));z-index:-1;pointer-events:none}
+.tw-here{position:absolute;bottom:calc(100% + 2px);display:flex}
+.tw-face{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:#6b4a2b;color:#fff;font-size:14px;border:2px solid #f7efdf}
+.tw-face i{position:absolute;inset:0;background:center 15%/cover}
+.tw-here .tw-face{width:34px;height:34px;box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.tw-here .tw-face+.tw-face{margin-left:-9px}
+
+/* 오른쪽 칸 */
+.tw-side h3{font-size:19px}
+.tw-side h4{font-size:15px;margin:0}
+.tw-side p{margin:4px 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--fg2)}
+.tw-tabs{margin-bottom:10px}
+.tw-tabs button{padding:5px 13px;font-size:13px}
+.tw-spot,.tw-list{display:flex;flex-direction:column;gap:12px}
+.tw-list{gap:8px}
+.tw-simg{height:150px;background:center/cover;border-radius:4px}
+.tw-row{display:flex;align-items:center;gap:9px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;text-align:left;color:var(--fg);cursor:pointer}
+.tw-row:hover{background:var(--panel2)}
+.tw-row span:last-child{color:var(--fg2);font-size:13px;margin-left:auto;text-align:right}
+.tw-row.none{border-style:dashed;cursor:default}
+.tw-act{border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+.tw-act.up{border-style:dashed}
+.tw-act ul{display:flex;flex-wrap:wrap;gap:3px 12px;list-style:none;margin:5px 0 8px;padding:0;font-size:12px;color:var(--mute)}
+.tw-act ul .no{color:var(--red2);font-weight:700}
+.tw-who{display:flex;flex-wrap:wrap;gap:5px}
+.tw-who button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:2px 9px 2px 3px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--fg2);font-size:12px;cursor:pointer}
+.tw-who .tw-face{width:26px;height:26px;border-width:1px;font-size:12px}
+.tw-who button:hover:not(:disabled){background:var(--panel2);color:var(--fg)}
+.tw-who button.on,.tw-who button.on:hover:not(:disabled){background:#f3d27a;border-color:#f3d27a;color:#2b1f08;font-weight:700}
+.tw-who button:disabled{opacity:.45;cursor:default}
+.tw-fac ol{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--mute)}
+.tw-fac li{margin:2px 0}
+.tw-fac li.on{color:var(--fg);font-weight:700}
+.tw-fac small{display:inline-block;margin-left:4px;color:var(--mute);font-weight:400}
+.tw-list .tw-fac,.tw-list .tw-bond{border-bottom:1px solid var(--line);padding-bottom:9px}
+.tw-bond{display:flex;align-items:flex-start;gap:10px}
+.tw-bond>div{flex:1;min-width:0}
+.tw-bond b{margin-right:8px}
+.tw-bond p{font-size:13px}
+.tw-bond .tw-face{width:44px;height:44px}
+.tw-bond .tw-res b{margin:0}
+.tw-ev{border:1px solid var(--red);border-radius:6px;padding:8px 10px}
+.tw-ev.memo{border-color:var(--line2)}
+.tw-log ul{margin:4px 0 6px;padding-left:18px;font-size:13px;color:var(--fg2)}
+
+/* 시간 마치기 */
+.tw-sets{display:flex;flex-direction:column;gap:10px}
+.tw-set{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:9px 11px}
+.tw-set.none{align-items:center;padding:5px 11px}
+.tw-set>div{flex:1;min-width:0}
+.tw-set .row{margin:7px 0;gap:12px;align-items:flex-end}
+.tw-set .seg button{padding:5px 12px;font-size:13px}
+.tw-set>div>input{width:100%}
+
+/* 고치는 창 */
+.te-tabs{margin-bottom:10px}
+.te-tabs button{padding:6px 12px;font-size:13px}
+.te-tabs i{font-style:normal;opacity:.6}
+.te-row{border:1px solid var(--line);border-radius:6px;margin-bottom:7px}
+.te-row summary{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;list-style:none}
+.te-row summary::before{content:'▸';color:var(--mute)}
+.te-row[open] summary::before{content:'▾'}
+.te-row summary small{color:var(--mute)}
+.te-grid{display:flex;flex-wrap:wrap;gap:10px;padding:4px 10px 12px}
+.te-grid .lbl{flex:1 1 170px}
+.te-grid .lbl.num{flex:0 1 96px}
+.te-grid .lbl.wide{flex:1 1 100%}
+.te-grid .lbl input{width:100%}
+
+@media (max-width:1000px){.tw-main{grid-template-columns:minmax(0,1fr)}.tw-side{max-height:none;scroll-margin-top:60px}}
+@media (max-width:640px){
+  .tw-sign{font-size:10.5px;padding:2px 5px;gap:3px;border-radius:4px}
+  .tw-sign .tw-pips{display:none}
+  .tw-here .tw-face{width:24px;height:24px;font-size:11px;border-width:1px}
+  .tw-stage{margin:0 -4px}
+  .tw-res button{width:32px;height:32px}
+  .tw-who button{min-height:40px}
+}

@@ -2038,5 +2038,5 @@
     curMap,
     spots
   };
-  N().MOD.map = Object.assign(N().MOD.map || {}, { editSpot, editMap, curMap, mapSelHtml });
+  N().MOD.map = Object.assign(N().MOD.map || {}, { editSpot, editMap, curMap, mapSelHtml, people });
 })();
