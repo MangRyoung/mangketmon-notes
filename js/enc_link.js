@@ -1,0 +1,121 @@
+/* ---------- 지도의 장소 · 구역 ↔ 4판 제작기 조우 ----------
+   12-16 망령 「지역마다 배치한 조우랑 연결하는 기능은?」: 장소와 구역에 조우를 여럿 잇고, 누르면 그 조우 판이 새 탭으로 열린다(주소 ?enc=<조우 id>)
+     · 조우 이름은 스포일러라 GM 만 보는 sec 에만 둔다: 장소 = sec 'spot:<id>'.enc, 구역 = sec 'map:<지도>'.zones[].enc — [{id, n 이름}]
+     · 자리 열쇠(key): 's|<장소 id>' 또는 'z|<지도 id>|<구역 id>'. 구역에 직접 잇는 것은 장소가 정해지지 않은 조우(떠도는 무리 따위) */
+'use strict';
+(() => {
+  const N = () => window.NT;
+  const { $, $$, esc } = window.NT;
+  const MAKER = 'https://mangryoung.github.io/MangRyoung-DnD-4E/';
+
+  const secOf = key => {
+    const [k, a] = key.split('|');
+    return k === 's' ? 'spot:' + a : 'map:' + a;
+  };
+  function rowsOf(key) {
+    if (!N().gm()) return [];
+    const d = N().data('sec', secOf(key)) || {};
+    if (key[0] === 's') return d.enc || [];
+    return ((d.zones || []).find(z => z.id === key.split('|')[2]) || {}).enc || [];
+  }
+  async function setRows(key, rows) {
+    const id = secOf(key);
+    if (key[0] === 'z') return N().patch('sec', id, d => void (d.zones.find(z => z.id === key.split('|')[2]).enc = rows));
+    const d = Object.assign({ t: '' }, N().clone(N().data('sec', id) || {}), { enc: rows });
+    return N().put('sec', id, d, 'gm');
+  }
+  /* 룰 시스템을 따로 고른 캠페인(시노비가미 · 아컴호러)에는 4판 조우가 없다 */
+  const usable = () => N().gm() && !((N().ST.campInfo || {}).data || {}).sys;
+
+  /* ----- 보이는 것 ----- */
+  const link = r =>
+    `<a class="linkbtn" href="${MAKER}?enc=${encodeURIComponent(r.id)}" target="_blank" rel="noopener" title="4판 제작기에서 조우 판 열기">${esc(r.n || r.id)}</a>`;
+  const row = (key, r) =>
+    `<li>${link(r)} <button type="button" class="btn xs ghost" data-enc="off" data-ekey="${esc(key)}" data-eid="${esc(r.id)}" title="잇기를 풀어요 (조우는 그대로)" aria-label="${esc(r.n || '')} 잇기 풀기">✕</button></li>`;
+  function html(key) {
+    const L = rowsOf(key);
+    if (!L.length && !usable()) return '';
+    return `<div class="sec">조우 <small class="dim">GM만</small> <button type="button" class="btn xs ghost" data-enc="pick" data-ekey="${esc(key)}">＋ 조우 잇기</button></div>${L.length ? `<ul class="lnk">${L.map(r => row(key, r)).join('')}</ul>` : ''}`;
+  }
+  /* 구역 칸: 구역에 직접 이은 것 + 안의 장소에 이은 것 */
+  function zoneHtml(key, spots) {
+    const L = spots.flatMap(s => rowsOf('s|' + s.id).map(r => `<li>${link(r)} <small class="dim">${esc(s.name || '장소')}</small></li>`));
+    return html(key) + (L.length ? `<ul class="lnk">${L.join('')}</ul>` : '');
+  }
+  const count = (key, spots) => new Set([rowsOf(key), ...spots.map(s => rowsOf('s|' + s.id))].flat().map(r => r.id)).size;
+  const popHtml = spot => {
+    const L = rowsOf('s|' + spot);
+    return L.length ? `<div class="mpl"><b>조우</b> ${L.map(link).join(' · ')}</div>` : '';
+  };
+
+  /* ----- 고르는 창 ----- */
+  const pathOf = (F, id) => {
+    const out = [];
+    for (let f = F[id], i = 0; f && i < 9; f = F[f.p], i++) out.unshift(f.n);
+    return out.join(' › ');
+  };
+  function groups(list, folds) {
+    const F = Object.fromEntries(folds.map(f => [f.id, f.data]));
+    const G = {};
+    for (const e of list) (G[pathOf(F, e.f)] = G[pathOf(F, e.f)] || []).push(e);
+    const ko = (a, b) => a.localeCompare(b, 'ko', { numeric: true });
+    return Object.keys(G)
+      .sort((a, b) => !a - !b || ko(a, b))
+      .map(k => [k || '폴더에 안 넣은 조우', G[k].sort((a, b) => ko(a.n || '', b.n || ''))]);
+  }
+  async function pick(key) {
+    const md = N().openModal(
+      `<div class="mhead"><h2>조우 잇기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="encpk"><p class="dim">조우 목록을 불러오는 중…</p></div>`
+    );
+    const box = $('.encpk', md);
+    let list;
+    let folds;
+    try {
+      [list, folds] = await Promise.all([N().DBS().encIndex(), N().DBS().makerDocs('dnd4e_encfold')]);
+    } catch (e) {
+      box.innerHTML = `<p>조우 목록을 불러오지 못했어요: ${esc(e.message)}</p>`;
+      return;
+    }
+    const on = new Set(rowsOf(key).map(r => r.id));
+    const item = e =>
+      `<label class="chkl" data-nm="${esc((e.n || '').toLowerCase())}"><input type="checkbox" value="${esc(e.id)}" ${on.has(e.id) ? 'checked' : ''}> <span>${esc(e.n || '이름 없는 조우')}</span>${e.lv ? ` <small class="dim">일행 ${esc(e.lv)}레벨</small>` : ''}</label>`;
+    box.innerHTML = `<input type="text" data-q placeholder="조우 이름으로 찾기" aria-label="조우 이름으로 찾기"><div class="encls">${
+      groups(list, folds)
+        .map(([n, L]) => `<section><div class="sec">${esc(n)}</div>${L.map(item).join('')}</section>`)
+        .join('') || '<p class="dim">4판 제작기에 저장한 조우가 없어요.</p>'
+    }</div><div class="row"><span class="sp"></span><button class="btn pri" data-ok>저장</button></div>`;
+    $('[data-q]', box).oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      $$('label[data-nm]', box).forEach(l => (l.hidden = !l.dataset.nm.includes(q)));
+      $$('section', box).forEach(s => (s.hidden = !$$('label:not([hidden])', s).length));
+    };
+    $('[data-ok]', box).onclick = async () => {
+      const ids = $$('input:checked', box).map(x => x.value);
+      /* 목록에 없는 것(지운 조우)은 저장할 때 빠진다 */
+      const rows = groups(list, folds)
+        .flatMap(([, L]) => L)
+        .filter(e => ids.includes(e.id))
+        .map(e => ({ id: e.id, n: e.n || '' }));
+      await setRows(key, rows);
+      N().closeModal();
+      N().render();
+      N().toast(rows.length ? `조우 ${rows.length}개를 이었어요` : '이은 조우가 없어요');
+    };
+  }
+  async function off(key, id) {
+    const before = N().clone(rowsOf(key));
+    await setRows(
+      key,
+      before.filter(r => r.id !== id)
+    );
+    N().render();
+    N().toast('조우 잇기를 풀었어요', { undo: () => setRows(key, before).then(() => N().render()) });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-enc]');
+    if (!b) return;
+    if (b.dataset.enc === 'pick') pick(b.dataset.ekey);
+    else off(b.dataset.ekey, b.dataset.eid);
+  });
+  window.NT_ENC = { html, zoneHtml, popHtml, count };
+})();

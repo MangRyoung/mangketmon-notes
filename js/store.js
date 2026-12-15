@@ -319,6 +319,16 @@ window.NT_STORE = (() => {
         if (ch) ch.send({ type: 'broadcast', event: 'ev', payload });
       } catch (e) {}
     },
+    /* 12-16: 4판 제작기 조우 목록 — 이름 · 폴더 · 일행 레벨만(본문은 한 개에 100KB 가까이 돼서 안 받는다) */
+    async encIndex() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,n:data->>name,f:data->>fold,lv:data->>plv')
+        .eq('kind', 'dnd4e_enc')
+        .order('id');
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
     /* 로그 정리기 보관소 (kind mtlog): 목록은 제목 · 폴더 · 줄 수 · 날짜 · 세션 정보 · 캠페인(12-06)만 (본문은 안 받는다) */
     async mtlogIndex() {
       const r = await sb()
@@ -695,6 +705,12 @@ window.NT_STORE = (() => {
     },
     acct: null,
     online: null,
+    async encIndex() {
+      return [
+        { id: 'enc_a', n: '1화 · 탈출 (예시)', f: '', lv: '6' },
+        { id: 'enc_b', n: '2화 · 거미집 (예시)', f: '', lv: '6' }
+      ];
+    },
     async mtlogMsgs() {
       return [];
     },

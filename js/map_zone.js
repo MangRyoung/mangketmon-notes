@@ -300,8 +300,12 @@
     N()
       .list('spots')
       .filter(s => s.map === m.id && inside(z.pts, +s.x, +s.y));
+  const encs = (m, z) => {
+    const n = window.NT_ENC.count(`z|${m.id}|${z.id}`, spotsIn(m, z));
+    return n ? ` · 조우 ${n}` : '';
+  };
   function zoneRow(m, z) {
-    return `<div class="mzrow ${U.sel === z.id ? 'on' : ''}"><button type="button" class="nm" data-zn="sel|${esc(z.id)}"><i style="background:${esc(z.c || COLORS[0])}"></i><b>${esc(z.n || '구역')}</b><small>${spotsIn(m, z).length}곳</small></button><button type="button" class="btn xs ${z.on ? 'pri' : 'ghost'}" data-zn="flip|${esc(z.id)}" title="누르면 ${z.on ? '안개로 덮어요' : '안개를 걷어요'}">${z.on ? '탐사함' : '안개'}</button></div>`;
+    return `<div class="mzrow ${U.sel === z.id ? 'on' : ''}"><button type="button" class="nm" data-zn="sel|${esc(z.id)}"><i style="background:${esc(z.c || COLORS[0])}"></i><b>${esc(z.n || '구역')}</b><small>${spotsIn(m, z).length}곳${encs(m, z)}</small></button><button type="button" class="btn xs ${z.on ? 'pri' : 'ghost'}" data-zn="flip|${esc(z.id)}" title="누르면 ${z.on ? '안개로 덮어요' : '안개를 걷어요'}">${z.on ? '탐사함' : '안개'}</button></div>`;
   }
   function zoneCard(m, z) {
     const S = spotsIn(m, z);
@@ -309,6 +313,7 @@
     return `<div class="mzcard"><label class="lbl">구역 이름<input type="text" data-zname value="${esc(z.n || '')}"></label>
    <div class="row">${COLORS.map(c => `<button type="button" class="mzc ${c === z.c ? 'on' : ''}" style="background:${c}" data-zn="col|${c}" aria-label="색 ${c}"></button>`).join('')}</div>
    ${S.length ? `<ul class="lnk">${S.map(s => `<li><button type="button" class="linkbtn" data-go="${esc(s.id)}">${esc((s.num ? s.num + '. ' : '') + (s.name || '장소'))}</button> ${N().visBadge(s._vis, 'spots', s.id)}</li>`).join('')}</ul>` : '<p class="small dim">이 안에 장소가 없어요.</p>'}
+   ${window.NT_ENC.zoneHtml(`z|${m.id}|${z.id}`, S)}
    <div class="row">${hid ? `<button type="button" class="btn xs" data-zn="pub|${esc(z.id)}">장소 ${hid}곳 PL에게 공개</button>` : ''}${S.some(s => s.area !== z.n) ? `<button type="button" class="btn xs ghost" data-zn="area|${esc(z.id)}" title="장소 목록이 이 구역 이름으로 묶여요">장소 목록도 이 구역으로 묶기</button>` : ''}<button type="button" class="btn xs ghost danger" data-zn="del|${esc(z.id)}">구역 지우기</button></div></div>`;
   }
   function panel(m) {

@@ -427,6 +427,7 @@
    })()}
    ${s.summary ? `<p class="pre">${esc(s.summary)}</p>` : ''}${s.items ? `<div class="kv"><b>얻을 것</b><span>${esc(s.items)}</span></div>` : ''}
    ${window.NT_DG ? NT_DG.spotSec(s.id) : ''}
+   ${NT_ENC.html('s|' + s.id)}
    ${(() => {
      const ps = peopleAt(s.id);
      const CP = G || myPlaceable().length > 0;
@@ -471,7 +472,7 @@
          }`
        : ''
    }
-   ${G && N().data('sec', 'spot:' + s.id) ? `<div class="gmnote"><b>GM 메모</b><div class="pre">${esc(N().data('sec', 'spot:' + s.id).t || '')}</div></div>` : ''}</div>`;
+   ${G && (N().data('sec', 'spot:' + s.id) || {}).t ? `<div class="gmnote"><b>GM 메모</b><div class="pre">${esc(N().data('sec', 'spot:' + s.id).t || '')}</div></div>` : ''}</div>`;
     return head + body;
   }
 
@@ -927,6 +928,7 @@
       return `<div class="mph" style="--c:${k[2]}"><i class="kdot" style="background:${k[2]}"></i>${s.num ? `<b class="num">${esc(s.num)}</b>` : ''}<h4>${esc(s.name || '장소')}</h4><button type="button" class="mpx" data-pop="close" title="닫기">✕</button></div>
     <div class="mpm">${esc(s.kind || '')}${s.area ? ' · ' + esc(s.area) : ''}${N().doc('spots', P.id).vis !== 'pub' ? ' · ' + esc(N().visLabel(N().doc('spots', P.id).vis)) : ''}</div>
     ${s.summary ? `<p class="mps">${esc(s.summary)}</p>` : '<p class="mps dim">요약이 아직 없어요.</p>'}
+    ${NT_ENC.popHtml(P.id)}
     ${faces.length ? `<div class="mpf">${faces.map(e => `<button type="button" class="mpface" data-pop="${e.k === 'ents' ? 'ent' : 'pcx'}" data-id="${esc(e.k === 'ents' ? e.id : pKey(e))}" title="${esc(e.name)}" style="${e.img ? `background-image:url('${cssu(e.img)}')` : ''}">${e.img ? '' : esc([...(e.name || '?')][0] || '?')}</button>`).join('')}</div>` : ''}
     ${(() => {
       const ls = links()
@@ -1996,7 +1998,8 @@
       } /* 11-01 망령 「지구본 목록에서 누르면 그 지도로」 */
       await N().put('spots', id, n, $('#spVis', md).value);
       const t = $('#spSec', md).value.trim();
-      if (t) await N().put('sec', 'spot:' + id, { t }, 'gm');
+      const old = N().data('sec', 'spot:' + id) || {};
+      if (t || (old.enc || []).length) await N().put('sec', 'spot:' + id, Object.assign({}, old, { t }), 'gm');
       else if (N().doc('sec', 'spot:' + id)) await N().del('sec', 'spot:' + id);
       /* 이어진 곳 체크 상태에 맞춰 links 를 만들고 지운다 */
       for (const cb of $$('#spLinks input[type=checkbox]', md)) {
