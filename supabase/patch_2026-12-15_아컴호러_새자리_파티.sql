@@ -4,6 +4,7 @@
 --
 -- 1) nt_seat_new: 룰 시스템이 아컴호러(nt_camp.data.sys = 'mkh')인 캠페인에서, 계정으로 로그인한 PL 이 제 PC 시트(자리)를 새로 만들고 바로 앉는다.
 --    다 같이 하는 게임이라 「자리 앉기」 설정이 GM 승인이어도 제 자리는 스스로 만든다. 한 계정이 한 캠페인에 만들 수 있는 자리는 8개까지.
+--    자리 수는 지금 있는 PC 시트만 센다(12-15 16:41 — 지운 시트가 seats 에 남아 4개만 만들었는데 막히던 것). 이 파일을 다시 실행하면 고쳐진다.
 --    새 자리 문서는 GM 이 만들 때와 같다 — PC 시트(kind pc, 공개)와 비공개 칸(kind pcp, 본인 전용).
 -- 2) nt_pl_mkh: 파티 문서(kind 'mkhp')도 자리에 앉은 PL 이 쓰고 지운다(시나리오 메모 · 진행과 같은 규칙).
 
@@ -25,7 +26,12 @@ begin
   if exists (select 1 from nt_docs where camp = p_camp and kind in ('pc', 'pcp') and id = p_seat) then raise exception '이미 있는 자리입니다'; end if;
   mine := coalesce(mem.seats, '{}');
   if mem.seat <> '' and not (mem.seat = any(mine)) then mine := array_append(mine, mem.seat); end if;
-  if cardinality(mine) >= 8 then raise exception '한 사람이 만들 수 있는 자리는 8개까지입니다'; end if;
+  -- 12-15 16:41 망령 「8개 까지라면서 … 아직 4개 밖에 안 만들었는데」: 지운 시트의 id 가 seats 에 남아 8칸을 채우고 있었다.
+  -- 지금 있는 PC 시트만 센다 — 없어진 자리는 여기서 seats 에서도 걷어 낸다.
+  select coalesce(array_agg(s order by o), '{}') into mine
+    from unnest(mine) with ordinality as x(s, o)
+    where exists (select 1 from nt_docs d where d.camp = p_camp and d.kind = 'pc' and d.id = x.s);
+  if cardinality(mine) >= 8 then raise exception '한 사람이 만들 수 있는 자리는 8개까지입니다 (지금 %개)', cardinality(mine); end if;
   t := now();
   insert into nt_docs(camp, kind, id, data, vis, updated_at) values (p_camp, 'pc', p_seat, coalesce(p_data, '{}'::jsonb), 'pub', t);
   insert into nt_docs(camp, kind, id, data, vis, updated_at) values (p_camp, 'pcp', p_seat, '{}'::jsonb, 'pl:' || p_seat, t);
