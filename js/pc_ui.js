@@ -710,6 +710,50 @@
     N().go('ents');
     setTimeout(() => window.NT_ENTS && NT_ENTS.select(had.id), 0);
   }
+  const grpBox = (id, g, items, E, kind) => {
+    const full = items.filter(x => String(x.v || '').trim()),
+      emp = items.filter(x => !String(x.v || '').trim());
+    const one = items.length === 1 && !items[0].k;
+    return `<section class="rpbox rpg ${kind === 'priv' ? 'priv' : kind === 'gm' ? 'gm' : ''}" data-g="${esc(g)}"><h4><b>${esc(g)}</b>${kind === 'mk' ? ' <span class="visb" title="제작기 트레이너 프로필 「상세」와 같은 칸이에요">⇄ 제작기</span>' : kind === 'priv' ? ' <span class="visb pl">👤 본인 · GM</span>' : kind === 'gm' ? ' <span class="visb gm">🔒 GM</span>' : ''}<span class="sp"></span>${
+      E
+        ? `<button class="btn xs ghost" data-p="editgrp" data-id="${esc(id)}" data-g="${esc(g)}" data-gk="${kind}" title="${esc(
+            items
+              .map(x => x.k)
+              .filter(Boolean)
+              .join(' · ') || g
+          )} 고치기">✎ 고치기</button>`
+        : ''
+    }</h4>
+  ${one ? `<div class="pre rpgv">${esc(items[0].v || '') || '<span class="dim">—</span>'}</div>` : `${full.map(x => `<div class="rpgi"><h5>${esc(x.k)}</h5><div class="pre">${esc(x.v)}</div></div>`).join('')}${emp.length ? `<div class="rpge">${full.length ? '' : '<span class="dim">아직 비어 있어요 · </span>'}${emp.map(x => `<span>${esc(x.k)}</span>`).join('')}</div>` : ''}`}</section>`;
+  };
+  const privItems = id => {
+    const d = N().data('pcp', id) || {};
+    return PRIV.map(([k, l]) => ({ k: l, v: d[k] || '' }));
+  };
+  const logBox = (id, p, E) =>
+    `<div class="rpbox" style="margin-top:10px"><h4>세션 기록<span class="sp"></span>${E ? `<button class="btn xs ghost" data-p="logadd" data-id="${esc(id)}">＋ 기록</button>` : ''}</h4><div class="sesslog">${
+      (p.log || [])
+        .slice()
+        .reverse()
+        .map(
+          (x, i) =>
+            `<div class="ent"><b>${esc(x.s || '')}</b>${esc(x.t || '')}${E ? ` <button class="linkbtn small" data-p="logdel" data-id="${esc(id)}" data-i="${(p.log || []).length - 1 - i}">지우기</button>` : ''}</div>`
+        )
+        .join('') || '<span class="dim small">세션마다 한 줄씩 남겨요</span>'
+    }</div></div>`;
+  /* 12-16: 4판 캐릭터 화면(js/d4_party.js)도 이 세 칸(비밀 · GM 메모 · 세션 기록)과 고치는 창을 같이 쓴다 */
+  window.NT_PCRP = {
+    html(id) {
+      const G = N().gm(),
+        E = G || N().me() === id;
+      const memo = (N().data('sec', 'pc:' + id) || {}).t || '';
+      return `<div class="rpgrid rpgrp">${E ? grpBox(id, '비밀', privItems(id), E, 'priv') : ''}${G ? grpBox(id, 'GM 메모', [{ k: '', v: memo }], true, 'gm') : ''}</div>${logBox(id, N().data('pc', id) || {}, E)}`;
+    },
+    act(b) {
+      U.mode = 'pc';
+      return act(b.dataset.p, b);
+    }
+  };
   function sheet(id) {
     const KD = K();
     const NPC = U.mode === 'npc';
@@ -721,26 +765,9 @@
       .filter(m => monSee(id, m));
     const G = N().gm(),
       E = canEditPc(id);
-    const priv = N().data('pcp', id) || {};
     const sec = N().data('sec', KD + ':' + id) || {};
     const img = imOf(p, t);
     const rk = (t && t.ranks) || {};
-    const grpBox = (id, g, items, E, kind) => {
-      const full = items.filter(x => String(x.v || '').trim()),
-        emp = items.filter(x => !String(x.v || '').trim());
-      const one = items.length === 1 && !items[0].k;
-      return `<section class="rpbox rpg ${kind === 'priv' ? 'priv' : kind === 'gm' ? 'gm' : ''}" data-g="${esc(g)}"><h4><b>${esc(g)}</b>${kind === 'mk' ? ' <span class="visb" title="제작기 트레이너 프로필 「상세」와 같은 칸이에요">⇄ 제작기</span>' : kind === 'priv' ? ' <span class="visb pl">👤 본인 · GM</span>' : kind === 'gm' ? ' <span class="visb gm">🔒 GM</span>' : ''}<span class="sp"></span>${
-        E
-          ? `<button class="btn xs ghost" data-p="editgrp" data-id="${esc(id)}" data-g="${esc(g)}" data-gk="${kind}" title="${esc(
-              items
-                .map(x => x.k)
-                .filter(Boolean)
-                .join(' · ') || g
-            )} 고치기">✎ 고치기</button>`
-          : ''
-      }</h4>
-    ${one ? `<div class="pre rpgv">${esc(items[0].v || '') || '<span class="dim">—</span>'}</div>` : `${full.map(x => `<div class="rpgi"><h5>${esc(x.k)}</h5><div class="pre">${esc(x.v)}</div></div>`).join('')}${emp.length ? `<div class="rpge">${full.length ? '' : '<span class="dim">아직 비어 있어요 · </span>'}${emp.map(x => `<span>${esc(x.k)}</span>`).join('')}</div>` : ''}`}</section>`;
-    };
     const heroIn = `<span class="por" style="${img ? `background-image:url('${cssu(img)}')` : ''}"></span><div style="flex:1;min-width:200px"><div class="row"><h2>${esc(nmOf(p, t) || id)}</h2>${window.NT_FAV ? NT_FAV.btn(KD, id, nmOf(p, t) || id) : ''}${N().visBadge((N().doc(KD, id) || {}).vis, KD, id)}${window.NT_HIST ? NT_HIST.btn(KD, id) : ''}${clsPick(id, p)}${ent ? `<button class="btn xs ghost" data-goent="${esc(ent.id)}" title="항목(인물)으로">📇 항목</button>` : G ? `<button class="btn xs ghost" data-mkent="${esc(id)}" title="이 시트로 항목 「인물」을 만들어요 — 항목 탭에서 학생증 · 교원증 카드로 보여요">📇 항목 만들기</button>` : ''}${t && window.NT_MONED && NT_MONED.locked && (E || !NT_MONED.locked(t)) ? `<button class="btn xs ghost" data-moned="" data-id="${esc(id)}" data-sec="tcard" data-ro="1" title="제작기 「트레이너 한 장 요약」 — 자질 · 고유 · 파티 · 필드 · 기능 확장 (PNG 저장 · 디코로)">▤ 한 장 요약</button>` : ''}<span class="sp"></span>${E ? `<button class="btn xs" data-p="edit" data-id="${esc(id)}">기본 칸 고치기</button>` : ''}${window.NT_PHONE && !(N().skin && N().skin() === 'univ') ? NT_PHONE.btn(id) : ''}${G && t ? omOne(id) : ''}${E ? `<button class="btn xs ghost" data-p="tomk" data-id="${esc(id)}" title="이 시트의 이름 · 초상 · 종류를 제작기 트레이너로 보내요${t ? '' : ' (제작기에 새로 만들어요)'}">⇪ 제작기로</button>` : ''}${E && t && window.NT_MONED ? `<button class="btn xs" data-moned="" data-id="${esc(id)}" title="이 트레이너를 제작기 화면 그대로 노트 안에서 고쳐요 (자질 · 포인트 · 포켓몬 전부)">✎ 제작기로 고치기</button>` : ''}${E && t ? `<button class="btn xs ghost" data-p="frommk" data-id="${esc(id)}" title="제작기의 이름 · 초상을 이 시트로 다시 가져와요 (상세 칸은 늘 제작기와 같아요)">⇩ 제작기에서</button>` : ''}${G ? `<button class="btn xs ghost danger" data-p="del" data-id="${esc(id)}">빼기</button>` : ''}</div>
     <div class="dim">${esc(p.player ? '플레이어 · ' + p.player : '')}${p.sub ? (p.player ? ' · ' : '') + esc(p.sub) : ''}</div>
     ${(() => {
@@ -783,26 +810,9 @@
        )
      ).join('');
    })()}${
-     !NPC && (E || G)
-       ? grpBox(
-           id,
-           '비밀',
-           PRIV.map(([k, l]) => ({ k: l, v: priv[k] || '' })),
-           E,
-           'priv'
-         )
-       : ''
+     !NPC && (E || G) ? grpBox(id, '비밀', privItems(id), E, 'priv') : ''
    }${G ? grpBox(id, NPC ? 'GM 메모 · 숨기는 것' : 'GM 메모', [{ k: '', v: sec.t || '' }], true, 'gm') : ''}</div>
-   <div class="rpbox" style="margin-top:10px"><h4>세션 기록<span class="sp"></span>${E ? `<button class="btn xs ghost" data-p="logadd" data-id="${esc(id)}">＋ 기록</button>` : ''}</h4><div class="sesslog">${
-     (p.log || [])
-       .slice()
-       .reverse()
-       .map(
-         (x, i) =>
-           `<div class="ent"><b>${esc(x.s || '')}</b>${esc(x.t || '')}${E ? ` <button class="linkbtn small" data-p="logdel" data-id="${esc(id)}" data-i="${(p.log || []).length - 1 - i}">지우기</button>` : ''}</div>`
-       )
-       .join('') || '<span class="dim small">세션마다 한 줄씩 남겨요</span>'
-   }</div></div></div>`;
+   ${logBox(id, p, E)}</div>`;
   }
   /* 10-29 망령: 꾸밈 「대학」 — PC 시트 머리를 학생증(NPC 는 교직원증)으로. 버튼 · 파티 · 제작기 안내는 오른쪽(heroIn 그대로) */
   const CREST =
@@ -1394,6 +1404,10 @@
     /* 11-23 던전 한 장 요약 「⚔ 조우」 탭이 같은 포켓몬 카드를 쓴다. 11-28 망령 「던전 탭에서 왜 편집은 못함?」: o.ed = 고치기 칸 · 단추 (시트 「던전」 탭, GM) */
     monCard: (t, m, o) => monCard(t || {}, m, !!(o && o.ed), o || {}),
     select(k, id) {
+      if (N().sysOf() === 'dnd4e' && k === 'pc') {
+        N().MOD.d4pc.select(id);
+        return N().go('d4pc');
+      }
       U.mode = k === 'npc' ? 'npc' : 'pc';
       U.sel = id;
       N().go(U.mode);
@@ -2035,7 +2049,7 @@
   async function act(k, b) {
     const id = b.dataset.id || (U.sel === '~' ? '' : U.sel);
     try {
-      await MK().load();
+      if (!N().sysOf()) await MK().load();
     } catch (e) {} /* 10-31: 제작기 사본 없이 고치면 노트에만 저장돼 나중에 되돌아간다 */
     if (k === 'reload') {
       N().toast('제작기 값 읽는 중…');
@@ -2722,6 +2736,7 @@
     },
     select: id => {
       U.sel = id;
+      if (N().sysOf() === 'dnd4e') N().MOD.d4pc.select(id);
     }
   };
   N().MOD.npc = {

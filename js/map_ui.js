@@ -426,7 +426,7 @@
        : '';
    })()}
    ${s.summary ? `<p class="pre">${esc(s.summary)}</p>` : ''}${s.items ? `<div class="kv"><b>얻을 것</b><span>${esc(s.items)}</span></div>` : ''}
-   ${window.NT_DG ? NT_DG.spotSec(s.id) : ''}
+   ${window.NT_DG && N().sysOf() !== 'dnd4e' ? NT_DG.spotSec(s.id) : ''}
    ${NT_ENC.html('s|' + s.id)}
    ${(() => {
      const ps = peopleAt(s.id);

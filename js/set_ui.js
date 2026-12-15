@@ -30,7 +30,7 @@
     }
     const dr = drFor(S.camp);
     /* 12-14 망령 「(설정의 꾸밈 · 신분증 줄 팀 칸도) 숨겨둬」: 아컴호러 캠페인에는 대학 꾸밈 · 신분증 · 서번트 칸이 쓸 데가 없다 — 칸은 남겨 두고(저장이 읽는다) 가린다 */
-    const skinOff = N().sysOf() === 'mkh' ? 'display:none;' : '';
+    const skinOff = ['mkh', 'dnd4e'].includes(N().sysOf()) ? 'display:none;' : '';
     const vName = dr.name != null ? dr.name : c.name || '',
       vSub = dr.sub != null ? dr.sub : d.sub || '',
       vCover = dr.cover != null ? dr.cover : d.cover || '';
@@ -44,7 +44,7 @@
         ''
       )}</select></label><label class="lbl" style="${skinOff}flex:1;min-width:150px" title="11-04 망령 「칼데아 소속 인물(서번트 제외)에게만 신분증」">신분증 줄 팀<input id="cpIdTeams" placeholder="비우면 인물 모두" value="${esc(dr.idt != null ? dr.idt : (d.idTeams || []).join(', '))}"></label><label class="lbl" style="flex:1;min-width:150px">항목 묶음 태그 <small class="dim">— 이 태그를 단 항목끼리 묶어 보여요 (쉼표, 순서대로)</small><input id="cpGroups" type="text" placeholder="예: 칼데아, 칼데아 외" value="${esc(dr.grp != null ? dr.grp : (d.entGroups || []).join(', '))}"></label><label class="lbl" style="flex:1 1 100%;display:flex;gap:6px;align-items:center;cursor:pointer;${skinOff}"><input id="cpNest" type="checkbox" ${(dr.nest != null ? dr.nest : !!d.entNest) ? 'checked' : ''} style="width:auto"> 인물 칸엔 출입증만 — 서번트는 마스터 카드를 누르면 펼쳐 보이고(팀 「서번트」 + 한 줄에 「(마스터 이름)」), 출입증이 아닌 인물은 「외부 인물 기록」으로 따로</label></div>
     <p class="small dim" style="margin:4px 0 0">기본 테마 = 이 캠페인을 열면 그 테마로 보여요(위 띠에서 바꾸면 각자 고른 것).<span style="${skinOff}"> 꾸밈 = 캠페인 분위기 장식(대학: 학생증 PC 시트 · 도서 목록 카드 항목 · 도면 지도 틀). 신분증 줄 팀 = 자료 탭에서 신분증 카드로 보일 인물의 팀(쉼표로). 소속에 클래스 이름이 있는 서번트는 빠지고, 태그 「신분증」 · 「신분증 없음」으로 하나씩 정할 수 있어요.</span></p>
-    <label class="lbl" style="margin-top:6px">룰 시스템 <small class="dim">— 시노비가미로 두면 시트 탭이 닌자 시트 · NPC · 요마 · 시노비 DB 로 바뀌어요</small><select id="cpSys">${N()
+    <label class="lbl" style="margin-top:6px">룰 시스템 <small class="dim">— 고른 룰에 맞춰 시트 탭이 바뀌어요. D&D 4판은 4판 제작기의 팀 · 시트 · 조우와 이어져요</small><select id="cpSys">${N()
       .SYSTEMS.map(([k, l]) => `<option value="${k}" ${(d.sys || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
       .join('')}</select></label>
     <label class="lbl" style="margin-top:6px">PL 자리 앉기 (계정 로그인한 PL)<select id="cpClaim"><option value="pub" ${(d.claimMode || 'pub') !== 'approve' ? 'selected' : ''}>「모두」 공개된 PC 시트면 바로 앉아요</option><option value="approve" ${d.claimMode === 'approve' ? 'selected' : ''}>GM 승인 뒤에 앉아요 (요청이 여기 설정 탭에 떠요)</option></select></label>
@@ -74,6 +74,11 @@
     };
     $('#cpTheme', el).onchange = e => {
       dr.theme = e.target.value;
+    };
+    /* 12-16 4판을 고르면 테마도 「4판」으로 — 이미 다른 테마를 정해 둔 캠페인은 그대로 둔다 */
+    $('#cpSys', el).onchange = e => {
+      if (e.target.value !== 'dnd4e' || $('#cpTheme', el).value) return;
+      $('#cpTheme', el).value = dr.theme = 'd4';
     };
     $('#cpSkin', el).onchange = e => {
       dr.skin = e.target.value;
@@ -444,6 +449,13 @@
         )}</small></div><div class="row" style="gap:4px"><button class="btn xs pri" data-claim="${esc(uid)}|1">승인</button><button class="btn xs ghost danger" data-claim="${esc(uid)}|0">거절</button></div></div>`
     ).join('')}</div>`;
   }
+  /* 12-16 4판 캠페인: 망켓몬 제작기 폴더 · 룰북 대신 4판 제작기의 팀과 조우 폴더 */
+  function d4Card() {
+    const D = window.NT_D4;
+    D.ensure();
+    const name = D.M.teams[D.teamId()];
+    return `<div class="lkc"><b>4판 제작기 팀</b><p class="small dim">이은 팀에 올라온 시트를 시트 탭에서 바로 불러와요. 조우 폴더는 「조우」 탭에서 골라요.</p><div class="lkv">${name ? `<span class="chip static">${esc(name)}</span>` : '<span class="dim small">이어진 팀 없음</span>'}</div><div class="acts"><button class="btn xs" id="lkD4">${name ? '팀 바꾸기' : '팀 잇기'}</button><a class="btn xs ghost" href="${esc(D.URL4)}" target="_blank" rel="noopener">제작기 열기</a></div></div>`;
+  }
   function linkCard(d) {
     const MK = window.NT_MAKER;
     const fl = MK ? MK.linked() : [];
@@ -456,8 +468,9 @@
       nMk = N()
         .list('ents')
         .filter(e => e.mk).length;
-    return `<div class="card linkcard" style="grid-column:1/-1"><h3>세 도구 잇기 <small>제작기 · 웹툴 · 룰북</small></h3><div class="lkgrid">
-   <div class="lkc"><b>📁 제작기 폴더</b><p class="small dim">이 폴더에 만든 트레이너가 시트 탭에 「아직 안 넣은 트레이너」로 떠요.</p><div class="lkv">${fl.length ? fl.map(id => `<span class="chip static">📁 ${esc(MK.fpath(id) || MK.folderName(id))}</span>`).join(' ') : '<span class="dim small">이어진 폴더 없음</span>'}</div><div class="acts"><button class="btn xs" id="lkMk">${fl.length ? '폴더 바꾸기' : '폴더 잇기'}</button></div></div>
+    const D4 = N().sysOf() === 'dnd4e';
+    return `<div class="card linkcard" style="grid-column:1/-1"><h3>${D4 ? '도구 잇기 <small>4판 제작기 · 웹툴</small>' : '세 도구 잇기 <small>제작기 · 웹툴 · 룰북</small>'}</h3><div class="lkgrid">
+   ${D4 ? d4Card() : `<div class="lkc"><b>📁 제작기 폴더</b><p class="small dim">이 폴더에 만든 트레이너가 시트 탭에 「아직 안 넣은 트레이너」로 떠요.</p><div class="lkv">${fl.length ? fl.map(id => `<span class="chip static">📁 ${esc(MK.fpath(id) || MK.folderName(id))}</span>`).join(' ') : '<span class="dim small">이어진 폴더 없음</span>'}</div><div class="acts"><button class="btn xs" id="lkMk">${fl.length ? '폴더 바꾸기' : '폴더 잇기'}</button></div></div>`}
    <div class="lkc"><b>🎲 웹툴 방</b><p class="small dim">이으면 위 막대에 「웹툴」 단추가 생기고, 웹툴에서 이 캠페인의 지도 · 관계도를 비밀구 없이 한 번에 가져와요. 방을 여럿 이을 수 있어요(복제한 방 등).</p>
     <div class="lkv lkrooms">${OL.length ? OL.map(r => `<div class="lkroom ${r.id === cur && OL.length > 1 ? 'cur' : ''}"><span class="chip static">🎲 ${esc(r.name || '방')} <code>${esc(r.id)}</code></span>${r.main ? '<em class="lkb">주 방</em>' : ''}${OL.length > 1 && r.id === cur ? '<em class="lkb on">이 브라우저에서 쓰는 방</em>' : ''}<span class="sp"></span><a class="btn xs ghost" href="${esc(omUrl(r.id))}" target="oremas" rel="noopener">열기 ↗</a>${OL.length > 1 && r.id !== cur ? `<button class="btn xs ghost" data-omcur="${esc(r.id)}" title="휴대폰 · 게시판 · ⚔ 웹툴로 · 장면 보내기를 이 브라우저에서는 이 방으로">여기서 쓰기</button>` : ''}${OL.length > 1 && !r.main ? `<button class="btn xs ghost" data-ommain="${esc(r.id)}" title="주 방 — 다른 브라우저 · 새로 연 사람이 처음 쓰는 방">★ 주 방으로</button>` : ''}<button class="btn xs ghost" data-omx="${esc(r.id)}">풀기</button></div>`).join('') : '<span class="dim small">이어진 방 없음</span>'}</div>
     <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${
@@ -467,7 +480,7 @@
             .join('')}</select>`
         : ''
     }<input id="lkOmIn" type="text" placeholder="또는 방 링크 · id 붙여 넣기" style="flex:1;min-width:150px"><button class="btn xs pri" id="lkOmOk">${OL.length ? '＋ 방 더 잇기' : '잇기'}</button></div></div>
-   <div class="lkc"><b>📖 룰북</b><p class="small dim">자료 탭에서 항목을 고칠 때 「제작기 룰북 장」을 고르면, 룰북 원문을 그대로 보여 줘요. 룰북을 고치면 같이 바뀌어요.</p><div class="lkv small">룰북과 이어진 항목 <b>${nRb}</b>개 · 제작기 트레이너와 이어진 항목 <b>${nMk}</b>개</div><div class="acts"><a class="btn xs ghost" href="${esc(window.NT_RB ? NT_RB.link('') : '#')}" target="_blank" rel="noopener">룰북 열기 ↗</a></div></div>
+   ${D4 ? '' : `<div class="lkc"><b>📖 룰북</b><p class="small dim">자료 탭에서 항목을 고칠 때 「제작기 룰북 장」을 고르면, 룰북 원문을 그대로 보여 줘요. 룰북을 고치면 같이 바뀌어요.</p><div class="lkv small">룰북과 이어진 항목 <b>${nRb}</b>개 · 제작기 트레이너와 이어진 항목 <b>${nMk}</b>개</div><div class="acts"><a class="btn xs ghost" href="${esc(window.NT_RB ? NT_RB.link('') : '#')}" target="_blank" rel="noopener">룰북 열기 ↗</a></div></div>`}
   </div></div>`;
   }
   const omUrl = room =>
@@ -475,6 +488,8 @@
   function bindLink(el, d) {
     const b = $('#lkMk', el);
     if (b) b.onclick = () => window.NT_MAKER && NT_MAKER.pickLinked();
+    const d4 = $('#lkD4', el);
+    if (d4) d4.onclick = () => window.NT_D4P.teamModal();
     const ok = $('#lkOmOk', el);
     if (ok)
       ok.onclick = async () => {

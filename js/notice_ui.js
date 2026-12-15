@@ -27,12 +27,14 @@
     mtlog: '로그',
     mtinbox: '웹툴에서 온 로그',
     dgs: '던전',
-    town: '마을'
+    town: '마을',
+    d4loot: '보물'
   };
   const nameOf = (kind, id, d) => {
     d = d || N().data(kind, id) || {};
     if (kind === 'ents') return d.title;
     if (kind === 'town') return d.name || '마을';
+    if (kind === 'd4loot') return d.n || '금화';
     if (kind === 'spots' || kind === 'maps' || kind === 'routes' || kind === 'pc' || kind === 'npc') return d.name;
     if (kind === 'rels') {
       const a = N().data('ents', d.a) || {},
@@ -69,7 +71,7 @@
       const d = N().data('plan', id) || {};
       return { kind: d.t === 'sess' ? 'sess' : 'plan', id };
     }
-    if (kind === 'town') return { kind: 'tab', id: 'town' };
+    if (kind === 'town' || kind === 'd4loot') return { kind: 'tab', id: kind };
     if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };
     if (kind === 'tl') return { kind: 'tab', id: 'tline' };

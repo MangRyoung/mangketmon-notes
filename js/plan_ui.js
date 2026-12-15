@@ -34,7 +34,9 @@
     all()
       .filter(x => x.t === 'note')
       .sort((a, b) => (a.order || 0) - (b.order || 0));
-  const KINDS = ['커뮤', '배틀', '큰 사건', '탐색', '휴식', '최종', '기타'];
+  const KINDS_MK = ['커뮤', '배틀', '큰 사건', '탐색', '휴식', '최종', '기타'];
+  const KINDS_D4 = ['조우', '기술 도전', '탐험', '교섭', '휴식', '결전', '기타'];
+  const kinds = () => (N().sysOf() === 'dnd4e' ? KINDS_D4 : KINDS_MK);
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -513,7 +515,7 @@
         t: 'sess',
         part: part != null && (!part || N().data('plan', part)) ? part : (P[P.length - 1] || {}).id || '',
         label: String(last.length + 1),
-        kind: '커뮤',
+        kind: kinds()[0],
         what: '',
         memo: memo || '',
         order: last.length,
@@ -597,7 +599,11 @@
     const P = parts();
     const md = N()
       .openModal(`<div class="mhead"><h2>세션 ${esc(s.label || '')}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <div class="mrow"><label class="lbl">표시 (① · 3 …)<input id="ssL" type="text" value="${esc(s.label || '')}"></label><label class="lbl">부<select id="ssP"><option value="">분류 없음</option>${P.map(p => `<option value="${esc(p.id)}" ${p.id === s.part ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label><label class="lbl">종류<input id="ssK" type="text" value="${esc(s.kind || '')}" list="ssKL"><datalist id="ssKL">${KINDS.map(k => `<option value="${k}">`).join('')}</datalist></label><label class="lbl">진행<select id="ssSt"><option value="" ${!s.st ? 'selected' : ''}>예정</option><option value="now" ${s.st === 'now' ? 'selected' : ''}>진행 중</option><option value="done" ${s.st === 'done' ? 'selected' : ''}>끝</option></select></label>
+   <div class="mrow"><label class="lbl">표시 (① · 3 …)<input id="ssL" type="text" value="${esc(s.label || '')}"></label><label class="lbl">부<select id="ssP"><option value="">분류 없음</option>${P.map(p => `<option value="${esc(p.id)}" ${p.id === s.part ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label><label class="lbl">종류<input id="ssK" type="text" value="${esc(s.kind || '')}" list="ssKL"><datalist id="ssKL">${kinds()
+     .map(k => `<option value="${k}">`)
+     .join(
+       ''
+     )}</datalist></label><label class="lbl">진행<select id="ssSt"><option value="" ${!s.st ? 'selected' : ''}>예정</option><option value="now" ${s.st === 'now' ? 'selected' : ''}>진행 중</option><option value="done" ${s.st === 'done' ? 'selected' : ''}>끝</option></select></label>
     <label class="lbl">날짜<input id="ssD" type="date" value="${esc(s.date || '')}"></label><label class="lbl">시작<input id="ssT" type="time" value="${esc(s.time || '')}"></label><label class="lbl">길이 (분)<input id="ssDu" type="number" class="n" value="${s.dur || 180}" step="30"></label><label class="lbl">장소 · 링크<input id="ssWh" type="text" value="${esc(s.where || '')}" placeholder="디스코드 · 맵툴 주소 …"></label>
     <label class="lbl">순서<input id="ssO" type="number" class="n" value="${s.order || 0}"></label><label class="lbl">공개${N().visSelect(N().doc('plan', id).vis, 'ssV', { noPl: true })}</label></div>
    <label class="lbl">무엇을 하나<textarea id="ssW" rows="3">${esc(s.what || '')}</textarea></label><label class="lbl" style="margin-top:6px">메모 <small class="dim">(PL 에게도 보여요)</small><textarea id="ssM" rows="2">${esc(s.memo || '')}</textarea></label>
@@ -727,7 +733,7 @@
       U = x.use || [];
     return `<div class="gmnote sessgm" data-sessgm="${esc(id)}"><b>GM 준비 · 회고 (GM 만 보여요 — 바로 저장)</b>
    <div class="sec">준비 체크리스트</div><div class="preplist">${P.map((p, i) => `<label class="prep ${p.d ? 'done' : ''}"><input type="checkbox" data-nodirty data-prep="${i}" ${p.d ? 'checked' : ''}><span>${esc(p.t)}</span><button type="button" class="x" data-prepx="${i}" title="빼기">×</button></label>`).join('') || '<div class="small dim">아직 없어요 — 아래에 적고 Enter</div>'}</div>
-   <input type="text" data-nodirty id="prepIn" placeholder="예: NPC 스탠딩 올리기 · 배틀 포켓몬 준비 · BGM 고르기 (Enter 로 더해요)" style="width:100%;margin-top:4px">
+   <input type="text" data-nodirty id="prepIn" placeholder="${N().sysOf() === 'dnd4e' ? '예: 조우 판 저장 · 토큰 내보내기 · BGM 고르기 (Enter 로 더해요)' : '예: NPC 스탠딩 올리기 · 배틀 포켓몬 준비 · BGM 고르기 (Enter 로 더해요)'}" style="width:100%;margin-top:4px">
    <div class="sec">쓸 것 <small class="dim">— 누르면 그곳으로</small></div><div class="row" style="gap:4px;flex-wrap:wrap">${U.map((u, i) => `<span class="chip xs usechip" data-usego="${i}" title="열기">${USEK[u.k] || '•'} ${esc(useLabel(u))}<button type="button" class="x" data-usex="${i}" title="빼기">×</button></span>`).join('') || '<span class="small dim">루트 · 장면 · 인물 · 지도를 골라 붙여요</span>'}</div>
    <select id="useSel" data-nodirty style="margin-top:4px;max-width:100%"><option value="">＋ 붙이기…</option>${useOptions()
      .map(

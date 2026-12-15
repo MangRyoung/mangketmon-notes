@@ -131,6 +131,8 @@
   };
   const blankMem = m => !(m.name || m.img || m.face || m.ent || m.npc || m.line || m.note || m.pub);
   const realArc = g => (g && g.arc && N().data('arcs', g.arc) ? g.arc : '');
+  /* 12-16 4판 캠페인에는 교사진이 없다 — 같은 열을 「상시」로만 부른다 */
+  const allName = () => (N().sysOf() === 'dnd4e' ? '상시' : '상시 · 교사진');
   /* 11-13 08:26 망령 「학장이랑 선생 넣을 그룹이 없네」: 사건과 상관없는 「상시」 열(arc '_all') — 교사진 같은 캠페인 내내 나오는 그룹 */
   const ALL = '_all';
   const colOf = g => (g && g.arc === ALL ? ALL : realArc(g));
@@ -967,9 +969,9 @@
     const col = c.all ? '#d4a017' : a ? arcCol(a, c.i) : '#8a8a8a';
     const G = L.filter(g => colOf(g) === c.id);
     return `<section class="cg-col" style="--ac:${esc(col)}" data-col="${esc(c.id)}">
-   <header class="cg-ch">${c.all ? `<span class="cg-no">∞</span><span class="cg-cm"><small>ALWAYS</small><b>상시 · 교사진</b></span>` : a ? `<span class="cg-no">${String(c.i + 1).padStart(2, '0')}</span><span class="cg-cm"><small>CASE ${c.i + 1}</small><b>${esc(a.name || '(이름 없음)')}</b></span>` : `<span class="cg-cm"><small>UNSORTED</small><b>사건 미정</b></span>`}<span class="cg-cn">${G.length}개</span></header>
+   <header class="cg-ch">${c.all ? `<span class="cg-no">∞</span><span class="cg-cm"><small>ALWAYS</small><b>${allName()}</b></span>` : a ? `<span class="cg-no">${String(c.i + 1).padStart(2, '0')}</span><span class="cg-cm"><small>${N().sysOf() === 'dnd4e' ? 'ACT' : 'CASE'} ${c.i + 1}</small><b>${esc(a.name || '(이름 없음)')}</b></span>` : `<span class="cg-cm"><small>UNSORTED</small><b>사건 미정</b></span>`}<span class="cg-cn">${G.length}개</span></header>
    ${G.map(g => grpHtml(g, L.indexOf(g))).join('')}
-   ${c.all && !G.length ? `<button type="button" class="cg-add cg-addall" data-c="seedall" title="학장 · 지시 · 육성 · 통솔 · 능력 — 이름만 넣어요">＋ 교사진 그룹 넣기 (학장 · 선생 넷)</button>` : ''}<button type="button" class="cg-add" data-c="gnew" data-arc="${esc(c.id)}">＋ 그룹</button></section>`;
+   ${c.all && !G.length && N().sysOf() !== 'dnd4e' ? `<button type="button" class="cg-add cg-addall" data-c="seedall" title="학장 · 지시 · 육성 · 통솔 · 능력 — 이름만 넣어요">＋ 교사진 그룹 넣기 (학장 · 선생 넷)</button>` : ''}<button type="button" class="cg-add" data-c="gnew" data-arc="${esc(c.id)}">＋ 그룹</button></section>`;
   }
   function grpHtml(g, i) {
     const col = grpCol(g, i);
@@ -1033,7 +1035,7 @@
       });
     };
     sec(
-      '상시 · 교사진',
+      allName(),
       L.filter(g => colOf(g) === ALL)
     );
     A.forEach((a, i) =>
@@ -1192,7 +1194,7 @@
       '-',
       { t: '▲ 위로', on: () => grpStep(gid, -1) },
       { t: '▼ 아래로', on: () => grpStep(gid, 1) },
-      ...(colOf(g) !== ALL ? [{ t: '→ 상시(교사진 열)로', on: () => grpPlace(gid, ALL, '') }] : []),
+      ...(colOf(g) !== ALL ? [{ t: '→ ' + allName() + ' 열로', on: () => grpPlace(gid, ALL, '') }] : []),
       ...A.filter(a => a.id !== colOf(g)).map(a => ({ t: `→ 사건 ${arcIdx(a.id) + 1}(으)로`, on: () => grpPlace(gid, a.id, '') })),
       ...(colOf(g) ? [{ t: '→ 사건 미정으로', on: () => grpPlace(gid, '', '') }] : []),
       '-',
@@ -1491,7 +1493,7 @@
           '',
           row(
             '사건',
-            `<select data-f="arc"><option value="">사건 미정</option><option value="${ALL}" ${g.arc === ALL ? 'selected' : ''}>상시 (교사진 · 캠페인 내내)</option>${A.map((a, i) => `<option value="${esc(a.id)}" ${realArc(g) === a.id ? 'selected' : ''}>사건 ${i + 1} · ${esc(a.name || '')}</option>`).join('')}</select>`,
+            `<select data-f="arc"><option value="">사건 미정</option><option value="${ALL}" ${g.arc === ALL ? 'selected' : ''}>${allName()} (캠페인 내내)</option>${A.map((a, i) => `<option value="${esc(a.id)}" ${realArc(g) === a.id ? 'selected' : ''}>사건 ${i + 1} · ${esc(a.name || '')}</option>`).join('')}</select>`,
             '바꾸면 단서도 따라가요'
           ) +
             row(

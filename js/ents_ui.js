@@ -705,6 +705,7 @@
     const tg = e.tags || [];
     if (tg.includes('신분증 없음')) return false;
     if (tg.includes('신분증')) return true;
+    if (N().sysOf() === 'dnd4e') return false; /* 12-16 4판 캠페인의 인물은 신분증 대신 보통 카드로 */
     const T = ((N().ST.campInfo || {}).data || {}).idTeams || [];
     if (!T.length) return true;
     return (e.teams || []).some(t => T.includes(t)) && !SVT.test(e.sub || '');
@@ -1163,9 +1164,9 @@
          )
          .join('') || '<span class="small dim">지도에 장소를 먼저 찍어요</span>'
      }</div>
-     <div class="sec">잇기 <small class="dim">고르면 항목 상세에 바로 보여요 · 사본이 아니라 원본을 읽어요</small></div>
+     <div ${N().sysOf() === 'dnd4e' ? 'hidden' : ''}><div class="sec">잇기 <small class="dim">고르면 항목 상세에 바로 보여요 · 사본이 아니라 원본을 읽어요</small></div>
      <div class="mrow"><label class="lbl">📖 제작기 룰북 장<select id="etRb"><option value="">— 잇지 않음 —</option></select></label><label class="lbl">🎴 제작기 트레이너<select id="etMk"><option value="">— 잇지 않음 —</option></select></label></div>
-     <div id="etRbH" class="rbpick"></div>
+     <div id="etRbH" class="rbpick"></div></div>
      <div class="sec">첨부 <small class="dim">그림 · .txt · .md · 링크</small><span class="sp"></span><button type="button" class="btn xs" id="etLinkAdd">＋ 링크</button></div>
      <div class="updz files" id="etFiles"><b>＋ 파일</b><span>끌어 놓기 · 클릭 · Ctrl+V — 그림은 줄여서 올리고, 글 파일은 항목 안에 넣어요</span></div>
      <ul class="flist ed" id="etFileList"></ul>
@@ -1321,7 +1322,7 @@
         (cur && !T.some(t => t.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)} (찾지 못함)</option>` : '');
     };
     fillMk();
-    if (window.NT_MAKER && !NT_MAKER.M.at) NT_MAKER.load().then(fillMk);
+    if (window.NT_MAKER && !NT_MAKER.M.at && N().sysOf() !== 'dnd4e') NT_MAKER.load().then(fillMk);
     const drawFiles = () => {
       $('#etFileList', md).innerHTML = files
         .map(

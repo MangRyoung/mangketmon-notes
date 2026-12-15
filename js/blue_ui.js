@@ -16,16 +16,26 @@
 (() => {
   const N = () => window.NT;
   const { $$, esc } = window.NT;
-  const PH = [
-    ['c1', '커뮤 ①', '일상 · 자유 행동 — 사건의 전조와 단서를 흘린다'],
-    ['dg', '던전', '사건 현장 탐사 — 커뮤에서 모은 단서 수로 난이도 · 보상이 갈린다'],
-    ['c2', '커뮤 ②', '정리 · 선택 · 관계 — 하이라이트 전에 누구 편에 설지 정한다'],
-    ['hl', '하이라이트', '사건 결착 배틀 — 그 사건의 주역과 붙는다']
-  ];
-  const PHK = Object.fromEntries(PH.map(p => [p[0], p[1]]));
-  const PHE = { c1: 'COMMU', dg: 'DUNGEON', c2: 'COMMU', hl: 'BATTLE' };
+  /* 단계 넷: [열쇠, 이름, 풀이, 작은 글, 그림글자]. 12-16 망령 「전체적으로 4판에 맞춰 손보도록」: 4판 캠페인은 이름만 다르다(열쇠는 같아서 룰을 바꿔도 화가 제자리) */
+  const PHASES = {
+    mk: [
+      ['c1', '커뮤 ①', '일상 · 자유 행동 — 사건의 전조와 단서를 흘린다', 'COMMU', '💬'],
+      ['dg', '던전', '사건 현장 탐사 — 커뮤에서 모은 단서 수로 난이도 · 보상이 갈린다', 'DUNGEON', '⛩'],
+      ['c2', '커뮤 ②', '정리 · 선택 · 관계 — 하이라이트 전에 누구 편에 설지 정한다', 'COMMU', '💬'],
+      ['hl', '하이라이트', '사건 결착 배틀 — 그 사건의 주역과 붙는다', 'BATTLE', '⚔']
+    ],
+    dnd4e: [
+      ['c1', '도입 · 교섭', '새 장소와 사람을 만난다 — 이 막의 물음과 단서를 건넨다', 'HOOK', '💬'],
+      ['dg', '탐험 · 조우', '지도를 넓히고 기술 도전과 조우를 치른다', 'EXPLORE', '🧭'],
+      ['c2', '전개 · 선택', '쉬어 가며 편을 정한다 — 결전의 조건이 갈린다', 'CHOICE', '💬'],
+      ['hl', '결전', '이 막의 상대와 맞선다', 'CLIMAX', '⚔']
+    ]
+  };
+  const isD4 = () => N().sysOf() === 'dnd4e';
+  const phases = () => PHASES[isD4() ? 'dnd4e' : 'mk'];
+  const phName = k => (phases().find(p => p[0] === k) || [])[1] || '';
   /* 11-23 망령 「시나리오 보드 수정 — 2에서는 던전 안 가고 배신자 찾기로 배틀을 두 번」: 사건마다 단계 칸 이름을 바꿔 쓸 수 있다 (arc.phn = {dg:'지목 배틀'} — 바꾼 칸은 ⚔ · BATTLE 로 보인다) */
-  const phk = (a, k) => (a && a.phn && a.phn[k]) || PHK[k] || '';
+  const phk = (a, k) => (a && a.phn && a.phn[k]) || phName(k);
   const PAL = ['#e11d48', '#1e88e5', '#00a676', '#8e44ad', '#f08a00', '#26c6da', '#8d6e63', '#d4a017'];
   const AST = { '': '준비', now: '진행 중', done: '끝' };
   const EST = { '': '예정', now: '이번 화', done: '끝' };
@@ -80,7 +90,6 @@
     const u = faceOf(k, id);
     return u ? `<i class="bp-av" style="background-image:url('${esc(cssu(u))}')"></i>` : KN[k] ? KN[k][1] + ' ' : '';
   };
-  const PHI = { c1: '💬', dg: '⛩', c2: '💬', hl: '⚔' };
   /* 11-13 망령 「도안 왜 인물 배치나 설명 안 돼 있어」: 조직 판(cast_ui)의 그룹을 사건 머리에 — 그룹 이름 · 한 줄 · 인물(포트 · 이름 · 역할). 누르면 조직 옆 창 */
   const CG = () => window.NT_CAST || null;
   const grpsOf = aid =>
@@ -134,14 +143,14 @@
   function numbering(A, M) {
     const no = {};
     let n = 0;
-    for (const a of A) for (const [k] of PH) for (const e of a.eps || []) if (e.ph === k) no[e.id] = ++n;
+    for (const a of A) for (const [k] of phases()) for (const e of a.eps || []) if (e.ph === k) no[e.id] = ++n;
     for (const e of M.extra || []) no[e.id] = ++n;
     return no;
   }
   /* 화 차례 (번호 순) [{aid, e, a}] */
   const seq = (A, M) => {
     const L = [];
-    for (const a of A) for (const [k] of PH) for (const e of a.eps || []) if (e.ph === k) L.push({ aid: a.id, e, a });
+    for (const a of A) for (const [k] of phases()) for (const e of a.eps || []) if (e.ph === k) L.push({ aid: a.id, e, a });
     for (const e of M.extra || []) L.push({ aid: '_x', e, a: null });
     return L;
   };
@@ -285,11 +294,11 @@
     const R = [];
     A.forEach((a, i) => {
       const col = a.color || PAL[i % PAL.length];
-      for (const [k] of PH) for (const e of a.eps || []) if (e.ph === k) R.push({ e, col, k, a: i + 1, aid: a.id });
+      for (const [k] of phases()) for (const e of a.eps || []) if (e.ph === k) R.push({ e, col, k, a: i + 1, aid: a.id });
     });
     for (const e of M.extra || []) R.push({ e, col: '#8a8a8a', k: 'x', a: 0, aid: '_x' });
     const pad = Math.max(0, tgt - R.length);
-    return `<div class="bp-rib" title="화 흐름 — 사건 색 · 빗금 = 던전 · 높은 칸 = 하이라이트 (눌러서 그 화 열기)">${R.map(x => `<span class="bp-rs k-${x.k} est-${x.e.st || 'none'} ${sel('ep', x.aid, x.e.id)}" style="--ac:${esc(x.col)}" data-b="ep" data-id="${esc(x.aid)}" data-ep="${esc(x.e.id)}" title="${no[x.e.id]}화 · ${x.a ? '사건 ' + x.a + ' · ' : ''}${esc(PHK[x.k] || '여유')}${x.e.title ? ' · ' + esc(x.e.title) : ''}"><b>${no[x.e.id]}</b></span>`).join('')}${'<span class="bp-rs pad"></span>'.repeat(pad)}</div><div class="bp-ribl">${A.map(
+    return `<div class="bp-rib" title="화 흐름 — 사건 색 · 빗금 = 던전 · 높은 칸 = 하이라이트 (눌러서 그 화 열기)">${R.map(x => `<span class="bp-rs k-${x.k} est-${x.e.st || 'none'} ${sel('ep', x.aid, x.e.id)}" style="--ac:${esc(x.col)}" data-b="ep" data-id="${esc(x.aid)}" data-ep="${esc(x.e.id)}" title="${no[x.e.id]}화 · ${x.a ? '사건 ' + x.a + ' · ' : ''}${esc(phName(x.k) || '여유')}${x.e.title ? ' · ' + esc(x.e.title) : ''}"><b>${no[x.e.id]}</b></span>`).join('')}${'<span class="bp-rs pad"></span>'.repeat(pad)}</div><div class="bp-ribl">${A.map(
       (a, i) => {
         const n = (a.eps || []).length;
         return n
@@ -492,7 +501,9 @@
   function drawerHtml() {
     const k = dGet();
     const L = k === 'off' ? [] : drawerItems(k);
-    return `<div class="bp-drawer ${k === 'off' ? 'off' : ''}"><div class="bp-dtab">${DTAB.map(([v, l]) => `<button type="button" data-dt="${v}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}<small class="dim">${k === 'off' ? '' : '끌어서 화 카드나 사건 머리에 놓아요 · 누르면 열기'}</small></div>
+    return `<div class="bp-drawer ${k === 'off' ? 'off' : ''}"><div class="bp-dtab">${DTAB.filter(x => !(isD4() && x[0] === 'dgs'))
+      .map(([v, l]) => `<button type="button" data-dt="${v}" class="${v === k ? 'on' : ''}">${l}</button>`)
+      .join('')}<small class="dim">${k === 'off' ? '' : '끌어서 화 카드나 사건 머리에 놓아요 · 누르면 열기'}</small></div>
    ${k === 'off' ? '' : `<div class="bp-dl">${L.length ? L.map(([id, t, kk]) => `<span class="bp-dr" draggable="true" data-dk="${kk}" data-did="${esc(id)}" title="끌어서 놓기 · 누르면 열기">${ico(kk, id)}${esc(t)}</span>`).join('') : `<span class="dim small">${NONE[k]}</span>`}${DNEW[k] ? `<button type="button" class="bp-dnew" data-dnew="${k}">${DNEW[k]}</button>` : ''}</div>`}</div>`;
   }
   const DROPF = { npc: 'npcs', pc: 'pcs', spots: 'spots', dgs: 'dg', ents: 'ents' };
@@ -516,7 +527,7 @@
   }
 
   function emptyHtml() {
-    return `<div class="empty bp-empty"><b>아직 도안이 없어요.</b><p class="small">커뮤 ① → 던전 → 커뮤 ② → 하이라이트 배틀을 한 사이클로, 큰 사건 3개를 돌리는 틀을 만들어요.<br>한 사이클 5화(커뮤 ① 2화 · 던전 1 · 커뮤 ② 1 · 하이라이트 1) × 3 = 15화 + 여유 1화.</p>
+    return `<div class="empty bp-empty"><b>아직 도안이 없어요.</b><p class="small">${isD4() ? '도입 → 탐험 → 전개 → 결전을 한 막으로, 막 3개를 돌리는 틀을 만들어요.<br>한 막 5화(도입 2화 · 탐험 1 · 전개 1 · 결전 1) × 3 = 15화 + 여유 1화.' : '커뮤 ① → 던전 → 커뮤 ② → 하이라이트 배틀을 한 사이클로, 큰 사건 3개를 돌리는 틀을 만들어요.<br>한 사이클 5화(커뮤 ① 2화 · 던전 1 · 커뮤 ② 1 · 하이라이트 1) × 3 = 15화 + 여유 1화.'}</p>
    <div class="row" style="justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-b="tmpl" data-n="3">큰 사건 3개 틀 만들기</button><button class="btn" data-b="tmpl" data-n="4">4개 (3 + 최종장)</button><button class="btn ghost" data-b="arcnew">빈 사건 하나</button></div></div>`;
   }
 
@@ -545,7 +556,7 @@
     const bg = (a.spots || []).map(id => faceOf('spots', id)).find(Boolean);
     const dn = eps.filter(e => e.st === 'done').length;
     const head = `<div class="bp-ah ${bg ? 'has-bg' : ''} ${sel('arc', a.id)}" ${bg ? `style="--bg:url('${esc(cssu(bg))}')"` : ''} data-b="arc" data-id="${esc(a.id)}" title="눌러서 사건을 고친다 · 서랍에서 끌어 놓으면 사건에 이어진다">
-    <div class="bp-ahk"><span class="bp-no">${String(c).padStart(2, '0')}</span><span class="bp-ahm"><small>CASE ${c}</small><em class="bp-st st-${a.st || 'none'}">${AST[a.st || '']}</em></span>${eps.length ? `<span class="bp-prog" title="끝난 화 ${dn} / ${eps.length}"><i style="width:${Math.round((dn / eps.length) * 100)}%"></i></span><small class="bp-progn">${dn}/${eps.length}</small>` : ''}</div>
+    <div class="bp-ahk"><span class="bp-no">${String(c).padStart(2, '0')}</span><span class="bp-ahm"><small>${isD4() ? 'ACT' : 'CASE'} ${c}</small><em class="bp-st st-${a.st || 'none'}">${AST[a.st || '']}</em></span>${eps.length ? `<span class="bp-prog" title="끝난 화 ${dn} / ${eps.length}"><i style="width:${Math.round((dn / eps.length) * 100)}%"></i></span><small class="bp-progn">${dn}/${eps.length}</small>` : ''}</div>
     <b class="bp-an">${esc(a.name || '(이름 없음)')}</b>${a.line ? `<p class="bp-al">${esc(a.line)}</p>` : ''}
     ${a.theme ? `<div class="bp-theme"><small>주제</small>${esc(a.theme)}</div>` : ''}
     <div class="bp-tags">${tags.join('')}</div>${stage.length ? `<div class="bp-tags bp-stage">${stage.join('')}</div>` : ''}${grpBlock(a.id)}${forksHtml(a.forks, no)}</div>`;
@@ -555,15 +566,17 @@
     return (
       cell(1, 'bp-t', head, `data-drop="arc" data-id="${esc(a.id)}"`) +
       cell(2, 'bp-m', clues) +
-      PH.map(([k, lab, tip], pi) => {
-        const L = eps.filter(e => e.ph === k);
-        return cell(
-          3 + pi,
-          'bp-m bp-p ph-' + k,
-          `<div class="bp-phh" title="${esc(tip)}"><span class="bp-phl"><i class="bp-phi">${a.phn && a.phn[k] ? '⚔' : PHI[k]}</i>${esc(phk(a, k) || lab)}<small>${a.phn && a.phn[k] ? 'BATTLE' : PHE[k]}</small></span><button type="button" class="bp-add" data-b="epnew" data-id="${esc(a.id)}" data-ph="${k}" title="${lab}에 화 더하기">＋</button></div>${L.map(e => epCard(a.id, e, no)).join('') || '<div class="bp-none">비어 있음</div>'}`,
-          `data-dropph="${esc(a.id)}|${k}"`
-        );
-      }).join('') +
+      phases()
+        .map(([k, lab, tip, small, icon], pi) => {
+          const L = eps.filter(e => e.ph === k);
+          return cell(
+            3 + pi,
+            'bp-m bp-p ph-' + k,
+            `<div class="bp-phh" title="${esc(tip)}"><span class="bp-phl"><i class="bp-phi">${a.phn && a.phn[k] && !isD4() ? '⚔' : icon}</i>${esc(phk(a, k) || lab)}<small>${a.phn && a.phn[k] && !isD4() ? 'BATTLE' : small}</small></span><button type="button" class="bp-add" data-b="epnew" data-id="${esc(a.id)}" data-ph="${k}" title="${lab}에 화 더하기">＋</button></div>${L.map(e => epCard(a.id, e, no)).join('') || '<div class="bp-none">비어 있음</div>'}`,
+            `data-dropph="${esc(a.id)}|${k}"`
+          );
+        })
+        .join('') +
       cell(
         7,
         'bp-b',
@@ -580,6 +593,7 @@
       ...txtNames(e.npcTxt).map(x => txChip(x, '', sc, 'npcTxt', '나오는 인물')),
       ...(e.spots || []).map(id => goChip('spots', id, '', sc, 'spots')),
       e.dg ? goChip('dgs', e.dg, 'dg', sc, 'dg') : '',
+      ...(isD4() ? e.enc || [] : []).map(x => `<span class="bp-chip dg">⚔ ${esc(x.n || '조우')}</span>`),
       ...(e.ents || []).map(id => goChip('ents', id, '', sc, 'ents')),
       e.route ? goChip('routes', e.route, '', sc, 'route') : ''
     ].filter(Boolean);
@@ -598,9 +612,9 @@
     A.forEach((a, i) => {
       const e = a.eps || [];
       const t = `사건 ${i + 1}「${a.name || ''}」`;
-      if (!e.some(x => x.ph === 'hl')) W.push(`${t} — 하이라이트 화가 없어요`);
+      if (!e.some(x => x.ph === 'hl')) W.push(`${t} — ${phName('hl')} 화가 없어요`);
       if (!(a.boss || []).length && !txtNames(a.bossTxt).length) W.push(`${t} — 주역이 없어요`);
-      if (!(a.clues || []).length) W.push(`${t} — 단서가 없어요 (던전 난이도를 가를 거리)`);
+      if (!(a.clues || []).length) W.push(`${t} — 단서가 없어요${isD4() ? '' : ' (던전 난이도를 가를 거리)'}`);
     });
     const no = numbering(A, M);
     const badF = [];
@@ -660,7 +674,7 @@
     const ex = (M.extra || []).slice();
     if (n === 4) {
       const a = newEp('x');
-      a.title = '최종장 — 던전';
+      a.title = isD4() ? '최종장 — 탐험' : '최종장 — 던전';
       const b = newEp('x');
       b.title = '최종장 — 결전';
       ex.push(a, b);
@@ -784,6 +798,7 @@
       const sp = names('spots', e.spots);
       if (sp.length) L.push('- 장소: ' + sp.join(', '));
       if (e.dg && nmK('dgs', e.dg)) L.push('- 던전: ' + nmK('dgs', e.dg));
+      if ((e.enc || []).length) L.push('- 조우: ' + e.enc.map(x => x.n).join(', '));
       const en = names('ents', e.ents);
       if (en.length) L.push('- 항목: ' + en.join(', '));
       (e.forks || []).forEach(f => L.push('- 분기: ' + fk(f)));
@@ -811,7 +826,7 @@
       );
       (a.forks || []).forEach(f => L.push('- 결말 갈래: ' + fk(f)));
       if (a.note) L.push('- 메모: ' + a.note);
-      for (const [k, lab] of PH) for (const e of a.eps || []) if (e.ph === k) epOut(e, lab);
+      for (const [k, lab] of phases()) for (const e of a.eps || []) if (e.ph === k) epOut(e, lab);
     });
     if ((M.extra || []).length) {
       L.push('', '## 여유 · 최종장');
@@ -849,10 +864,10 @@
           t: `사건 ${i + 1} · ${a.name || ''}`,
           why: has(a.boss, id) ? '주역' : kind === 'pc' ? '스포트라이트' : '사건'
         });
-      for (const [k] of PH)
+      for (const [k] of phases())
         for (const e of a.eps || [])
           if (e.ph === k && EF.some(f => has(e[f], id)))
-            out.push({ aid: a.id, eid: e.id, c, t: `${no[e.id]}화 · ${e.title || PHK[e.ph]}`, why: PHK[e.ph] });
+            out.push({ aid: a.id, eid: e.id, c, t: `${no[e.id]}화 · ${e.title || phName(e.ph)}`, why: phName(e.ph) });
     });
     (meta().extra || []).forEach(e => {
       if (EF.some(f => has(e[f], id))) out.push({ aid: '_x', eid: e.id, c: '#8a8a8a', t: `${no[e.id]}화 · ${e.title || '여유'}`, why: '여유' });
@@ -994,7 +1009,7 @@
       M = meta(),
       no = numbering(A, M);
     const all = [];
-    A.forEach((a, i) => (a.eps || []).forEach(e => all.push([e.id, `${no[e.id]}화 · ${e.title || PHK[e.ph] || ''}`])));
+    A.forEach((a, i) => (a.eps || []).forEach(e => all.push([e.id, `${no[e.id]}화 · ${e.title || phName(e.ph)}`])));
     (M.extra || []).forEach(e => all.push([e.id, `${no[e.id]}화 · ${e.title || '여유'}`]));
     all.sort((x, y) => (no[x[0]] || 0) - (no[y[0]] || 0));
     return `<div class="bp-f bp-fo"><label>분기<small>${hint}</small></label>${(o.forks || []).map((f, j) => `<div class="bp-fr"><input type="text" data-ff="c|${j}" value="${esc(f.c || '')}" placeholder="조건 — 예: 단서 2개 이상"><span>→</span><input type="text" data-ff="r|${j}" value="${esc(f.r || '')}" placeholder="결과 — 예: 숨은 방이 열린다"><select data-ff="to|${j}" title="이어질 화"><option value="">화 잇기 없음</option>${all.map(([id, t]) => `<option value="${esc(id)}" ${f.to === id ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><button type="button" class="bp-mini x" data-fdel="${j}" title="분기 지우기">×</button></div>`).join('')}<button type="button" class="btn xs ghost" data-fnew>＋ 분기</button></div>`;
@@ -1145,7 +1160,9 @@
       col = a.color || PAL[i % PAL.length];
       const cl = a.clues || [];
       const no0 = numbering(A, meta());
-      const epo = PH.flatMap(([k]) => (a.eps || []).filter(e => e.ph === k)).map(e => [e.id, `${no0[e.id]}화 · ${e.title || PHK[e.ph]}`]);
+      const epo = phases()
+        .flatMap(([k]) => (a.eps || []).filter(e => e.ph === k))
+        .map(e => [e.id, `${no0[e.id]}화 · ${e.title || phName(e.ph)}`]);
       body =
         `<input type="text" class="bp-title" data-f="name" value="${esc(a.name || '')}" placeholder="사건 이름">` +
         fld('상태', seg('st', Object.entries(AST), a.st)) +
@@ -1156,11 +1173,11 @@
         fld('한 줄', inp('line', a.line, '무슨 사건인지')) +
         fld('주제 · 물음', '') +
         txa('theme', a.theme, 3, '이 사건이 PC에게 묻는 것') +
-        linkSec('스포트라이트 PC', 'pc', 'pc', a, { cls: 'pc', hint: '이 사이클의 커뮤에서 비출 사람' }) +
+        linkSec('스포트라이트 PC', 'pc', 'pc', a, { cls: 'pc', hint: isD4() ? '이 막에서 비출 사람' : '이 사이클의 커뮤에서 비출 사람' }) +
         linkSec('주역', 'boss', 'npc', a, { cls: 'boss', txt: 'bossTxt', hint: '하이라이트에서 붙는 쪽 · 이름만 적어도 돼요' }) +
         linkSec('연결 인물', 'cast', 'npc', a, { txt: 'castTxt', chars: 1, hint: '「인물」 항목은 관련 항목에 들어가요' }) +
         linkSec('무대', 'spots', 'spots', a) +
-        linkSec('던전', 'dg', 'dgs', a, { cls: 'dg' }) +
+        (isD4() ? '' : linkSec('던전', 'dg', 'dgs', a, { cls: 'dg' })) +
         linkSec('관련 항목', 'ents', 'ents', a) +
         `<div class="bp-f bp-cl"><label>단서<small>${cl.filter(c => c.ok).length} / ${cl.length} 찾음</small></label>
       ${cl
@@ -1191,7 +1208,7 @@
               '단계',
               seg(
                 'ph',
-                PH.map(p => [p[0], p[1]]),
+                phases().map(p => [p[0], p[1]]),
                 e.ph
               )
             )) +
@@ -1210,11 +1227,11 @@
                 free = C.filter(([c]) => !c.ep);
               return `<div class="bp-f bp-cl"><label>이 화의 단서<small>사건 단서 중 이 화에서 나오는 것</small></label>${mine.map(([c, j]) => `<div class="bp-cr ${c.ok ? 'ok' : ''}"><div class="bp-cr1"><input type="checkbox" data-pclue="${j}" ${c.ok ? 'checked' : ''} title="찾음"><span class="bp-crt">${esc(c.t || '(단서)')}</span><button type="button" class="bp-mini" data-cshow="${j}" title="웹툴 방에 지금 공개">🔍</button><button type="button" class="bp-mini x" data-cun="${j}" title="이 화에서 빼기 (단서는 사건에 남아요)">×</button></div></div>`).join('')}${free.length ? `<div class="bp-pl">${free.map(([c, j]) => `<button type="button" data-cas="${j}" title="이 화에서 나오는 단서로">＋ ${esc(c.t || '(단서)')}</button>`).join('')}</div>` : ''}<input type="text" class="bp-cnew" data-nosave data-cnew placeholder="＋ 이 화에서 나올 단서 적고 Enter"></div>`;
             })()) +
-        forkSec(e, e.ph === 'dg' ? '던전 결과 · 갈림길' : '선택 · 결과에 따라') +
+        forkSec(e, e.ph === 'dg' ? (isD4() ? '탐험 결과 · 갈림길' : '던전 결과 · 갈림길') : '선택 · 결과에 따라') +
         linkSec('나오는 인물', 'npcs', 'npc', e, { txt: 'npcTxt', chars: 1 }) +
         linkSec('비추는 PC', 'pcs', 'pc', e, { cls: 'pc' }) +
         linkSec('장소', 'spots', 'spots', e) +
-        linkSec('던전', 'dg', 'dgs', e, { cls: 'dg' }) +
+        (isD4() ? `<div class="bp-f">${NT_ENC.html(`e|${P.aid}|${e.id}`)}</div>` : linkSec('던전', 'dg', 'dgs', e, { cls: 'dg' })) +
         linkSec('관련 항목', 'ents', 'ents', e) +
         linkSec('세부 루트', 'route', 'routes', e, { hint: '낭독문 · 웹툴로 보내기는 「루트」 탭' }) +
         `<div class="bp-f"><button type="button" class="btn xs ghost" data-rnew title="이 화 이름으로 루트를 만들어 잇는다">＋ 이 화의 새 루트 만들기</button></div>`;

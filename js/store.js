@@ -329,6 +329,43 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
+    /* 12-16 망령 「세션 노트 4판 버전 — 제작기랑 연동되도록」(js/d4_maker.js): 4판 제작기 시트 · 팀 · 조우를 요약만 받는다 — 그림 · 룰 본문은 안 받는다 */
+    async d4Chars() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,name:data->>name,owner:data->>owner,team:data->>team,priv:data->priv,at:data->at,level:data->level,sum:data->sum,bio:data->bio')
+        .eq('kind', 'dnd4e_char')
+        .order('id');
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
+    async d4Teams() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,name:data->>name')
+        .eq('kind', 'dnd4e_cfg')
+        .like('id', 'team_%');
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
+    async d4Encs() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,n:data->>name,f:data->>fold,plv:data->plv,pn:data->pn,at:data->at,sum:data->sum')
+        .eq('kind', 'dnd4e_enc')
+        .order('id');
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
+    async d4EncPics(ids) {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,th:data->>th')
+        .eq('kind', 'dnd4e_enc')
+        .in('id', ids);
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
     /* 로그 정리기 보관소 (kind mtlog): 목록은 제목 · 폴더 · 줄 수 · 날짜 · 세션 정보 · 캠페인(12-06)만 (본문은 안 받는다) */
     async mtlogIndex() {
       const r = await sb()
@@ -706,10 +743,24 @@ window.NT_STORE = (() => {
     acct: null,
     online: null,
     async encIndex() {
+      const made = await this.d4Encs();
+      if (made.length) return made.map(e => ({ id: e.id, n: e.n, f: e.f, lv: e.plv }));
       return [
         { id: 'enc_a', n: '1화 · 탈출 (예시)', f: '', lv: '6' },
         { id: 'enc_b', n: '2화 · 거미집 (예시)', f: '', lv: '6' }
       ];
+    },
+    async d4Chars() {
+      return (await this.makerDocs('dnd4e_char')).map(({ id, data: d }) => ({ ...d, id }));
+    },
+    async d4Teams() {
+      return (await this.makerDocs('dnd4e_cfg')).filter(x => x.id.startsWith('team_')).map(({ id, data: d }) => ({ id, name: d.name }));
+    },
+    async d4Encs() {
+      return (await this.makerDocs('dnd4e_enc')).map(({ id, data: d }) => ({ ...d, id, n: d.name, f: d.fold }));
+    },
+    async d4EncPics() {
+      return [];
     },
     async mtlogMsgs() {
       return [];

@@ -99,6 +99,10 @@ window.NT = (() => {
     ['sgdb', '시노비 DB'],
     ['sgscene', '장면표'],
     ['sgplan', '도안'],
+    ['d4pc', '캐릭터'],
+    ['d4pt', '파티 현황'],
+    ['d4enc', '조우'],
+    ['d4loot', '보물'],
     ['mkpc', '조사자 시트'],
     ['mkteam', '파티'],
     ['mkcustom', '커스텀 조사자'],
@@ -120,7 +124,11 @@ window.NT = (() => {
     ['logs', '로그', ['logs']],
     ['ents', '자료', ['ents']],
     ['map', '지도', ['map', 'town']],
-    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'mkpc', 'mkteam', 'mkcustom']],
+    [
+      'pc',
+      '시트',
+      ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'd4pc', 'd4pt', 'd4enc', 'd4loot', 'mkpc', 'mkteam', 'mkcustom']
+    ],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
     ['scen', '시나리오', ['tline', 'sgplan', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
@@ -149,7 +157,8 @@ window.NT = (() => {
   const SYSTEMS = [
     ['', '망켓몬'],
     ['sg', '시노비가미'],
-    ['mkh', '아컴호러']
+    ['mkh', '아컴호러'],
+    ['dnd4e', 'D&D 4판']
   ];
   const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
   const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene', 'sgplan'];
@@ -162,7 +171,9 @@ window.NT = (() => {
      조사자 시트 · 파티 · 커스텀 조사자와 시나리오 · 진행이 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js)
      12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */
   const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkrec', 'mkscen'];
-  const otherSys = () => sysOf() === 'sg' || sysOf() === 'mkh';
+  /* 12-16 망령 「세션 노트 4판 버전도 만들자. 이건 제작기랑 연동되도록」: 4판 캠페인의 시트 탭 = 캐릭터 · 파티 현황 · 조우(GM) · 보물 (js/d4_*.js). 도안 · 조직 · 루트는 같이 쓴다 */
+  const D4_VIEWS = ['d4pc', 'd4pt', 'd4enc', 'd4loot'];
+  const otherSys = () => !!sysOf();
   /* 12-14 망령 「(조직 · 루트는) 숨기고 시나리오는 시나리오 결과 기록지로」: 아컴호러 캠페인의 시나리오 탭 = 타임라인 · 결과 기록지(mkrec) · 시나리오 · 진행 */
   const SYS_OFF_VIEWS = { mkh: ['cast', 'scen'] };
   const subOk = v =>
@@ -173,9 +184,11 @@ window.NT = (() => {
       ? sgOk(v)
       : MKH_VIEWS.includes(v)
         ? sysOf() === 'mkh'
-        : otherSys() && (MK_VIEWS.includes(v) || v === 'blue')
-          ? false
-          : mkOk(v));
+        : D4_VIEWS.includes(v)
+          ? sysOf() === 'dnd4e' && (v !== 'd4enc' || gm())
+          : otherSys() && (MK_VIEWS.includes(v) || (v === 'blue' && sysOf() !== 'dnd4e'))
+            ? false
+            : mkOk(v));
   const firstSub = t => t[2].find(subOk) || (tabOk(t) ? t[2][0] : 'ents');
   const subGet = t => {
     try {
@@ -505,6 +518,15 @@ window.NT = (() => {
         ['set', '웹툴 방 잇기', '설정에서 시노비 방을 이어요', ((ST.campInfo.data || {}).om || {}).room ? 1 : 0]
       ],
       foot: '이 닌자 · 도안 · 장면표를 이어 둔 웹툴 시노비 방에서 불러 써요.'
+    },
+    dnd4e: {
+      steps: () => [
+        ['d4pc', '캐릭터 불러오기', '4판 제작기의 팀을 이으면 올라온 시트가 들어와요', list('pc').filter(p => p.d4 && p.d4.ch).length],
+        ['map', '지도 올리기', '그림을 올리고 장소와 구역을 찍어요', list('maps').length],
+        ['blue', '도안 짜기', '막마다 도입 · 탐험 · 전개 · 결전', list('arcs').length],
+        ['d4enc', '조우 폴더 고르기', '제작기 조우 판의 폴더를 이 캠페인 것으로', (ST.campInfo.data || {}).d4fold ? 1 : 0]
+      ],
+      foot: '조우를 장소나 화에 이어 두면, 지도와 도안에서 제작기 조우 판이 바로 열려요.'
     },
     mkh: {
       steps: () => [
@@ -1282,7 +1304,8 @@ window.NT = (() => {
     ['mm', '망각'],
     ['cd', '칼데아'],
     ['wh', '화이트'],
-    ['sg', '시노비']
+    ['sg', '시노비'],
+    ['d4', '4판']
   ]; /* 11-04 망령: 칼데아(cd) 테마 — css/chaldea.css · 「칼데아 밤을 칼데아로」 — 예전 cdn 은 cd 로 읽는다 (웹툴에는 없어서 웹툴은 P4 로 보임) */
   const SKINS = [
     ['', '없음'],
@@ -1798,6 +1821,7 @@ window.NT = (() => {
       if (window.NT_CAST && NT_CAST.close) NT_CAST.close();
     }
     /* 11-13 옆 창은 화면을 떠나면 닫는다 */ if (v === 'rb' && !rbOn()) v = 'ents';
+    if (v === 'pc' && sysOf() === 'dnd4e') v = 'd4pc';
     if (v !== ST.view && window.NT_FLOWMAP && NT_FLOWMAP.markFresh) NT_FLOWMAP.markFresh();
     if (v !== ST.view) {
       document.body.classList.remove('topmore');
@@ -1830,7 +1854,7 @@ window.NT = (() => {
     try {
       sessionStorage.removeItem('nt_newsys');
     } catch (e) {}
-    await campPatch({ sys });
+    await campPatch(sys === 'dnd4e' ? { sys, theme: 'd4' } : { sys });
   }
   async function renderLobby(app) {
     if (window.NT_ACCT) await NT_ACCT.me();
@@ -2024,7 +2048,7 @@ window.NT = (() => {
           } catch (e) {}
         }
       }
-      if (window.NT_MAKER)
+      if (window.NT_MAKER && sysOf() !== 'dnd4e')
         NT_MAKER.load()
           .then(() => render())
           .catch(() => {});

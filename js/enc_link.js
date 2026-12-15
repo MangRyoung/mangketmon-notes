@@ -8,24 +8,35 @@
   const { $, $$, esc } = window.NT;
   const MAKER = 'https://mangryoung.github.io/MangRyoung-DnD-4E/';
 
+  /* 12-16 4판 도안: 화에도 조우를 잇는다 — 자리 열쇠 'e|<사건 id>|<화 id>', 값은 화의 enc. 도안 문서는 통째로 GM 만 보는 것이라 거기에 둔다. 사건 '_x' = 여유 칸(blue main) */
+  const epDoc = arc => (arc === '_x' ? ['blue', 'main'] : ['arcs', arc]);
+  const epIn = (d, arc, ep) => ((arc === '_x' ? d.extra : d.eps) || []).find(e => e.id === ep);
   const secOf = key => {
     const [k, a] = key.split('|');
     return k === 's' ? 'spot:' + a : 'map:' + a;
   };
   function rowsOf(key) {
     if (!N().gm()) return [];
+    if (key[0] === 'e') {
+      const [, arc, ep] = key.split('|');
+      return (epIn(N().data(...epDoc(arc)) || {}, arc, ep) || {}).enc || [];
+    }
     const d = N().data('sec', secOf(key)) || {};
     if (key[0] === 's') return d.enc || [];
     return ((d.zones || []).find(z => z.id === key.split('|')[2]) || {}).enc || [];
   }
   async function setRows(key, rows) {
+    if (key[0] === 'e') {
+      const [, arc, ep] = key.split('|');
+      return N().patch(...epDoc(arc), d => void (epIn(d, arc, ep).enc = rows));
+    }
     const id = secOf(key);
     if (key[0] === 'z') return N().patch('sec', id, d => void (d.zones.find(z => z.id === key.split('|')[2]).enc = rows));
     const d = Object.assign({ t: '' }, N().clone(N().data('sec', id) || {}), { enc: rows });
     return N().put('sec', id, d, 'gm');
   }
-  /* 룰 시스템을 따로 고른 캠페인(시노비가미 · 아컴호러)에는 4판 조우가 없다 */
-  const usable = () => N().gm() && !((N().ST.campInfo || {}).data || {}).sys;
+  /* 조우는 4판 것 — 12-16 룰 시스템에 「D&D 4판」이 생겨, 그 캠페인에서만 잇는다(이미 이은 것은 어디서나 보인다) */
+  const usable = () => N().gm() && N().sysOf() === 'dnd4e';
 
   /* ----- 보이는 것 ----- */
   const link = r =>
@@ -117,5 +128,5 @@
     if (b.dataset.enc === 'pick') pick(b.dataset.ekey);
     else off(b.dataset.ekey, b.dataset.eid);
   });
-  window.NT_ENC = { html, zoneHtml, popHtml, count };
+  window.NT_ENC = { html, zoneHtml, popHtml, count, rowsOf };
 })();

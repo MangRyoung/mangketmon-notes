@@ -1,0 +1,69 @@
+/* ---------- 테마 「4판」(d4) — 12-16 망령 「디자인이랑 기능은 전체적으로 4판에 맞춰 손보도록」 ----------
+   4판 룰북의 능력치 상자처럼: 짙은 바탕에 붉은 머리띠, 상아색 글, 줄마다 번갈아 깔리는 바탕. 기울임과 튀어나온 그림자는 쓰지 않는다.
+   파워 색(상시 초록 · 조우 빨강 · 일일 먹색 · 활용 파랑)은 4판 제작기(css/app.css)와 같은 뜻으로 쓴다 — 여기 변수를 css/d4.css 가 읽는다. */
+html[data-vt="d4"]{
+  --bg:#14181b;--bg2:#1a1f23;--panel:#1e2428;--panel2:#272e33;--line:#374047;--line2:#56616a;
+  --fg:#efe9db;--fg2:#cfc8b8;--mute:#a09b8d;--red:#b23a42;--red2:#d4565c;--ok:#6fb27d;--yel:#dcb964;--yel2:#dcb964;--blue:#8fb6d6;
+  --head:'Noto Serif KR',serif;--lab:'IBM Plex Sans KR','Noto Sans KR',sans-serif;--skew:0deg;--band:#6b1d25;--bandfg:#fbf3e8;--deep:#0f1214;
+}
+html[data-vt="d4"],html[data-vt="d4"] body{background:#14181b}
+html[data-vt="d4"] body{background-image:linear-gradient(#1b2024,#14181b 420px)}
+html[data-vt="d4"] :is(h1,h2,h3,h4){letter-spacing:0}
+html[data-vt="d4"] h2{font-weight:700}
+
+html[data-vt="d4"] .top{background:var(--band);border-bottom:1px solid #93404a}
+html[data-vt="d4"] .top .name{font-weight:700;font-size:22px}
+html[data-vt="d4"] .top :is(.name small,.back){color:#e0c4bf}
+html[data-vt="d4"] .top .badge{border-radius:3px}
+html[data-vt="d4"] .top .badge:is(.gm,.seat){background:#efe9db;border-color:#efe9db;color:#4a1219}
+html[data-vt="d4"] #sceneTabs button{font-family:var(--head);font-weight:600;letter-spacing:0;color:#ecd9d3}
+html[data-vt="d4"] #sceneTabs button.on{background:var(--deep);color:#fff;border-radius:4px 4px 0 0;box-shadow:inset 0 2px 0 var(--yel)}
+html[data-vt="d4"] .top .btn{background:rgba(0,0,0,.28);border-color:rgba(239,233,219,.35);color:#f4ebe0}
+html[data-vt="d4"] .top .btn:hover{background:rgba(0,0,0,.5)}
+html[data-vt="d4"] .top .vtsw .vtmenu button{font-family:var(--lab)}
+html[data-vt="d4"] .vtsw button.on{background:var(--yel);color:#231b08}
+
+html[data-vt="d4"] .btn{background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;box-shadow:none;transform:none;letter-spacing:0;font-weight:600}
+html[data-vt="d4"] .btn>*{transform:none}
+html[data-vt="d4"] .btn:hover{background:#343d43;border-color:#7b8790;color:#fff}
+html[data-vt="d4"] .btn:active{transform:translateY(1px);box-shadow:none}
+html[data-vt="d4"] .btn.pri{background:#a3323b;border-color:#c25a61;color:#fff;box-shadow:none}
+html[data-vt="d4"] .btn.pri:hover{background:#b94049;color:#fff}
+html[data-vt="d4"] .btn.ghost{background:transparent;border-color:var(--line);color:var(--fg2)}
+html[data-vt="d4"] .btn.ghost:hover{background:var(--panel2);color:#fff}
+html[data-vt="d4"] .btn.danger{color:#f0a3a3}
+html[data-vt="d4"] :is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--yel);outline-offset:1px}
+
+html[data-vt="d4"] :is(input[type=text],input[type=number],input[type=search],input[type=date],input[type=time],select,textarea){background:var(--deep);border:1px solid var(--line2);border-radius:4px}
+html[data-vt="d4"] :is(input,select,textarea):focus{border-color:var(--yel)}
+html[data-vt="d4"] :is(.badge,.tag){background:var(--deep);border-radius:3px;transform:none;letter-spacing:0}
+html[data-vt="d4"] :is(.seg,.chip){background:var(--deep);border-radius:4px}
+html[data-vt="d4"] .seg button{letter-spacing:0}
+html[data-vt="d4"] .seg button.on{background:#efe9db;color:#1a1f23}
+html[data-vt="d4"] .chip.on{background:var(--red);border-color:var(--red2)}
+html[data-vt="d4"] :is(.card,.guide,.spcard,.rpbox){background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:none}
+html[data-vt="d4"] .card.spot{border-left:4px solid var(--c)}
+html[data-vt="d4"] .card.entd{border-top:3px solid var(--c)}
+html[data-vt="d4"] .card>h3{font-family:var(--head);font-weight:700}
+html[data-vt="d4"] .sec{letter-spacing:0;color:var(--yel);font-weight:600}
+html[data-vt="d4"] .modal{background:var(--panel);border:1px solid var(--line2);border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+html[data-vt="d4"] .modal .mhead{background:var(--band);margin:-16px -18px 14px;padding:9px 18px;border:0;position:sticky;top:-16px;z-index:3}
+html[data-vt="d4"] .modal .mhead h2{font-size:18px;color:#fbf3e8}
+html[data-vt="d4"] .modal .mhead .btn.ghost{color:#f4ebe0;border-color:rgba(239,233,219,.4)}
+html[data-vt="d4"] .modal code{background:var(--deep)}
+html[data-vt="d4"] .subtabs button{font-family:var(--head);font-weight:600;letter-spacing:0}
+html[data-vt="d4"] .subtabs button.on{color:#fff;border-bottom-color:var(--yel)}
+html[data-vt="d4"] .guide .gh b{color:var(--yel);letter-spacing:0}
+html[data-vt="d4"] .empty{border-color:var(--line2);border-radius:5px}
+html[data-vt="d4"] ::selection{background:#7c2a33;color:#fff}
+html[data-vt="d4"] *{scrollbar-color:#56616a transparent}
+@media(max-width:640px){
+  html[data-vt="d4"] .top .name{font-size:19px}
+  html[data-vt="d4"] .modal .mhead{margin:-12px -12px 12px;padding:9px 12px;top:-12px}
+  html[data-vt="d4"] .topx{background:#4f151c;border-color:#93404a}
+}
+
+html[data-vt="d4"] a.btn{text-decoration:none}
+html[data-vt="d4"] #toast{background:#efe9db;color:#1a1f23;border:0;border-radius:5px;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+html[data-vt="d4"] #toast .tundo{background:#6b1d25;color:#fff;border-radius:4px}
+@media(max-width:640px){html[data-vt="d4"] #toast{width:max-content;max-width:calc(100vw - 24px)}html[data-vt="d4"] #toast .tundo{white-space:nowrap}}
