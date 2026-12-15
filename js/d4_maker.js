@@ -2,22 +2,25 @@
    캠페인 설정의 룰 시스템이 「D&D 4판」(data.sys = 'dnd4e')일 때 쓴다. 제작기 = MangRyoung/MangRyoung-DnD-4E (같은 공유 DB).
    · 읽는 것: 시트 요약(dnd4e_char 의 sum · sum.ko) · 팀 이름(dnd4e_cfg team_*) · 조우 요약(dnd4e_enc 의 sum). 룰 데이터와 그림은 받지 않는다.
    · 쓰는 것: 팀 만들기, 시트의 이야기 칸(bio). 빌드는 제작기에서만 고친다.
-   · 캠페인: data.d4team = 이은 제작기 팀. 자리 문서 pc.d4 = {ch 시트 id, at 마지막으로 맞춘 판, port 초상 주소, now 지금 자원(js/d4_party.js)}
+   · 캠페인: data.d4team = 이은 제작기 팀 · data.d4set = 새 시트를 시작할 메이킹 세팅. 자리 문서 pc.d4 = {ch 시트 id, at 마지막으로 맞춘 판, port 초상 주소, now 지금 자원(js/d4_party.js)}
    · 시트를 이으면 자리 문서의 name · sub · image · player 도 채운다 — 지도 · 마을 · 관계도 · 일정이 이 값을 쓴다. */
 'use strict';
 (() => {
   const N = () => window.NT;
   const URL4 = 'https://mangryoung.github.io/MangRyoung-DnD-4E/';
-  const M = { at: 0, chars: {}, teams: {}, err: '', loading: null };
+  const M = { at: 0, chars: {}, teams: {}, sets: {}, err: '', loading: null };
   const FRESH = 60000;
   const on = () => N().sysOf() === 'dnd4e';
-  const teamId = () => ((N().ST.campInfo || {}).data || {}).d4team || '';
+  const campData = () => (N().ST.campInfo || {}).data || {};
+  const teamId = () => campData().d4team || '';
 
   async function pull() {
     const DB = N().DBS();
-    const [chars, teams] = await Promise.all([DB.d4Chars(), DB.d4Teams()]);
+    const [chars, cfg] = await Promise.all([DB.d4Chars(), DB.d4Cfg()]);
     M.chars = Object.fromEntries(chars.map(c => [c.id, c]));
-    M.teams = Object.fromEntries(teams.map(t => [t.id, t.name || '이름 없는 팀']));
+    const named = key => Object.fromEntries(cfg.filter(x => x.id.startsWith(key)).map(x => [x.id, x.name || '이름 없음']));
+    M.teams = named('team_');
+    M.sets = named('set_');
     M.at = Date.now();
     M.err = '';
   }
@@ -144,7 +147,8 @@
   }
 
   const sheetUrl = (chId, more) => `${URL4}?sheet=${encodeURIComponent(chId)}${more || ''}`;
-  const newUrl = name => `${URL4}?newch=1&team=${encodeURIComponent(teamId())}&name=${encodeURIComponent(name || '')}`;
+  const newUrl = name =>
+    `${URL4}?newch=1&team=${encodeURIComponent(teamId())}&set=${encodeURIComponent(campData().d4set || '')}&name=${encodeURIComponent(name || '')}`;
   window.NT_D4 = {
     URL4,
     M,

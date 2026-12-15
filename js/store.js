@@ -339,12 +339,13 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
-    async d4Teams() {
+    /* 팀(team_*)과 메이킹 세팅(set_*) */
+    async d4Cfg() {
       const r = await sb()
         .from(cfg().makerTable || 'docs')
         .select('id,name:data->>name')
         .eq('kind', 'dnd4e_cfg')
-        .like('id', 'team_%');
+        .or('id.like.team_%,id.like.set_%');
       if (r.error) throw err(r.error);
       return r.data || [];
     },
@@ -753,8 +754,8 @@ window.NT_STORE = (() => {
     async d4Chars() {
       return (await this.makerDocs('dnd4e_char')).map(({ id, data: d }) => ({ ...d, id }));
     },
-    async d4Teams() {
-      return (await this.makerDocs('dnd4e_cfg')).filter(x => x.id.startsWith('team_')).map(({ id, data: d }) => ({ id, name: d.name }));
+    async d4Cfg() {
+      return (await this.makerDocs('dnd4e_cfg')).filter(x => /^(team|set)_/.test(x.id)).map(({ id, data: d }) => ({ id, name: d.name }));
     },
     async d4Encs() {
       return (await this.makerDocs('dnd4e_enc')).map(({ id, data: d }) => ({ ...d, id, n: d.name, f: d.fold }));

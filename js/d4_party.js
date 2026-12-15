@@ -291,15 +291,24 @@
     await D().load();
     const T = Object.entries(D().M.teams).sort((a, b) => a[1].localeCompare(b[1], 'ko'));
     const camp = (N().ST.campInfo || {}).name || '';
+    const nowSet = ((N().ST.campInfo || {}).data || {}).d4set || '';
     const count = id => Object.values(D().M.chars).filter(c => c.team === id).length;
     const md = N().openModal(
-      `<div class="mhead"><h2>제작기 팀 잇기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="d4pick">${T.map(([id, n]) => `<button type="button" class="${id === D().teamId() ? 'on' : ''}" data-t="${esc(id)}"><b>${esc(n)}</b><small>시트 ${count(id)}장</small></button>`).join('') || '<p class="dim">아직 만든 팀이 없어요.</p>'}</div><div class="sec">새 팀 만들기</div><div class="row"><input type="text" data-new value="${esc(camp)}" aria-label="새 팀 이름" style="flex:1"><button type="button" class="btn pri" data-mk>만들어 잇기</button></div>`
+      `<div class="mhead"><h2>제작기 팀 잇기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="d4pick">${T.map(([id, n]) => `<button type="button" class="${id === D().teamId() ? 'on' : ''}" data-t="${esc(id)}"><b>${esc(n)}</b><small>시트 ${count(id)}장</small></button>`).join('') || '<p class="dim">아직 만든 팀이 없어요.</p>'}</div><div class="sec">새 팀 만들기</div><div class="row"><input type="text" data-new value="${esc(camp)}" aria-label="새 팀 이름" style="flex:1"><button type="button" class="btn pri" data-mk>만들어 잇기</button></div><div class="sec">새 시트의 메이킹 세팅</div><select data-set data-nodirty aria-label="새 시트의 메이킹 세팅"><option value="">제작기에서 마지막에 쓴 세팅</option>${Object.entries(
+        D().M.sets
+      )
+        .map(([id, n]) => `<option value="${esc(id)}" ${id === nowSet ? 'selected' : ''}>${esc(n)}</option>`)
+        .join('')}</select><p class="small dim">「제작기에서 새로 짜기」로 만든 시트가 이 세팅으로 시작해요.</p>`
     );
     const done = async id => {
       await D().setTeam(id);
       N().closeModal(true);
       N().render();
       N().toast(`「${D().M.teams[id]}」 팀을 이었어요`);
+    };
+    $('[data-set]', md).onchange = async e => {
+      await N().campPatch({ d4set: e.target.value });
+      N().toast('새 시트의 세팅을 바꿨어요');
     };
     $$('[data-t]', md).forEach(b => (b.onclick = () => done(b.dataset.t)));
     $('[data-mk]', md).onclick = async () => {
