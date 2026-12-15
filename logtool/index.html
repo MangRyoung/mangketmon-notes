@@ -2418,6 +2418,11 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
   }
 
   /* 오레마스 로그 한 줄 → 정리기 메시지 (null 이면 뺀다) */
+  /* 12-16 망령 「로그에 bgm 첨부는 어디갔어?」: 웹툴이 곡을 걸 때 남기는 「♪ 곡」 줄(data.bgm) → 정리기 BGM 줄. 주소는 http(s) 만 */
+  function bgmCueOf(b) {
+    const url = /^https?:\/\//i.test(String((b && b.src) || '')) ? b.src : '';
+    return url ? { id: uid(), type: 'bgm', url, title: b.title || 'BGM' } : null;
+  }
   function convert(r, o, T) {
     const d = r.data || {};
     let kind = r.kind;
@@ -2432,6 +2437,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       }
       return { ...base, name: r.who || '', to: String(d.toName || d.to || ''), type: 'whisper', tokens: textToks(d.t) };
     } /* 서버는 귓속말을 내주지 않는다. 내보낸 파일(내 귓속말)에 든 것만 */
+    if (kind === 'sys' && d.bgm && d.bgm.src) return bgmCueOf(d.bgm);
     if (kind === 'sys') {
       if (!o.battle) return null;
       return { ...base, type: 'sys', tokens: textToks(d.t) };
@@ -2929,6 +2935,11 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     doc.querySelectorAll('.wrap > .m').forEach(el => {
       const tm = (el.querySelector('.tm') || {}).textContent || '';
       const base = { id: uid(), ts: (tm.trim().match(/^\d{1,2}:\d{2}(?::\d{2})?$/) || [''])[0] };
+      if (el.classList.contains('sys') && el.classList.contains('bgm')) {
+        const cue = bgmCueOf({ src: el.dataset.src, title: el.dataset.title });
+        if (cue) msgs.push(cue);
+        return;
+      }
       if (el.classList.contains('sys')) {
         if (!o.battle) return;
         const c = (el.querySelector('.bub') || el).cloneNode(true);
