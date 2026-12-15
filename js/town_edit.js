@@ -12,6 +12,10 @@
     ['0', '낮'],
     ['1', '밤']
   ];
+  const KIND_OPT = [
+    ['sk', '기술 도전'],
+    ['enc', '조우']
+  ];
   const named = (L, none) => [['', none]].concat((L || []).map(x => [x.id, x.n || x.name || '이름 없음']));
   const SPOT = () => named(T().spotsOf(S.town), '(장소 없음)');
   const FAC = () => named(S.town.fac, '(없음)');
@@ -19,6 +23,30 @@
   const GAUGE = () => named(S.town.gauge, '(없음)');
   /* 탭: [열쇠, 이름, 담는 곳(town|sec), 줄 목록 칸, 안내, [칸 [열쇠, 이름, 꼴, 고를 것 · 자리 글]]] */
   const FIELDS = [
+    [
+      'quest',
+      '퀘스트',
+      'town',
+      'quest',
+      '풀면 시설이 한 단계 올라요. 바로 다음 단계의 퀘스트만 지도에 떠요. 빨간 이름의 칸은 GM 에게만 보여요.',
+      [
+        ['n', '이름', 'text'],
+        ['fac', '오르는 시설', 'sel', FAC],
+        ['to', '몇 단계로', 'num', '1'],
+        ['kind', '푸는 방법', 'sel', () => KIND_OPT],
+        ['goal', '성공 몇 번', 'num', '4'],
+        ['miss', '실패 몇 번', 'num', '3'],
+        ['bond', '쌓이는 인연', 'sel', BOND],
+        ['sp', '장소(시설이 없을 때)', 'sel', SPOT],
+        ['open', '마을 크기', 'num', '0'],
+        ['gain', '얻는 것', 'text', ''],
+        ['d', '설명', 'area'],
+        ['chk', '판정 (한 줄에 하나)', 'area', '운동 보통 들보를 들어 올린다'],
+        ['cost', '실패했을 때의 대가', 'area'],
+        ['@enc', '4판 제작기 조우 id', 'text', 'amz_05'],
+        ['@t', '진행 글', 'area']
+      ]
+    ],
     [
       'res',
       '자원',
@@ -50,7 +78,7 @@
       '시설',
       'town',
       'fac',
-      '단계는 한 줄에 하나씩. 짓는 일은 그 장소의 할 일에 저절로 떠요.',
+      '단계는 한 줄에 하나씩 효과만 적으면 돼요. 올리는 일은 「퀘스트」에 적어요. 「목재 3 → 효과」처럼 드는 것을 적으면 자재로 짓는 할 일이 생겨요.',
       [
         ['n', '이름', 'text'],
         ['sp', '장소', 'sel', SPOT],
@@ -59,7 +87,7 @@
         ['open', '빈터가 열리는 마을 크기', 'num', '0'],
         ['art', '지도에 서는 그림', 'sel', () => T().ARTS],
         ['w', '그림 너비(지도의 %)', 'num', '16'],
-        ['lvs', '단계', 'area', '목재 3, 광석 1 → 긴 휴식 뒤 회복 기운 +1'],
+        ['lvs', '단계', 'area', '긴 휴식 뒤 회복 기운 +1'],
         ['imgs', '내 그림으로 (바탕이 투명한 그림이 좋아요)', 'imgs']
       ]
     ],
@@ -133,6 +161,16 @@
   ];
   const holder = src => (src === 'sec' ? S.sec : S.town);
 
+  /* 열쇠가 @ 로 시작하는 칸은 GM 만 볼 글 — sec.q[<줄 id>] 에 둔다 */
+  const getField = (x, k) => (k[0] === '@' ? ((S.sec.q || {})[x.id] || {})[k.slice(1)] : x[k]);
+  function setField(x, k, v) {
+    if (k[0] !== '@') x[k] = v;
+    else {
+      S.sec.q = S.sec.q || {};
+      (S.sec.q[x.id] = S.sec.q[x.id] || {})[k.slice(1)] = v;
+    }
+  }
+
   /* ----- 그리기 ----- */
   /* 시설 그림: 빈터(0)부터 단계마다 한 장. 올리지 않은 단계는 앞 단계 그림이나 기본 그림을 쓴다 */
   function imgsHtml(x, i, label) {
@@ -161,10 +199,12 @@
     }
   }
   function inputHtml(x, i, [k, label, type, extra]) {
-    const v = x[k] == null ? '' : x[k];
+    const got = getField(x, k);
+    const v = got == null ? '' : got;
+    if (k[0] === '@') label = `<em class="te-sec">${label}</em>`;
     const at = `data-f="${k}" data-i="${i}"`;
     if (type === 'area')
-      return `<label class="lbl wide">${label}<textarea rows="${k === 'lvs' ? 3 : 2}" ${at} placeholder="${esc(extra || '')}">${esc(v)}</textarea></label>`;
+      return `<label class="lbl wide">${label}<textarea rows="${{ lvs: 3, chk: 5, '@t': 4 }[k] || 2}" ${at} placeholder="${esc(extra || '')}">${esc(v)}</textarea></label>`;
     if (type === 'sel')
       return `<label class="lbl">${label}<select ${at}>${extra()
         .map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`)
@@ -187,6 +227,7 @@
      .concat(maps.map(m => [m.id, m.name || '지도']))
      .map(([a, b]) => `<option value="${esc(a)}" ${a === (t.map || '') ? 'selected' : ''}>${esc(b)}</option>`)
      .join('')}</select></label>
+   <label class="lbl num">일행 레벨<input type="number" data-b="plv" min="1" max="30" value="${+t.plv || 1}"></label>
    <label class="lbl num">며칠째<input type="number" data-b="day" min="1" value="${+t.day || 1}"></label>
    <label class="lbl">때<select data-b="ph">${T()
      .PHASES.map((p, i) => `<option value="${i}" ${i === (t.ph || 0) ? 'selected' : ''}>${p}</option>`)
@@ -220,12 +261,12 @@
     if (el.dataset.up) return;
     if (el.matches('[data-memo]')) S.sec.t = el.value;
     else if (el.id === 'teVis') S.vis = el.value;
-    else if (el.dataset.b) S.town[el.dataset.b] = ['day', 'ph'].includes(el.dataset.b) ? +el.value : el.value;
+    else if (el.dataset.b) S.town[el.dataset.b] = ['day', 'ph', 'plv'].includes(el.dataset.b) ? +el.value : el.value;
     else if (el.dataset.f) {
       const F = FIELDS.find(x => x[0] === S.tab);
       const f = F[5].find(x => x[0] === el.dataset.f);
       const x = holder(F[2])[F[3]][+el.dataset.i];
-      x[f[0]] = f[2] === 'chk' ? el.checked : NUMS[f[2]] && el.value !== '' ? +el.value : el.value;
+      setField(x, f[0], f[2] === 'chk' ? el.checked : NUMS[f[2]] && el.value !== '' ? +el.value : el.value);
     }
   }
   function onClick(e, m) {
@@ -259,7 +300,8 @@
           T()
             .levels(f)
             .map(l => l.cost)
-        )
+        ),
+        (t.quest || []).map(q => q.gain)
       );
     return [
       ...new Set(
@@ -276,7 +318,7 @@
       return;
     const { id, town, sec, vis } = S;
     if (!(await N().put('town', id, town, vis))) return;
-    if ((sec.ev || []).length || sec.t) await N().put('sec', 'town:' + id, sec, 'gm');
+    if ((sec.ev || []).length || sec.t || sec.q) await N().put('sec', 'town:' + id, sec, 'gm');
     N().closeModal();
     N().toast('마을을 저장했어요');
   }
