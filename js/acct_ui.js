@@ -268,6 +268,17 @@ window.NT_ACCT = (() => {
     await N().open(S.camp, S.view);
     return true;
   }
+  /* 12-15 아컴호러: PL 이 제 시트를 지우면(망캄호러 notes/store.js 가 자리 문서를 지운 뒤 부른다) 그 자리에서 일어난다 — 없는 자리에 앉은 채로 남지 않게. */
+  async function leftSeat() {
+    const S = N().ST;
+    try {
+      await DB().claim2(S.camp, '', 'u:' + A.tok(), myName());
+    } catch (e) {
+      N().toast(errMsg(e));
+    }
+    await me(true);
+    await N().open(S.camp, S.view);
+  }
   function seatPicker(again) {
     const S = N().ST;
     if (!S.camp || !A.tok()) return;
@@ -612,6 +623,7 @@ window.NT_ACCT = (() => {
     seatPicker,
     canNewSeat,
     newSeat,
+    leftSeat,
     afterOpen,
     tok: () => A.tok(),
     get: () => A.get(),
