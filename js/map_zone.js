@@ -241,14 +241,16 @@
     const E = editing();
     const Z = G && N().data('sec', key(m.id)) ? c.zones : (m.zn || []).map(z => Object.assign({ on: true }, z));
     const show = E || !U.hide;
-    const poly = z =>
-      `<polygon points="${z.pts.map(p => p.join(',')).join(' ')}" style="--c:${esc(z.c || COLORS[0])}" class="${z.on ? 'on' : 'off'} ${E && U.sel === z.id ? 'sel' : ''}"/>`;
+    const poly = z => {
+      const pts = `points="${z.pts.map(p => p.join(',')).join(' ')}"`;
+      return `<polygon class="rim" ${pts}/><polygon ${pts} style="--c:${esc(z.c || COLORS[0])}" class="${z.on ? 'on' : 'off'} ${E && U.sel === z.id ? 'sel' : ''}"/>`;
+    };
     const label = z => {
       const [x, y] = z.lp || center(z.pts);
       const cls = `mzlab ${z.on ? 'on' : 'off'} ${E && U.sel === z.id ? 'sel' : ''}`;
-      const at = `style="left:${x}%;top:${y}%;--c:${esc(z.c || COLORS[0])}"`;
+      const at = `style="--x:${x}%;top:${y}%;--c:${esc(z.c || COLORS[0])}"`;
       return E && U.tool === 'pick'
-        ? `<button type="button" class="${cls}" ${at} data-zn="flip|${esc(z.id)}" title="${z.on ? '누르면 다시 안개로 덮어요' : '누르면 안개를 걷어요'} · 끌면 이름 자리가 옮겨져요">${z.on ? '탐사함' : '안개'} · ${esc(z.n || '구역')}</button>`
+        ? `<button type="button" class="${cls}" ${at} data-zn="flip|${esc(z.id)}" title="${z.on ? '누르면 다시 안개로 덮어요' : '누르면 안개를 걷어요'} · 끌면 이름 자리가 옮겨져요">${esc(z.n || '구역')}</button>`
         : `<span class="${cls}" ${at}>${esc(z.n || '')}</span>`;
     };
     return `${G && c.fog ? `<i class="mapfog" data-fog="${esc(m.id)}"></i>` : ''}${
@@ -453,7 +455,7 @@
       e => {
         if (!to && Math.hypot(e.clientX - e0.clientX, e.clientY - e0.clientY) < CLICK_PX) return;
         to = pos(e);
-        b.style.left = to[0] + '%';
+        b.style.setProperty('--x', to[0] + '%');
         b.style.top = to[1] + '%';
       },
       () => {
