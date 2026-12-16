@@ -55,7 +55,7 @@
       thp: n.thp || 0,
       sg: n.sg == null ? surges : Math.min(n.sg, surges),
       ap: n.ap == null ? 1 : n.ap,
-      used: n.used || {}
+      used: Object.assign({}, n.used) /* 사본: 그대로 주면 바꿀 때 들고 있던 문서까지 바뀌어, 저장이 「바뀐 것 없음」으로 되돌린다 */
     };
   }
   async function setNow(id, change, label) {

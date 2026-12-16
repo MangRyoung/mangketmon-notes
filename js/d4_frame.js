@@ -39,6 +39,8 @@
   async function close() {
     const left = await unsaved();
     if (left && !(await N().confirmBox(left + '\n그대로 닫을까요?', '닫기'))) return;
+    /* 묻는 사이에 제작기가 마저 저장했으면 그 알림(메시지)은 한 박자 늦게 온다. 먼저 닫으면 카드가 옛 값으로 남는다 */
+    await new Promise(r => setTimeout(r, 50));
     shut();
   }
   function shut() {
