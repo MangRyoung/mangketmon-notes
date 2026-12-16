@@ -66,7 +66,11 @@
       });
     const now = nowOf(id);
     change(now);
-    await write(Object.assign({}, before, { now: { hp: now.hp, thp: now.thp, sg: now.sg, ap: now.ap, used: now.used } }));
+    /* 가득 찬 것은 수치 대신 비워 둔다(= 가득). 레벨이 올라 최대가 늘어도 가득인 채로 따라온다 */
+    const full = (v, top) => (v >= top ? null : v);
+    await write(
+      Object.assign({}, before, { now: { hp: full(now.hp, now.max), thp: now.thp, sg: full(now.sg, now.surges), ap: now.ap, used: now.used } })
+    );
     N().render();
     if (label) N().toast(label, { undo: () => write(before).then(() => N().render()) });
   }
