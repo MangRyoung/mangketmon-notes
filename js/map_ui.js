@@ -925,8 +925,7 @@
       if (!s) return '';
       const k = kc(s.kind);
       const faces = peopleAt(P.id);
-      return `<div class="mph" style="--c:${k[2]}"><i class="kdot" style="background:${k[2]}"></i>${s.num ? `<b class="num">${esc(s.num)}</b>` : ''}<h4>${esc(s.name || '장소')}</h4><button type="button" class="mpx" data-pop="close" title="닫기">✕</button></div>
-    <div class="mpm">${esc(s.kind || '')}${s.area ? ' · ' + esc(s.area) : ''}${N().doc('spots', P.id).vis !== 'pub' ? ' · ' + esc(N().visLabel(N().doc('spots', P.id).vis)) : ''}</div>
+      return `<div class="mph place" style="--c:${k[2]}"><i class="mpno">${esc(s.num || '')}</i><div><h4>${esc(s.name || '장소')}</h4><div class="mpm">${esc([s.kind, s.area].filter(Boolean).join(' · '))}${G ? N().visBadge(N().doc('spots', P.id).vis, 'spots', P.id) : ''}</div></div>${window.NT_FAV ? NT_FAV.btn('spots', P.id, s.name) : ''}<button type="button" class="mpx" data-pop="close" title="닫기" aria-label="닫기">✕</button></div>
     ${s.summary ? `<p class="mps">${esc(s.summary)}</p>` : '<p class="mps dim">요약이 아직 없어요.</p>'}
     ${NT_ENC.popHtml(P.id)}
     ${faces.length ? `<div class="mpf">${faces.map(e => `<button type="button" class="mpface" data-pop="${e.k === 'ents' ? 'ent' : 'pcx'}" data-id="${esc(e.k === 'ents' ? e.id : pKey(e))}" title="${esc(e.name)}" style="${e.img ? `background-image:url('${cssu(e.img)}')` : ''}">${e.img ? '' : esc([...(e.name || '?')][0] || '?')}</button>`).join('')}</div>` : ''}
@@ -951,14 +950,14 @@
           : '')
       );
     })()}
-   <div class="mpa">${G ? `${N().visBadge(N().doc('spots', P.id).vis, 'spots', P.id)}<button type="button" class="btn xs ${m0.party === P.id ? 'pri' : 'ghost'}" data-pop="party" data-id="${esc(P.id)}" title="PC 들이 지금 있는 곳으로 표시">${m0.party === P.id ? '📍 PC 여기' : 'PC 위치로'}</button><button type="button" class="btn xs ghost" data-pop="link" data-id="${esc(P.id)}" title="다른 장소와 선으로 잇기">🔗 잇기</button>` : ''}${window.NT_FAV ? NT_FAV.btn('spots', P.id, s.name) : ''}<span class="sp"></span>${
+   <div class="mpa"><button type="button" class="btn xs pri" data-pop="detail" data-id="${esc(P.id)}">자세히</button>${G ? `<button type="button" class="btn xs" data-pop="editspot" data-id="${esc(P.id)}">고치기</button><button type="button" class="btn xs ${m0.party === P.id ? 'on' : ''}" data-pop="party" data-id="${esc(P.id)}" aria-pressed="${m0.party === P.id}" title="PC 들이 지금 있는 곳으로 표시">${m0.party === P.id ? '📍 PC 여기' : 'PC 위치로'}</button>` : ''}${
      window.NT_DG
        ? NT_DG.at(P.id)
            .slice(0, 2)
            .map(d => `<button type="button" class="btn xs" data-dgo="${esc(d.id)}" title="던전 열기">⛩ ${esc(d.n || '던전')}</button>`)
            .join('')
        : ''
-   }<button type="button" class="btn xs" data-pop="detail" data-id="${esc(P.id)}">자세히</button>${G ? `<button type="button" class="btn xs ghost" data-pop="editspot" data-id="${esc(P.id)}">고치기</button><button type="button" class="btn xs ghost danger" data-pop="delspot" data-id="${esc(P.id)}" title="지우기">🗑</button>` : ''}</div>`;
+   }<span class="sp"></span>${G ? `<button type="button" class="btn xs ghost" data-pop="spotmenu" data-id="${esc(P.id)}" title="잇기 · 지우기" aria-label="장소 메뉴">⋯</button>` : ''}</div>`;
     }
     const e = N().data('ents', P.id);
     if (!e) return '';
@@ -1288,6 +1287,14 @@
       return;
     }
     if (k === 'link') return startLink(id);
+    if (k === 'spotmenu') {
+      const r = $('[data-pop="spotmenu"]').getBoundingClientRect();
+      N().ctxMenu(r.left, r.bottom + 4, [
+        { t: '🔗 다른 장소와 잇기', on: () => popAct('link', id) },
+        { t: '🗑 지우기', danger: true, on: () => popAct('delspot', id) }
+      ]);
+      return;
+    }
     if (k === 'ent') {
       U.pop = { k: 'ent', id, at: U.pop && U.pop.k === 'spot' ? U.pop.id : '' };
       showPop(el);

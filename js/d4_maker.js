@@ -161,9 +161,10 @@
     if (M.chars[chId]) Object.assign(M.chars[chId], { bio: d.bio });
   }
 
-  const sheetUrl = (chId, more) => `${URL4}?sheet=${encodeURIComponent(chId)}${more || ''}`;
-  const newUrl = name =>
-    `${URL4}?newch=1&team=${encodeURIComponent(teamId())}&set=${encodeURIComponent(campData().d4set || '')}&name=${encodeURIComponent(name || '')}`;
+  /* 제작기 주소 뒤에 붙는 글(js/d4_frame.js 로 연다) */
+  const sheetQ = (chId, more) => `?sheet=${encodeURIComponent(chId)}${more || ''}`;
+  const newQ = name =>
+    `?newch=1&team=${encodeURIComponent(teamId())}&set=${encodeURIComponent(campData().d4set || '')}&name=${encodeURIComponent(name || '')}`;
   window.NT_D4 = {
     URL4,
     M,
@@ -185,7 +186,7 @@
     fillSeat,
     syncSeats,
     saveBio,
-    sheetUrl,
-    newUrl
+    sheetQ,
+    newQ
   };
 })();

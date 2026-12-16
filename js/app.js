@@ -102,6 +102,7 @@ window.NT = (() => {
     ['d4pc', '캐릭터'],
     ['d4pt', '파티 현황'],
     ['d4enc', '조우'],
+    ['d4npc', 'NPC · 몬스터'],
     ['d4loot', '보물'],
     ['mkpc', '조사자 시트'],
     ['mkteam', '파티'],
@@ -127,7 +128,25 @@ window.NT = (() => {
     [
       'pc',
       '시트',
-      ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'd4pc', 'd4pt', 'd4enc', 'd4loot', 'mkpc', 'mkteam', 'mkcustom']
+      [
+        'pc',
+        'npc',
+        'awk',
+        'awdb',
+        'dgsh',
+        'sgpc',
+        'sgnpc',
+        'sgdb',
+        'sgscene',
+        'd4pc',
+        'd4pt',
+        'd4enc',
+        'd4npc',
+        'd4loot',
+        'mkpc',
+        'mkteam',
+        'mkcustom'
+      ]
     ],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
@@ -172,7 +191,8 @@ window.NT = (() => {
      12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */
   const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkrec', 'mkscen'];
   /* 12-16 망령 「세션 노트 4판 버전도 만들자. 이건 제작기랑 연동되도록」: 4판 캠페인의 시트 탭 = 캐릭터 · 파티 현황 · 조우(GM) · 보물 (js/d4_*.js). 도안 · 조직 · 루트는 같이 쓴다 */
-  const D4_VIEWS = ['d4pc', 'd4pt', 'd4enc', 'd4loot'];
+  const D4_VIEWS = ['d4pc', 'd4pt', 'd4enc', 'd4npc', 'd4loot'];
+  const D4_GM_VIEWS = ['d4enc', 'd4npc'];
   const otherSys = () => !!sysOf();
   /* 12-14 망령 「(조직 · 루트는) 숨기고 시나리오는 시나리오 결과 기록지로」: 아컴호러 캠페인의 시나리오 탭 = 타임라인 · 결과 기록지(mkrec) · 시나리오 · 진행 */
   const SYS_OFF_VIEWS = { mkh: ['cast', 'scen'] };
@@ -185,7 +205,7 @@ window.NT = (() => {
       : MKH_VIEWS.includes(v)
         ? sysOf() === 'mkh'
         : D4_VIEWS.includes(v)
-          ? sysOf() === 'dnd4e' && (v !== 'd4enc' || gm())
+          ? sysOf() === 'dnd4e' && (!D4_GM_VIEWS.includes(v) || gm())
           : otherSys() && (MK_VIEWS.includes(v) || (v === 'blue' && sysOf() !== 'dnd4e'))
             ? false
             : mkOk(v));
@@ -526,7 +546,7 @@ window.NT = (() => {
         ['blue', '도안 짜기', '막마다 도입 · 탐험 · 전개 · 결전', list('arcs').length],
         ['d4enc', '조우 폴더 고르기', '제작기 조우 판의 폴더를 이 캠페인 것으로', (ST.campInfo.data || {}).d4fold ? 1 : 0]
       ],
-      foot: '조우를 장소나 화에 이어 두면, 지도와 도안에서 제작기 조우 판이 바로 열려요.'
+      foot: '조우를 장소나 화에 이어 두면, 지도와 도안에서 그 조우가 바로 열려요.'
     },
     mkh: {
       steps: () => [

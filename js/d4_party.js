@@ -148,7 +148,7 @@
     const can = D().mine(p.id);
     return `<article class="d4card off"><button type="button" class="d4c-top" data-d4="sel" data-id="${esc(p.id)}"><span class="d4c-nm"><b>${esc(p.name || '이름 없음')}</b><small>${D().chOf(p) ? '제작기 시트를 볼 수 없어요' : '아직 시트를 잇지 않았어요'}</small></span></button>${
       can
-        ? `<div class="d4c-b"><button type="button" class="btn sm pri" data-d4="link" data-id="${esc(p.id)}">시트 잇기</button><a class="btn sm" href="${esc(D().newUrl(p.name))}" target="_blank" rel="noopener">제작기에서 새로 짜기</a></div>`
+        ? `<div class="d4c-b"><button type="button" class="btn sm pri" data-d4="link" data-id="${esc(p.id)}">시트 잇기</button><button type="button" class="btn sm" data-d4="newsheet" data-id="${esc(p.id)}">새로 짜기</button></div>`
         : ''
     }</article>`;
   }
@@ -256,12 +256,36 @@
     frame.title = '4판 제작기 시트';
     frame.dataset.ch = chId;
     /* t: 제작기를 막 고쳤을 때 브라우저가 들고 있던 옛 화면이 뜨지 않게 10분마다 새 주소 */
-    frame.src = D().sheetUrl(chId, '&embed=1&t=' + Math.floor(Date.now() / 600000));
+    frame.src = D().URL4 + D().sheetQ(chId, '&embed=1&t=' + Math.floor(Date.now() / 600000));
     return frame;
   }
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.d4e !== 'size' || !frame || frame.dataset.ch !== e.data.id) return;
     frame.style.height = Math.min(20000, +e.data.h || 0) + 'px';
+  });
+
+  /* ----- 시트 고치기 · 새로 짜기: 노트 안의 제작기 창 ----- */
+  const editSheet = id => window.NT_D4F.open({ title: '시트 · ' + D().row(id).name, q: D().sheetQ(D().row(id).id, '&edit=1') });
+  function newSheet(pcId) {
+    N().closeModal(true);
+    let linked = false;
+    window.NT_D4F.open({
+      title: '새 시트',
+      q: D().newQ((N().data('pc', pcId) || {}).name),
+      saved: (chId, kind) => {
+        if (kind !== 'dnd4e_char' || linked) return;
+        linked = true;
+        D()
+          .fillSeat(pcId, chId)
+          .then(() => N().toast('새 시트를 이 자리에 이었어요'));
+      }
+    });
+  }
+  window.NT_D4F.on('dnd4e_char', async () => {
+    frame = null;
+    await D().load(true);
+    N().render();
+    D().syncSeats();
   });
 
   function sheet(id) {
@@ -273,7 +297,7 @@
     const path = [D().ko(s, 'path'), D().ko(s, 'epic')].filter(Boolean).join(' · ');
     const tab = (k, l) => `<button type="button" class="${U.tab === k ? 'on' : ''}" data-d4="tab" data-k="${k}">${l}</button>`;
     return `<section class="d4sheet r-${roleKey(s)}"><header><span class="d4face" style="${pic(p.image)}"></span><div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(D().subOf(r))}${path ? ' · ' + esc(path) : ''}</p><p class="small"><span class="d4role">${esc(roleName(s))}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}${r.priv ? ' · 아직 팀에 올리지 않은 시트' : ''}</p></div>
-   <div class="d4acts">${window.NT_FAV ? NT_FAV.btn('pc', id, r.name) : ''}${N().visBadge((N().doc('pc', id) || {}).vis, 'pc', id)}${can ? `<a class="btn sm pri" href="${esc(D().sheetUrl(r.id, '&edit=1'))}" target="_blank" rel="noopener">제작기에서 고치기</a><button type="button" class="btn sm ghost" data-d4="link" data-id="${esc(id)}">다른 시트 잇기</button>` : ''}${N().gm() ? `<button type="button" class="btn sm ghost danger" data-d4="drop" data-id="${esc(id)}">자리 빼기</button>` : ''}</div></header>
+   <div class="d4acts">${window.NT_FAV ? NT_FAV.btn('pc', id, r.name) : ''}${N().visBadge((N().doc('pc', id) || {}).vis, 'pc', id)}${can ? `<button type="button" class="btn sm pri" data-d4="editsheet" data-id="${esc(id)}">시트 고치기</button><button type="button" class="btn sm ghost" data-d4="link" data-id="${esc(id)}">다른 시트 잇기</button>` : ''}${N().gm() ? `<button type="button" class="btn sm ghost danger" data-d4="drop" data-id="${esc(id)}">자리 빼기</button>` : ''}</div></header>
    <div class="seg d4tabs">${tab('fight', '전투')}${tab('story', '이야기')}${tab('full', '전체 시트')}</div>
    <div class="d4body" data-body>${U.tab === 'fight' ? fightHtml(id, r) : U.tab === 'story' ? storyHtml(id, r) : ''}</div></section>`;
   }
@@ -299,7 +323,7 @@
         D().M.sets
       )
         .map(([id, n]) => `<option value="${esc(id)}" ${id === nowSet ? 'selected' : ''}>${esc(n)}</option>`)
-        .join('')}</select><p class="small dim">「제작기에서 새로 짜기」로 만든 시트가 이 세팅으로 시작해요.</p>`
+        .join('')}</select><p class="small dim">「새로 짜기」로 만든 시트가 이 세팅으로 시작해요.</p>`
     );
     const done = async id => {
       await D().setTeam(id);
@@ -330,8 +354,9 @@
           c =>
             `<button type="button" data-c="${esc(c.id)}"><b>${esc(c.name || '이름 없음')}</b><small>${esc(D().subOf(c))} · ${esc(D().M.teams[c.team] || '팀 없음')}${c.owner ? ' · ' + esc(c.owner) : ''}</small></button>`
         ).join('') || '<p class="dim">이을 수 있는 시트가 없어요. 제작기에서 시트를 짜고 「팀에 올리기」를 누르면 여기에 떠요.</p>'
-      }</div><div class="row" style="margin-top:10px"><a class="btn" href="${esc(D().newUrl(name))}" target="_blank" rel="noopener">제작기에서 새로 짜기</a></div>`
+      }</div><div class="row" style="margin-top:10px"><button type="button" class="btn" data-mk>새로 짜기</button></div>`
     );
+    $('[data-mk]', md).onclick = () => newSheet(pcId);
     $$('[data-c]', md).forEach(
       b =>
         (b.onclick = async () => {
@@ -463,6 +488,8 @@
       restall: () => restAll(arg),
       bio: () => bioModal(id),
       link: () => linkModal(id),
+      editsheet: () => editSheet(id),
+      newsheet: () => newSheet(id),
       team: teamModal,
       addall: addAll,
       seat: addSeat,

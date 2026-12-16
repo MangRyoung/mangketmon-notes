@@ -1,12 +1,12 @@
 /* ---------- 지도의 장소 · 구역 ↔ 4판 제작기 조우 ----------
-   12-16 망령 「지역마다 배치한 조우랑 연결하는 기능은?」: 장소와 구역에 조우를 여럿 잇고, 누르면 그 조우 판이 새 탭으로 열린다(주소 ?enc=<조우 id>)
+   12-16 망령 「지역마다 배치한 조우랑 연결하는 기능은?」: 장소와 구역에 조우를 여럿 잇고, 누르면 노트 안에서 조우 창(js/d4_encview.js)이 열린다
+     · 12-16 망령 「눌렀을 때 세션 노트 조우가 아니라 제작기로 바로 가버리네」: 이름 · 난이도는 제작기 목록(NT_D4E)의 지금 값, 지워진 조우는 보이지 않는다
      · 조우 이름은 스포일러라 GM 만 보는 sec 에만 둔다: 장소 = sec 'spot:<id>'.enc, 구역 = sec 'map:<지도>'.zones[].enc — [{id, n 이름}]
      · 자리 열쇠(key): 's|<장소 id>' 또는 'z|<지도 id>|<구역 id>'. 구역에 직접 잇는 것은 장소가 정해지지 않은 조우(떠도는 무리 따위) */
 'use strict';
 (() => {
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
-  const MAKER = 'https://mangryoung.github.io/MangRyoung-DnD-4E/';
 
   /* 12-16 4판 도안: 화에도 조우를 잇는다 — 자리 열쇠 'e|<사건 id>|<화 id>', 값은 화의 enc. 도안 문서는 통째로 GM 만 보는 것이라 거기에 둔다. 사건 '_x' = 여유 칸(blue main) */
   const epDoc = arc => (arc === '_x' ? ['blue', 'main'] : ['arcs', arc]);
@@ -39,24 +39,39 @@
   const usable = () => N().gm() && N().sysOf() === 'dnd4e';
 
   /* ----- 보이는 것 ----- */
-  const link = r =>
-    `<a class="linkbtn" href="${MAKER}?enc=${encodeURIComponent(r.id)}" target="_blank" rel="noopener" title="4판 제작기에서 조우 판 열기">${esc(r.n || r.id)}</a>`;
+  const E = () => window.NT_D4E;
+  /* 제작기 목록을 아직 안 읽었으면 읽게 하고, 그동안은 이을 때 적어 둔 이름으로 보인다 */
+  function live(r) {
+    if (!E().M.at) {
+      E().ensure();
+      return r;
+    }
+    return E().find(r.id) || (E().M.err ? r : null);
+  }
+  const shown = rows => rows.map(live).filter(Boolean);
+  const link = r => `<button type="button" class="linkbtn" data-d4enc="${esc(r.id)}">${esc(r.n || '이름 없는 조우')}</button>`;
   const row = (key, r) =>
     `<li>${link(r)} <button type="button" class="btn xs ghost" data-enc="off" data-ekey="${esc(key)}" data-eid="${esc(r.id)}" title="잇기를 풀어요 (조우는 그대로)" aria-label="${esc(r.n || '')} 잇기 풀기">✕</button></li>`;
   function html(key) {
-    const L = rowsOf(key);
+    const L = shown(rowsOf(key));
     if (!L.length && !usable()) return '';
     return `<div class="sec">조우 <small class="dim">GM만</small> <button type="button" class="btn xs ghost" data-enc="pick" data-ekey="${esc(key)}">＋ 조우 잇기</button></div>${L.length ? `<ul class="lnk">${L.map(r => row(key, r)).join('')}</ul>` : ''}`;
   }
   /* 구역 칸: 구역에 직접 이은 것 + 안의 장소에 이은 것 */
   function zoneHtml(key, spots) {
-    const L = spots.flatMap(s => rowsOf('s|' + s.id).map(r => `<li>${link(r)} <small class="dim">${esc(s.name || '장소')}</small></li>`));
+    const L = spots.flatMap(s => shown(rowsOf('s|' + s.id)).map(r => `<li>${link(r)} <small class="dim">${esc(s.name || '장소')}</small></li>`));
     return html(key) + (L.length ? `<ul class="lnk">${L.join('')}</ul>` : '');
   }
-  const count = (key, spots) => new Set([rowsOf(key), ...spots.map(s => rowsOf('s|' + s.id))].flat().map(r => r.id)).size;
+  const count = (key, spots) => new Set(shown([rowsOf(key), ...spots.map(s => rowsOf('s|' + s.id))].flat()).map(r => r.id)).size;
   const popHtml = spot => {
-    const L = rowsOf('s|' + spot);
-    return L.length ? `<div class="mpl"><b>조우</b> ${L.map(link).join(' · ')}</div>` : '';
+    const key = 's|' + spot;
+    const L = shown(rowsOf(key));
+    if (!L.length && !usable()) return '';
+    const item = r => {
+      const lv = (r.sum || {}).lv;
+      return `<li><button type="button" data-d4enc="${esc(r.id)}" class="${E().isDone(r.id) ? 'done' : ''}"><b>${esc(r.n || '이름 없는 조우')}</b>${lv ? `<small>${lv}레벨</small>` : ''}${E().diffTag(r)}</button></li>`;
+    };
+    return `<div class="mpenc"><div class="hd">조우 <button type="button" data-enc="pick" data-ekey="${esc(key)}">＋ 잇기</button></div>${L.length ? `<ul>${L.map(item).join('')}</ul>` : ''}</div>`;
   };
 
   /* ----- 고르는 창 ----- */
@@ -94,7 +109,8 @@
       groups(list, folds)
         .map(([n, L]) => `<section><div class="sec">${esc(n)}</div>${L.map(item).join('')}</section>`)
         .join('') || '<p class="dim">4판 제작기에 저장한 조우가 없어요.</p>'
-    }</div><div class="row"><span class="sp"></span><button class="btn pri" data-ok>저장</button></div>`;
+    }</div><div class="row"><button class="btn ghost" data-mk>＋ 새 조우 만들어 잇기</button><span class="sp"></span><button class="btn pri" data-ok>저장</button></div>`;
+    $('[data-mk]', box).onclick = () => E().create(null, id => setRows(key, [...rowsOf(key), { id, n: '' }]).then(() => N().render()));
     $('[data-q]', box).oninput = e => {
       const q = e.target.value.trim().toLowerCase();
       $$('label[data-nm]', box).forEach(l => (l.hidden = !l.dataset.nm.includes(q)));

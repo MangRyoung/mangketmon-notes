@@ -367,6 +367,36 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
+    /* 4판 몬스터(dnd4e_mon): 목록은 수치만, 그림은 보이는 것만 */
+    async d4Mons() {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select(
+          'id,n:data->>n,lv:data->lv,role:data->>role,tier:data->>tier,type:data->>type,hp:data->hp,ac:data->ac,fort:data->fort,ref:data->ref,will:data->will,at:data->at'
+        )
+        .eq('kind', 'dnd4e_mon')
+        .order('id');
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
+    async d4MonPics(ids) {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id,img:data->>img')
+        .eq('kind', 'dnd4e_mon')
+        .in('id', ids);
+      if (r.error) throw err(r.error);
+      return r.data || [];
+    },
+    async makerDel(kind, id) {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .delete()
+        .eq('kind', kind)
+        .eq('id', id);
+      if (r.error) throw err(r.error);
+      return true;
+    },
     /* 로그 정리기 보관소 (kind mtlog): 목록은 제목 · 폴더 · 줄 수 · 날짜 · 세션 정보 · 캠페인(12-06)만 (본문은 안 받는다) */
     async mtlogIndex() {
       const r = await sb()
@@ -762,6 +792,16 @@ window.NT_STORE = (() => {
     },
     async d4EncPics() {
       return [];
+    },
+    async d4Mons() {
+      return (await this.makerDocs('dnd4e_mon')).map(({ id, data: d }) => ({ ...d, id }));
+    },
+    async d4MonPics() {
+      return [];
+    },
+    async makerDel(kind, id) {
+      delete (this._mk || {})[kind + '/' + id];
+      return true;
     },
     async mtlogMsgs() {
       return [];

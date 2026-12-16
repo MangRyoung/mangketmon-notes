@@ -10,7 +10,6 @@
   const N = () => window.NT;
   const { esc, cssu } = window.NT;
   const T = () => N().MOD.town;
-  const MAKER_4E = 'https://mangryoung.github.io/MangRyoung-DnD-4E/';
   const U = { who: '' };
 
   /* 4판 레벨별 난이도 [쉬움, 보통, 어려움] (룰 컴펜디엄) */
@@ -124,7 +123,7 @@
     if (!N().gm()) return run ? '<p class="dim small">조우가 벌어지는 중이에요.</p>' : '';
     const enc = secretOf(t, q).enc;
     const link = enc
-      ? `<a class="btn sm ghost" href="${MAKER_4E}?enc=${encodeURIComponent(enc)}" target="_blank" rel="noopener">조우 판 열기</a>`
+      ? `<button type="button" class="btn sm ghost" data-d4enc="${esc(enc)}">조우 보기</button>`
       : '<small class="dim">이어 둔 조우가 없어요.</small>';
     return `<div class="row">${link}${run ? btn('done', q, '이겼다 · 건물 올리기', 'pri') + btn('paid', q, '대가를 치르고 끝내기') + btn('reset', q, '물러났다') : ''}</div>`;
   }
