@@ -168,7 +168,7 @@
     const n = nowOf(p.id);
     const port = (p.d4 || {}).port || p.image;
     return `<article class="d4card r-${roleKey(s)} ${p.id === U.sel ? 'on' : ''}" data-id="${esc(p.id)}"><button type="button" class="d4c-top" data-d4="sel" data-id="${esc(p.id)}" aria-pressed="${p.id === U.sel}" style="${pic(port)}">${port ? '' : `<span class="d4c-ini">${esc((r.name || '?').charAt(0))}</span>`}<span class="d4c-lv">${r.level || 1}<small>레벨</small></span><span class="d4c-nm"><b>${esc(r.name || p.name)}</b><small>${esc([D().ko(s, 'race'), D().ko(s, 'cls')].filter(Boolean).join(' ') || '종족 · 클래스 미정')}</small></span></button>
-   <div class="d4c-b"><div class="d4c-who"><span class="d4role">${esc(roleName(s) || '역할 미정')}</span><small>${esc(p.player || r.owner || '')}</small></div>${hpBar(n)}${defRow(s)}<div class="d4lefts"><span class="d4left">원기 <b>${n.sg}</b>/${n.surges}</span><span class="d4left">행동점 <b>${n.ap}</b></span>${left(p.id, 'enc', '조우')}${left(p.id, 'day', '일일')}</div></div></article>`;
+   <div class="d4c-b"><div class="d4c-who"><span class="d4role">${esc(roleName(s) || '역할 미정')}</span><small>${esc(p.player || r.owner || '')}</small></div>${hpBar(n)}${defRow(s)}${window.NT_D4ARMA ? NT_D4ARMA.chips(s) : ''}<div class="d4lefts"><span class="d4left">원기 <b>${n.sg}</b>/${n.surges}</span><span class="d4left">행동점 <b>${n.ap}</b></span>${left(p.id, 'enc', '조우')}${left(p.id, 'day', '일일')}</div></div></article>`;
   }
 
   /* ----- 시트: 전투 ----- */
@@ -224,10 +224,12 @@
       ? `<section class="d4box"><h3>재주 <small>${L.length}</small></h3><div class="d4ft">${L.map(x => `<span>${esc(x)}</span>`).join('')}</div></section>`
       : '';
   };
+  /* 12-19 아르마(js/d4_arma.js): 낀 것과 슬롯 */
+  const armaBox = (s, can, id) => (window.NT_D4ARMA ? NT_D4ARMA.wornBox(s, can, id) : '');
   function fightHtml(id, r) {
     const s = r.sum || {};
     const can = D().mine(id);
-    return `<div class="d4cols"><div>${vitals(id, s, can)}${numbers(s)}${skills(s)}</div><div>${powerBox(id, can)}${feats(s)}</div></div>`;
+    return `<div class="d4cols"><div>${vitals(id, s, can)}${numbers(s)}${skills(s)}</div><div>${powerBox(id, can)}${armaBox(s, can, id)}${feats(s)}</div></div>`;
   }
 
   /* ----- 시트: 이야기 ----- */
@@ -288,7 +290,7 @@
     const sub = [D().subOf(r), [D().ko(s, 'path'), D().ko(s, 'epic')].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
     const tag = String((r.bio || {}).tag || '').trim();
     return `<article class="d4one r-${roleKey(s)}"><header>${faceBox(p, r.name || p.name, 'one')}<div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(sub)}</p><p class="small"><span class="d4role">${esc(roleName(s) || '역할 미정')}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}</p>${tag ? `<p class="d4one-tag">${esc(tag)}</p>` : ''}</div></header>
-   <div class="d4cols"><div>${oneVitals(s)}${numbers(s)}${skills(s)}</div><div>${powerBox(p.id, false)}${feats(s)}</div></div></article>`;
+   <div class="d4cols"><div>${oneVitals(s)}${numbers(s)}${skills(s)}</div><div>${powerBox(p.id, false)}${armaBox(s, false, p.id)}${feats(s)}</div></div></article>`;
   }
   function openOnePage(id) {
     const p = N().data('pc', id);

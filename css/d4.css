@@ -229,3 +229,8 @@ body.d4win-open{overflow:hidden}
 }
 /* 뒤집는 테마(화이트 · 시노비): 뜻이 있는 색 조각은 도로 뒤집는다 */
 html[data-lt] :is(.d4bd,.d4win-b iframe,.d4hp,.d4role,.d4pg h4,.df,.d4lt .k,.d4c-lv){filter:invert(1) hue-rotate(180deg)}
+/* 12-19 아르마(js/d4_arma.js): 시트의 낀 것 · 카드 한 줄 · GM 목록 */
+.d4ar-p{flex:none;display:inline-block;min-width:66px;padding:2px 6px;border-radius:3px;text-align:center;font-size:12px;color:#fff;background:#8a5a22}
+.d4ars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.d4ars li{display:flex;align-items:flex-start;gap:10px}.d4ars li>div{flex:1;min-width:0}.d4ars small{display:block;color:var(--fg2);font-size:12.5px}
+.d4ar-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}.d4ar-chips span{padding:1px 7px;border-radius:3px;font-size:12px;background:color-mix(in srgb,#8a5a22 16%,var(--panel));color:var(--fg)}

@@ -36,8 +36,9 @@
     const rest = L.filter(x => !x.got);
     const G = N().gm();
     el.innerHTML = `<div class="toolbar"><h2>보물</h2><span class="note">얻은 금화 ${gold(got).toLocaleString()} gp · 물품 ${got.filter(x => x.t === 'item').length}개</span><span class="sp"></span>${G ? '<button type="button" class="btn sm pri" data-l="new">＋ 보물</button>' : ''}</div>
-   <div class="d4cols even">${G ? `<div>${listHtml('놓아둔 보물 <span class="visb gm">🔒 GM</span>', rest, '조우나 장소에 숨겨 둘 보물을 적어 두세요. 얻기 전까지 PL 에게는 보이지 않아요.')}</div>` : ''}<div>${listHtml('얻은 보물', got, '아직 얻은 보물이 없어요.')}</div></div>`;
+   <div class="d4cols even">${G ? `<div>${listHtml('놓아둔 보물 <span class="visb gm">🔒 GM</span>', rest, '조우나 장소에 숨겨 둘 보물을 적어 두세요. 얻기 전까지 PL 에게는 보이지 않아요.')}</div>` : ''}<div>${listHtml('얻은 보물', got, '아직 얻은 보물이 없어요.')}</div></div>${window.NT_D4ARMA ? NT_D4ARMA.gmBox() : ''}`;
     el.addEventListener('click', e => {
+      if (window.NT_D4ARMA && NT_D4ARMA.click(e)) return;
       const b = e.target.closest('[data-l]');
       if (!b) return;
       const id = (b.closest('[data-id]') || { dataset: {} }).dataset.id;

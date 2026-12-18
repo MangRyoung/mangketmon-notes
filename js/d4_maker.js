@@ -187,6 +187,7 @@
     syncSeats,
     saveBio,
     sheetQ,
-    newQ
+    newQ,
+    campSet: () => campData().d4set || ''
   };
 })();
