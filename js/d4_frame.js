@@ -11,8 +11,9 @@
   const listeners = {};
   const on = (kind, fn) => (listeners[kind] = fn);
 
-  /* o = {title, q 제작기 주소 뒤(?…), saved(id) 저장할 때마다, loaded(창 window) 제작기 화면이 다 떴을 때}
-     12-18 망령 「판 고치기는 새로운 창으로 날아가버리고 · 이 창에서 고칠 수 있어야지」: 노트 머리줄(탭)은 그대로 두고 그 아래 본문 자리에만 띄운다.
+  /* o = {title, q 제작기 주소 뒤(?…), saved(id) 저장할 때마다}
+     12-18 망령 「판 고치기는 새로운 창으로 날아가버리고 · 이 창에서 고칠 수 있어야지」 · 「포켓몬 세션 노트 제작기처럼」 · 「위화감 없는 수정창」:
+     포켓몬 고치기 창(js/mon_ed.js)처럼 노트 위에 뜨는 창 하나. 제작기가 다 뜨고 노트 색(css/d4_maker_skin.css)을 입을 때까지 노트 쪽 「여는 중」으로 가린다.
      다른 탭으로 가면 닫힌다(app.js go) */
   function open(o) {
     if (win) win.remove();
@@ -24,20 +25,32 @@
     win._touched = new Set();
     /* t: 제작기를 막 고쳤을 때 브라우저가 들고 있던 옛 화면이 뜨지 않게 10분마다 새 주소 */
     const src = D().URL4 + o.q + '&embed=1&t=' + Math.floor(Date.now() / 600000);
-    win.innerHTML = `<header><h2>${esc(o.title)}</h2><span class="sp"></span><a class="btn sm ghost" href="${esc(D().URL4 + o.q)}" target="_blank" rel="noopener">새 탭에서 열기</a><button type="button" class="btn sm pri" data-close>← 돌아가기</button></header><iframe title="${esc(o.title)}" src="${esc(src)}"></iframe>`;
+    win.innerHTML = `<div class="d4win-box"><header><h2>${esc(o.title)}</h2><span class="sp"></span><a class="btn sm ghost" href="${esc(D().URL4 + o.q)}" target="_blank" rel="noopener" title="제작기를 따로 열어요">새 탭 ↗</a><button type="button" class="btn sm pri" data-close>닫기</button></header><div class="d4win-b"><iframe title="${esc(o.title)}" src="${esc(src)}"></iframe><div class="d4win-wait" data-wait>시트를 여는 중…</div></div></div>`;
     document.body.appendChild(win);
-    fitUnderTop();
-    const fr = $('iframe', win);
-    if (o.loaded) fr.onload = () => o.loaded(fr.contentWindow);
     document.body.classList.add('d4win-open');
+    const fr = $('iframe', win);
+    fr.onload = () => skin(fr).then(() => $('[data-wait]', win) && ($('[data-wait]', win).hidden = true));
+    win.addEventListener('click', e => e.target === win && close());
     $('[data-close]', win).onclick = close;
     $('[data-close]', win).focus();
   }
-  function fitUnderTop() {
-    const top = $('#ntShell .top');
-    if (win) win.style.top = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 'px';
+  /* 제작기와 노트는 같은 주소(mangryoung.github.io)라 액자 안에 노트의 덧칠 css 를 넣을 수 있다. 못 넣거나 늦으면 1.5초 뒤 그냥 보인다 */
+  function skin(fr) {
+    return new Promise(done => {
+      setTimeout(done, 1500);
+      try {
+        const doc = fr.contentDocument;
+        const link = doc.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = new URL('css/d4_maker_skin.css?v=1', location.href).href;
+        link.onload = link.onerror = done;
+        doc.head.appendChild(link);
+        doc.documentElement.classList.add('in-notes');
+      } catch (e) {
+        done();
+      }
+    });
   }
-  window.addEventListener('resize', fitUnderTop);
   async function unsaved() {
     try {
       const w = $('iframe', win).contentWindow;

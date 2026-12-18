@@ -1,0 +1,30 @@
+/* ---------- 4판 제작기 덧칠 (12-18 망령 「저기 ui에 맞춰서 위화감 없는 수정창이 되도록」) ----------
+   세션 노트가 제작기 화면을 창(js/d4_frame.js)으로 띄울 때 액자 안에 넣는 css. 제작기 저장소는 손대지 않는다.
+   제작기 css/app.css 의 색 변수를 노트 테마 「4판」(css/d4_theme.css) 색으로 바꾸고, 변수 없이 밝은 색을 박아 둔 곳만 따로 덮는다. */
+html.in-notes{
+  --bg:#14181b;--card:#1e2428;--ink:#efe9db;--sub:#a09b8d;--line:#374047;--acc:#c25a61;--acc2:#3a2327;--ok:#6fb27d;
+  --at:#2f6b42;--enc:#8f2a35;--day:#4a5058;--util:#2f5c85;
+  color-scheme:dark;
+}
+html.in-notes body{background:#14181b;color:#efe9db;font-family:'IBM Plex Sans KR','Noto Sans KR','Pretendard','Malgun Gothic',sans-serif}
+html.in-notes :is(h1,h2,h3){font-family:'Noto Serif KR',serif;color:#efe9db}
+html.in-notes .card{background:#1e2428;border-color:#374047;border-radius:5px}
+html.in-notes button{background:#a3323b;border:1px solid #c25a61;border-radius:4px;font-weight:600}
+html.in-notes button:hover{background:#b94049}
+html.in-notes button.ghost{background:transparent;border-color:#374047;color:#cfc8b8}
+html.in-notes button.ghost:hover{background:#272e33;color:#fff}
+html.in-notes :is(input,select,textarea){background:#0f1214;border:1px solid #56616a;border-radius:4px;color:#efe9db}
+html.in-notes :is(input,select,textarea):focus{outline:none;border-color:#dcb964}
+html.in-notes :is(.trb input.trn,.trb textarea.trx,.tf input,.tf textarea,.glo .opt){background:#0f1214;color:#efe9db;border-color:#56616a}
+html.in-notes .trb{border-top-color:#374047;background:rgba(255,255,255,.02)}
+html.in-notes .trb .mini.ghost{color:#cfc8b8;border-color:#56616a}
+html.in-notes .trtab{border-color:#56616a}
+html.in-notes .trtab button{color:#a09b8d;border:0}
+html.in-notes .trtab button.on{background:#56616a;color:#fff}
+html.in-notes :is(.tabs button,.tchip,.opt){border-radius:4px}
+html.in-notes .tabs button.on{background:#0f1214;color:#fff;box-shadow:inset 0 -2px 0 #dcb964}
+html.in-notes .verbar{background:#6b1d25}
+html.in-notes .pad{background:#272e33;border-bottom-color:#374047;color:#efe9db}
+html.in-notes .pad .padc strong{color:#dcb964}
+html.in-notes .pc .pa{background:color-mix(in srgb,var(--pc) 14%,#1e2428);color:#efe9db}
+html.in-notes .toast{background:#272e33;border:1px solid #56616a}

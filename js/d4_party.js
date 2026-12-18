@@ -275,20 +275,39 @@
 
   /* ----- 시트 고치기 · 새로 짜기: 노트 안의 제작기 창 ----- */
   const editSheet = id => window.NT_D4F.open({ title: '시트 · ' + D().row(id).name, q: D().sheetQ(D().row(id).id, '&edit=1') });
-  /* 12-18 망령 「한장 보기 기능은 어딨어」: 시트 머리에서 바로 연다 — 제작기 시트 보기를 노트 창에 띄우고 그 안의 「한 장 요약」 단추를 대신 누른다(같은 주소라 손이 닿는다) */
-  function openOnePage(id) {
-    const r = D().row(id);
-    window.NT_D4F.open({ title: '한 장 요약 · ' + (r.name || ''), q: D().sheetQ(r.id), loaded: pressOnePage });
+  /* ----- 한 장 요약 -----
+     12-18 망령 「한장 보기 기능은 어딨어」 · 「한장 요약도 이상하게 제작기를 거쳐야 되고」: 제작기를 띄우지 않고 노트가 가진 시트 요약(sum)으로 바로 그린다.
+     파워는 이름 · 쓰는 때 · 레벨까지(효과 글은 제작기 룰 데이터에만 있다). PNG · 디코로는 다른 한 장 요약과 같은 길(cardshot.js NT_CARD) */
+  function oneVitals(s) {
+    const cell = (l, v) => `<div><small>${l}</small><b>${v}</b></div>`;
+    const hp = s.hp || 0;
+    return `<section class="d4box"><h3>생명력</h3><div class="d4def">${cell('HP', hp)}${cell('반죽음', Math.floor(hp / 2))}${cell('원기', s.surges || 0)}${cell('회복량', s.hsv || Math.floor(hp / 4))}</div></section>`;
   }
-  function pressOnePage(w, tries = 0) {
-    let b = null;
-    try {
-      b = w.document.querySelector('#teamSheet [data-ts=one]');
-    } catch (e) {
-      return;
-    }
-    if (b) return b.click();
-    if (tries < 40) setTimeout(() => pressOnePage(w, tries + 1), 250);
+  function onePageHtml(p, r) {
+    const s = r.sum || {};
+    const sub = [D().subOf(r), [D().ko(s, 'path'), D().ko(s, 'epic')].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
+    const tag = String((r.bio || {}).tag || '').trim();
+    return `<article class="d4one r-${roleKey(s)}"><header>${faceBox(p, r.name || p.name, 'one')}<div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(sub)}</p><p class="small"><span class="d4role">${esc(roleName(s) || '역할 미정')}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}</p>${tag ? `<p class="d4one-tag">${esc(tag)}</p>` : ''}</div></header>
+   <div class="d4cols"><div>${oneVitals(s)}${numbers(s)}${skills(s)}</div><div>${powerBox(p.id, false)}${feats(s)}</div></div></article>`;
+  }
+  function openOnePage(id) {
+    const p = N().data('pc', id);
+    const r = D().row(id);
+    const md = N().openModal(
+      `<div class="mhead"><h2>한 장 요약</h2><span class="sp"></span><button type="button" class="btn ghost" data-onepng>PNG 저장</button><button type="button" class="btn ghost" data-onedc title="이어 둔 웹툴 방의 디스코드로 보내요">디코로</button><button class="btn ghost" data-x>닫기</button></div>${onePageHtml(p, r)}`,
+      'wide d4onem'
+    );
+    const card = () => $('.d4one', md);
+    const foot = () => `${r.name || ''} · ${r.level || 1}레벨`;
+    $('[data-onepng]', md).onclick = () => window.NT_CARD.png(card(), `${r.name || '캐릭터'}_한장요약`, foot());
+    $('[data-onedc]', md).onclick = e =>
+      window.NT_CARD.dc(e.currentTarget, card(), {
+        id,
+        title: r.name || '캐릭터',
+        sub: '한 장 요약',
+        who: { n: r.name || '', img: p.image || '' },
+        foot: foot()
+      });
   }
   function newSheet(pcId) {
     N().closeModal(true);
