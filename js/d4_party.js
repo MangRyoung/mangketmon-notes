@@ -129,6 +129,11 @@
 
   /* ----- 조각 ----- */
   const pic = u => (u ? `background-image:url('${cssu(u)}')` : '');
+  /* 12-18 망령 「UI 꼬라지」: 작은 얼굴 칸이 비지 않게 — 얼굴 그림 → 초상 → 이름 첫 글자 */
+  function faceBox(p, name, cls) {
+    const u = p.image || (p.d4 || {}).port;
+    return `<span class="d4face ${cls}" style="${pic(u)}">${u ? '' : esc(String(name || '?').charAt(0))}</span>`;
+  }
   function hpBar(n) {
     const pct = v => Math.max(0, Math.min(100, (v / (n.max || 1)) * 100));
     const state = n.hp <= 0 ? 'down' : n.hp <= n.max / 2 ? 'blood' : '';
@@ -300,7 +305,7 @@
     const s = r.sum || {};
     const path = [D().ko(s, 'path'), D().ko(s, 'epic')].filter(Boolean).join(' · ');
     const tab = (k, l) => `<button type="button" class="${U.tab === k ? 'on' : ''}" data-d4="tab" data-k="${k}">${l}</button>`;
-    return `<section class="d4sheet r-${roleKey(s)}"><header><span class="d4face" style="${pic(p.image)}"></span><div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(D().subOf(r))}${path ? ' · ' + esc(path) : ''}</p><p class="small"><span class="d4role">${esc(roleName(s))}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}${r.priv ? ' · 아직 팀에 올리지 않은 시트' : ''}</p></div>
+    return `<section class="d4sheet r-${roleKey(s)}"><header>${faceBox(p, r.name || p.name, '')}<div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(D().subOf(r))}${path ? ' · ' + esc(path) : ''}</p><p class="small"><span class="d4role">${esc(roleName(s))}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}${r.priv ? ' · 아직 팀에 올리지 않은 시트' : ''}</p></div>
    <div class="d4acts">${window.NT_FAV ? NT_FAV.btn('pc', id, r.name) : ''}${N().visBadge((N().doc('pc', id) || {}).vis, 'pc', id)}${can ? `<button type="button" class="btn sm pri" data-d4="editsheet" data-id="${esc(id)}">시트 고치기</button><button type="button" class="btn sm ghost" data-d4="link" data-id="${esc(id)}">다른 시트 잇기</button>` : ''}${N().gm() ? `<button type="button" class="btn sm ghost danger" data-d4="drop" data-id="${esc(id)}">자리 빼기</button>` : ''}</div></header>
    <div class="seg d4tabs">${tab('fight', '전투')}${tab('story', '이야기')}${tab('full', '전체 시트')}</div>
    <div class="d4body" data-body>${U.tab === 'fight' ? fightHtml(id, r) : U.tab === 'story' ? storyHtml(id, r) : ''}</div></section>`;
@@ -419,7 +424,7 @@
       const r = D().row(p.id);
       const s = r.sum || {};
       const n = nowOf(p.id);
-      return `<tr class="r-${roleKey(s)}"><th scope="row"><button type="button" class="linkbtn" data-d4="open" data-id="${esc(p.id)}"><span class="d4face sm" style="${pic(p.image)}"></span><span>${esc(r.name)}<small>${esc(roleName(s))}</small></span></button></th>${td(hpBar(n), 'wide')}${td(`<b>${n.sg}</b>/${n.surges}`)}${td(`<b>${n.ap}</b>`)}${td(left(p.id, 'enc', '') || '–')}${td(left(p.id, 'day', '') || '–')}${DEFS.map(([k]) => td(s[k] || 0)).join('')}${td(signed(s.init || 0))}${td(s.speed || 0)}</tr>`;
+      return `<tr class="r-${roleKey(s)}"><th scope="row"><button type="button" class="linkbtn" data-d4="open" data-id="${esc(p.id)}">${faceBox(p, r.name, 'sm')}<span>${esc(r.name)}<small>${esc(roleName(s))}</small></span></button></th>${td(hpBar(n), 'wide')}${td(`<b>${n.sg}</b>/${n.surges}`)}${td(`<b>${n.ap}</b>`)}${td(left(p.id, 'enc', '') || '–')}${td(left(p.id, 'day', '') || '–')}${DEFS.map(([k]) => td(s[k] || 0)).join('')}${td(signed(s.init || 0))}${td(s.speed || 0)}</tr>`;
     });
     return `<div class="d4scroll"><table class="d4tb"><thead><tr><th scope="col">캐릭터</th><th scope="col">HP</th><th scope="col">원기</th><th scope="col">행동점</th><th scope="col">조우</th><th scope="col">일일</th>${DEFS.map(x => `<th scope="col">${x[1]}</th>`).join('')}<th scope="col">우선권</th><th scope="col">이동</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
@@ -430,7 +435,9 @@
     if (!all.length) return '';
     const line = (label, k, plus) => {
       const V = by.map(b => (b[k] ? b[k].v + plus : null));
-      const top = Math.max(...V.filter(v => v != null));
+      /* 12-18: 둘 이상이 견줄 때만, 그리고 값이 갈릴 때만 칠한다(한 명뿐이면 열 전체가 칠해졌다) */
+      const got = V.filter(v => v != null);
+      const top = got.length > 1 && Math.min(...got) < Math.max(...got) ? Math.max(...got) : null;
       return `<tr class="${plus ? 'pas' : ''}"><th scope="row">${label}</th>${V.map((v, i) => td(v == null ? '–' : plus ? v : signed(v), [v === top ? 'best' : '', !plus && by[i][k] && by[i][k].t ? 'tr' : ''].join(' '))).join('')}</tr>`;
     };
     const rows = all

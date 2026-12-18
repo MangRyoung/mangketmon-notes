@@ -11,7 +11,7 @@
 .d4box>h3 .btn{margin-left:auto}
 .d4cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:12px;align-items:start}
 .d4cols.even{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
-.d4face{display:inline-block;flex:none;width:84px;height:84px;border-radius:5px;background:var(--panel2) center 20%/cover no-repeat;border:2px solid var(--rc,var(--line2))}
+.d4face{display:inline-grid;place-items:center;flex:none;font:700 30px/1 var(--head);color:var(--mute);width:84px;height:84px;border-radius:5px;background:var(--panel2) center 20%/cover no-repeat;border:2px solid var(--rc,var(--line2))}
 .d4face.sm{width:34px;height:34px;border-width:1px;border-radius:4px}
 .d4role{display:inline-block;padding:1px 8px;border-radius:3px;font-size:12px;font-weight:700;color:#fff;background:var(--rc,#56616a)}
 .d4role:empty{display:none}
@@ -97,14 +97,16 @@ button.d4pw{cursor:pointer}button.d4pw:hover{background:color-mix(in srgb,var(--
 
 /* 표 */
 .d4scroll{overflow-x:auto;margin:0 -12px -12px}
-.d4tb{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.d4tb{width:auto;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 .d4tb th,.d4tb td{padding:6px 10px;text-align:center;white-space:nowrap}
 .d4tb thead th{font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line2)}
 .d4tb :is(thead,tbody) th:first-child{position:sticky;left:0;z-index:1;text-align:left;background:var(--panel);font-weight:600}
 .d4tb tbody tr:nth-child(odd),.d4tb tbody tr:nth-child(odd) th:first-child{background:color-mix(in srgb,var(--panel2) 60%,var(--panel))}
 .d4tb .linkbtn{display:inline-flex;align-items:center;gap:9px;color:var(--fg);text-align:left;text-decoration:none}
 .d4tb .linkbtn small{display:block;font-weight:400;color:var(--mute)}
-.d4tb td.wide{min-width:190px}
+.d4tb td.wide{min-width:190px;width:260px}
+.d4tb.sk :is(thead th,td):not(:first-child){min-width:84px}
+.d4tb.sk tbody th:first-child{min-width:120px}
 .d4tb td.best{background:color-mix(in srgb,var(--u-at) 60%,var(--panel));color:#fff;font-weight:700}
 .d4tb .pas th,.d4tb .pas td{border-bottom:1px solid var(--line)}
 
@@ -159,8 +161,8 @@ button.d4pw{cursor:pointer}button.d4pw:hover{background:color-mix(in srgb,var(--
 .d4nt.gz{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.d4nt.gz span{padding:2px 9px;border:1px solid var(--line2);border-radius:4px;font-size:13px}
 
 /* 노트 안의 제작기 창 (js/d4_frame.js) */
-.d4win{position:fixed;inset:0;z-index:990;display:flex;flex-direction:column;background:#f4f0e9}
-.d4win>header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--band,var(--panel));color:var(--bandfg,var(--fg))}
+.d4win{position:fixed;inset:0;z-index:990;display:flex;flex-direction:column;background:var(--bg);border-top:1px solid var(--line2)}
+.d4win>header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--panel);color:var(--fg);border-bottom:1px solid var(--line2)}
 .d4win>header h2{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .d4win>header .btn{flex:none;text-decoration:none}
 .d4win>iframe{flex:1;width:100%;border:0}

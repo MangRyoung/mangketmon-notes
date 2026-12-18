@@ -11,7 +11,9 @@
   const listeners = {};
   const on = (kind, fn) => (listeners[kind] = fn);
 
-  /* o = {title, q 제작기 주소 뒤(?…), saved(id) 저장할 때마다} */
+  /* o = {title, q 제작기 주소 뒤(?…), saved(id) 저장할 때마다}
+     12-18 망령 「판 고치기는 새로운 창으로 날아가버리고 · 이 창에서 고칠 수 있어야지」: 노트 머리줄(탭)은 그대로 두고 그 아래 본문 자리에만 띄운다.
+     다른 탭으로 가면 닫힌다(app.js go) */
   function open(o) {
     if (win) win.remove();
     win = document.createElement('div');
@@ -22,12 +24,18 @@
     win._touched = new Set();
     /* t: 제작기를 막 고쳤을 때 브라우저가 들고 있던 옛 화면이 뜨지 않게 10분마다 새 주소 */
     const src = D().URL4 + o.q + '&embed=1&t=' + Math.floor(Date.now() / 600000);
-    win.innerHTML = `<header><h2>${esc(o.title)}</h2><span class="sp"></span><a class="btn sm ghost" href="${esc(D().URL4 + o.q)}" target="_blank" rel="noopener">새 탭에서 열기</a><button type="button" class="btn sm pri" data-close>닫기</button></header><iframe title="${esc(o.title)}" src="${esc(src)}"></iframe>`;
+    win.innerHTML = `<header><h2>${esc(o.title)}</h2><span class="sp"></span><a class="btn sm ghost" href="${esc(D().URL4 + o.q)}" target="_blank" rel="noopener">새 탭에서 열기</a><button type="button" class="btn sm pri" data-close>← 돌아가기</button></header><iframe title="${esc(o.title)}" src="${esc(src)}"></iframe>`;
     document.body.appendChild(win);
+    fitUnderTop();
     document.body.classList.add('d4win-open');
     $('[data-close]', win).onclick = close;
     $('[data-close]', win).focus();
   }
+  function fitUnderTop() {
+    const top = $('#ntShell .top');
+    if (win) win.style.top = (top ? Math.max(0, top.getBoundingClientRect().bottom) : 0) + 'px';
+  }
+  window.addEventListener('resize', fitUnderTop);
   async function unsaved() {
     try {
       const w = $('iframe', win).contentWindow;
@@ -71,5 +79,5 @@
     },
     true
   );
-  window.NT_D4F = { open, on };
+  window.NT_D4F = { open, on, close: () => win && close() };
 })();

@@ -1839,6 +1839,7 @@ window.NT = (() => {
     if (v !== ST.view) {
       if (window.NT_BLUE && NT_BLUE.close) NT_BLUE.close();
       if (window.NT_CAST && NT_CAST.close) NT_CAST.close();
+      if (window.NT_D4F) NT_D4F.close();
     }
     /* 11-13 옆 창은 화면을 떠나면 닫는다 */ if (v === 'rb' && !rbOn()) v = 'ents';
     if (v === 'pc' && sysOf() === 'dnd4e') v = 'd4pc';
