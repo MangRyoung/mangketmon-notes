@@ -275,6 +275,21 @@
 
   /* ----- 시트 고치기 · 새로 짜기: 노트 안의 제작기 창 ----- */
   const editSheet = id => window.NT_D4F.open({ title: '시트 · ' + D().row(id).name, q: D().sheetQ(D().row(id).id, '&edit=1') });
+  /* 12-18 망령 「한장 보기 기능은 어딨어」: 시트 머리에서 바로 연다 — 제작기 시트 보기를 노트 창에 띄우고 그 안의 「한 장 요약」 단추를 대신 누른다(같은 주소라 손이 닿는다) */
+  function openOnePage(id) {
+    const r = D().row(id);
+    window.NT_D4F.open({ title: '한 장 요약 · ' + (r.name || ''), q: D().sheetQ(r.id), loaded: pressOnePage });
+  }
+  function pressOnePage(w, tries = 0) {
+    let b = null;
+    try {
+      b = w.document.querySelector('#teamSheet [data-ts=one]');
+    } catch (e) {
+      return;
+    }
+    if (b) return b.click();
+    if (tries < 40) setTimeout(() => pressOnePage(w, tries + 1), 250);
+  }
   function newSheet(pcId) {
     N().closeModal(true);
     let linked = false;
@@ -306,7 +321,7 @@
     const path = [D().ko(s, 'path'), D().ko(s, 'epic')].filter(Boolean).join(' · ');
     const tab = (k, l) => `<button type="button" class="${U.tab === k ? 'on' : ''}" data-d4="tab" data-k="${k}">${l}</button>`;
     return `<section class="d4sheet r-${roleKey(s)}"><header>${faceBox(p, r.name || p.name, '')}<div class="d4h"><h2>${esc(r.name || p.name)}</h2><p>${esc(D().subOf(r))}${path ? ' · ' + esc(path) : ''}</p><p class="small"><span class="d4role">${esc(roleName(s))}</span> ${esc(p.player ? '플레이어 ' + p.player : '')}${r.priv ? ' · 아직 팀에 올리지 않은 시트' : ''}</p></div>
-   <div class="d4acts">${window.NT_FAV ? NT_FAV.btn('pc', id, r.name) : ''}${N().visBadge((N().doc('pc', id) || {}).vis, 'pc', id)}${can ? `<button type="button" class="btn sm pri" data-d4="editsheet" data-id="${esc(id)}">시트 고치기</button><button type="button" class="btn sm ghost" data-d4="link" data-id="${esc(id)}">다른 시트 잇기</button>` : ''}${N().gm() ? `<button type="button" class="btn sm ghost danger" data-d4="drop" data-id="${esc(id)}">자리 빼기</button>` : ''}</div></header>
+   <div class="d4acts">${window.NT_FAV ? NT_FAV.btn('pc', id, r.name) : ''}${N().visBadge((N().doc('pc', id) || {}).vis, 'pc', id)}<button type="button" class="btn sm" data-d4="onepage" data-id="${esc(id)}" title="제작기 「한 장 요약」 — PNG 저장 · 인쇄도">▤ 한 장 요약</button>${can ? `<button type="button" class="btn sm pri" data-d4="editsheet" data-id="${esc(id)}">시트 고치기</button><button type="button" class="btn sm ghost" data-d4="link" data-id="${esc(id)}">다른 시트 잇기</button>` : ''}${N().gm() ? `<button type="button" class="btn sm ghost danger" data-d4="drop" data-id="${esc(id)}">자리 빼기</button>` : ''}</div></header>
    <div class="seg d4tabs">${tab('fight', '전투')}${tab('story', '이야기')}${tab('full', '전체 시트')}</div>
    <div class="d4body" data-body>${U.tab === 'fight' ? fightHtml(id, r) : U.tab === 'story' ? storyHtml(id, r) : ''}</div></section>`;
   }
@@ -500,6 +515,7 @@
       bio: () => bioModal(id),
       link: () => linkModal(id),
       editsheet: () => editSheet(id),
+      onepage: () => openOnePage(id),
       newsheet: () => newSheet(id),
       team: teamModal,
       addall: addAll,
