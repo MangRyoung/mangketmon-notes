@@ -1,23 +1,37 @@
 /* ---------- 시노비가미 도안 (12-01 17:33 망령 「도안은 기본 도안을 푸키먼이 아니라 시노비답게 · PC 별로 핸드아웃/비밀 설정해서 배부하기 쉽게 ·
    페이즈 별로 일어날 이벤트 설정 · 프라이즈 · 혹은 에니그마」 → 17:35 결정: 배부 = 시트에 넣기 + 웹툴 귓속말 둘 다 / 페이즈 = 도입 → 메인(사이클 1~n) → 클라이맥스 → 에필로그 /
    프라이즈 · 에니그마 = 이름 · 공개 글 · 비밀 · 지금 가진 사람) ----------
-   캠페인 문서 kind 'sgplan' · id 'main' · **vis 'gm' (GM 만 쓰고 읽는다 — 비밀 글이 들어 있다)**:
+   캠페인 문서 kind 'sgplan' · id 'main'(첫 시나리오) 또는 uid('p') · **vis 'gm' (GM 만 쓰고 읽는다 — 비밀 글이 들어 있다)**:
      {title, cycles, events:{intro:[{n,text}], c1:[…], …, climax:[…], epilogue:[…]},
       handouts:{[pc id]:{mission, secret}}, prizes:[{n,pub,secret,holder}], enigmas:[{n,pub,secret,holder}]}
    「시트에 넣기」는 닌자 시트의 사명 · 비밀 칸을 고친다(NT_SG.handout — 온 시트는 그 PL 과 GM 만, 공개 사본은 pubOf 가 거른다).
-   웹툴 귓속말 배부는 이어 둔 웹툴 시노비 방(js/sg_room/10_plan.js)이 이 문서를 읽어서 한다. */
+   웹툴 귓속말 배부는 이어 둔 웹툴 시노비 방(js/sg_room/10_plan.js)이 이 문서를 읽어서 한다.
+   12-18 망령 「도안에 시나리오 한개밖에 만들어지지 않아요. +버튼과 지우기 버튼」: 시나리오 하나 = 문서 하나. 위 막대에서 고르고 ＋ 새로 · 지우기.
+   웹툴 방은 방마다 쓸 도안을 고른다(방 상태 battle.sg.plan = 문서 id). */
 'use strict';
 (() => {
   const N = () => window.NT;
   const { $, esc } = window.NT;
   const KIND = 'sgplan';
-  const ID = 'main';
-  const U = { draft: null };
+  const FIRST_ID = 'main';
+  /* cur = 보고 있는 시나리오 문서 id · draft = 저장 전 글(cur 의 것) */
+  const U = { cur: null, draft: null };
   let ROOT = null;
   /* 12-13 망령 「메인페이즈 사이클 수가 1은 설정이 안되네요」: 1사이클 시나리오도 고를 수 있게 1부터 */
   const CYCLES = [1, 2, 3, 4, 5, 6];
   const blank = () => ({ title: '', cycles: 3, events: {}, handouts: {}, prizes: [], enigmas: [] });
-  const stored = () => Object.assign(blank(), N().data(KIND, ID) || {});
+  /* 저장된 시나리오들: 첫 시나리오(main)가 맨 앞, 나머지는 만든 차례(updated 순이 아니라 id 순 — 저장할 때마다 자리가 바뀌지 않게) */
+  const plans = () =>
+    N()
+      .list(KIND)
+      .sort((a, b) => (a.id === FIRST_ID ? -1 : b.id === FIRST_ID ? 1 : (a.made || 0) - (b.made || 0)));
+  function curId() {
+    const all = plans();
+    if (U.cur && (U.draft || all.some(plan => plan.id === U.cur))) return U.cur;
+    U.cur = all.length ? all[0].id : FIRST_ID;
+    return U.cur;
+  }
+  const stored = () => Object.assign(blank(), N().data(KIND, curId()) || {});
   const planOf = () => U.draft || stored();
   function draftOf() {
     if (!U.draft) U.draft = N().clone(stored());
@@ -75,6 +89,16 @@
     const rows = plan[listKey] || [];
     return `<div class="sgsec"><b>${name}</b><span class="small dim">${hint} · ${rows.length}개</span><span class="sp"></span><button type="button" class="btn xs" data-bxadd="${listKey}">＋ ${name}</button></div>${rows.map((row, i) => boxRowHtml(plan, listKey, secretLabel, row, i)).join('') || '<div class="sgnone">아직 없어요</div>'}`;
   }
+  const planName = (plan, i) => plan.title || `제목 없는 시나리오 ${i + 1}`;
+  /* 시나리오 고르기 · ＋ 새 시나리오 · 지우기 */
+  function pickerHtml() {
+    const all = plans();
+    const cur = curId();
+    const options = all.map((plan, i) => `<option value="${esc(plan.id)}" ${plan.id === cur ? 'selected' : ''}>${esc(planName(plan, i))}</option>`);
+    if (!all.some(plan => plan.id === cur))
+      options.push(`<option value="${esc(cur)}" selected>${esc(planOf().title || '새 시나리오')} (저장 전)</option>`);
+    return `<div class="sgsec"><b>시나리오</b><select data-pick title="고칠 시나리오를 골라요">${options.join('')}</select><span class="small dim">${all.length}개 · 웹툴 방에서는 방마다 쓸 도안을 골라요</span><span class="sp"></span><button type="button" class="btn xs" data-plannew>＋ 새 시나리오</button><button type="button" class="btn xs ghost" data-plandel>지우기</button></div>`;
+  }
   function planHtml() {
     const plan = planOf();
     const dirty = !!U.draft;
@@ -83,6 +107,7 @@
       .map(pc => handoutHtml(plan, pc))
       .join('');
     return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small">GM 만 보는 화면이에요 — 비밀 글은 PL 에게 안 보여요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>
+    ${pickerHtml()}
     <div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field('시나리오 제목', `<input type="text" class="sgbig" data-pf="title" value="${esc(plan.title || '')}">`, 'w2')}${field('메인 페이즈 사이클 수', `<select data-pf="cycles">${cycles}</select>`)}</div>
     <div class="sgsec"><b>핸드아웃</b><span class="small dim">PC ${pcs().length}명 · 「시트에 넣기」는 닌자 시트에, 귓속말 배부는 이어 둔 웹툴 방의 「도안」에서</span><span class="sp"></span><button type="button" class="btn xs" data-handall>모두 시트에 넣기</button></div>
     ${hands || '<div class="sgnone">닌자 시트(PC)가 아직 없어요</div>'}
@@ -107,14 +132,14 @@
     ROOT = el;
     el.onclick = onClick;
     el.oninput = onInput;
-    el.onchange = onInput;
+    el.onchange = onChange;
     paint();
   }
 
   /* ----- 저장 · 배부 ----- */
   async function save() {
     if (!U.draft) return true;
-    if (!(await N().put(KIND, ID, U.draft, 'gm'))) return false;
+    if (!(await N().put(KIND, curId(), U.draft, 'gm'))) return false;
     U.draft = null;
     N().toast('저장했어요 — 이어 둔 웹툴 방의 「도안」에서도 보여요');
     N().render();
@@ -134,6 +159,35 @@
     N().render();
   }
 
+  /* ----- 시나리오 고르기 · 새로 · 지우기 ----- */
+  async function leaveDraft() {
+    return !U.draft || N().confirmBox('저장하지 않은 글이 있어요. 버리고 넘어갈까요?', '버리기');
+  }
+  async function pickPlan(id) {
+    if (id === curId()) return;
+    if (!(await leaveDraft())) return paint();
+    U.cur = id;
+    U.draft = null;
+    paint();
+  }
+  async function newPlan() {
+    if (!(await leaveDraft())) return;
+    U.cur = N().uid('p');
+    U.draft = Object.assign(blank(), { made: Date.now() });
+    paint();
+  }
+  async function deletePlan() {
+    const id = curId();
+    const saved = plans().some(plan => plan.id === id);
+    const name = planOf().title || '제목 없는 시나리오';
+    if (!(await N().confirmBox(`「${name}」 도안을 지울까요? 이 도안을 쓰던 웹툴 방은 남은 도안 중 첫 번째를 보여 줘요.`, '지우기'))) return;
+    if (saved && !(await N().del(KIND, id))) return;
+    U.cur = null;
+    U.draft = null;
+    N().toast(`「${name}」 도안을 지웠어요`);
+    N().render();
+  }
+
   /* ----- 누르기 · 적기 ----- */
   function onClick(e) {
     const b = e.target.closest('button');
@@ -146,6 +200,8 @@
     }
     if (D.hand) return handOut([D.hand]);
     if (D.handall != null) return handOut(pcs().map(pc => pc.id));
+    if (D.plannew != null) return newPlan();
+    if (D.plandel != null) return deletePlan();
     const plan = draftOf();
     if (D.evadd) {
       plan.events[D.evadd] = (plan.events[D.evadd] || []).concat({ n: '', text: '' });
@@ -160,8 +216,13 @@
     } else return;
     paint();
   }
+  function onChange(e) {
+    if (e.target.dataset.pick != null) return pickPlan(e.target.value);
+    onInput(e);
+  }
   function onInput(e) {
     const D = e.target.dataset;
+    if (D.pick != null) return;
     const value = e.target.value;
     if (D.pf) draftOf()[D.pf] = D.pf === 'cycles' ? +value : value;
     else if (D.ev) {
