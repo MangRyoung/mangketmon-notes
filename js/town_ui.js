@@ -70,7 +70,16 @@
     ['well', '우물'],
     ['home', '집'],
     ['market', '장터'],
-    ['song', '돌 원']
+    ['song', '돌 원'],
+    /* 12-18 망령 「꾸미기는 건물 종류 더 늘려줘」 */
+    ['lodge', '여관'],
+    ['store', '창고'],
+    ['shrine', '사당'],
+    ['kitchen', '부엌'],
+    ['mill', '방앗간'],
+    ['workshop', '공방'],
+    ['hall', '회관'],
+    ['gate', '방책 문']
   ];
   const ART_MAX = { green: 3, forge: 3, cure: 3 }; /* 적지 않은 것은 2단계까지 그려 두었다 */
   const artUrl = (f, lv) => {

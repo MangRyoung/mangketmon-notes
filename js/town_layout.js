@@ -38,7 +38,24 @@
     ['bridge', '다리', 12],
     ['boat', '배', 6],
     ['cart', '수레', 11],
-    ['logs', '통나무', 5]
+    ['logs', '통나무', 5],
+    /* 12-18 망령 「장식도 좀 더 있으면 좋고」 */
+    ['bush', '덤불', 7],
+    ['hay', '건초 더미', 6],
+    ['barrels', '통 더미', 6],
+    ['crates', '상자 더미', 6],
+    ['laundry', '빨랫줄', 10],
+    ['totem', '토템', 5],
+    ['sign', '이정표', 6],
+    ['bench', '긴 의자', 6],
+    ['stump', '그루터기', 6],
+    ['steps', '디딤돌', 10],
+    ['wood', '장작 더미', 8],
+    ['scare', '허수아비', 6],
+    ['hive', '벌통', 6],
+    ['bed', '꽃밭', 9],
+    ['ring', '버섯 고리', 9],
+    ['banner', '깃발', 6]
   ];
   const decoUrl = d => d.img || (d.art ? `img/town/deco_${d.art}.webp` : '');
   const decoName = d => (DECO.find(x => x[0] === d.art) || [0, '내 그림'])[1];
