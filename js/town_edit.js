@@ -5,7 +5,7 @@
   const N = () => window.NT;
   const { $, esc } = window.NT;
   const T = () => N().MOD.town;
-  const S = { id: '', tab: 'base', town: null, sec: null, vis: 'gm', open: {}, sp: '' };
+  const S = { id: '', tab: 'base', town: null, sec: null, vis: 'gm', open: {}, sp: '', on: false, timer: 0, state: '' };
 
   const PH_OPT = [
     ['', '언제나'],
@@ -177,23 +177,6 @@
     if (F[0] === 'quest' && f) return Object.assign(x, { fac: f.id, to: (+f.lv || 0) + 1 });
     return Object.assign(x, { sp: S.sp });
   }
-  function spotBarHtml() {
-    const L = T().spotsOf(S.town);
-    return `<div class="row te-spf"><label class="lbl">장소만 보기<select data-spf><option value="">전체</option>${L.map(
-      x => `<option value="${esc(x.id)}" ${x.id === S.sp ? 'selected' : ''}>${esc((x.num ? x.num + '. ' : '') + (x.name || '장소'))}</option>`
-    ).join('')}</select></label>${S.sp ? '<small class="dim">이 장소에 딸린 것만 보여요. 새로 더하면 이 장소로 들어가요.</small>' : ''}</div>`;
-  }
-
-  /* 열쇠가 @ 로 시작하는 칸은 GM 만 볼 글 — sec.q[<줄 id>] 에 둔다 */
-  const getField = (x, k) => (k[0] === '@' ? ((S.sec.q || {})[x.id] || {})[k.slice(1)] : x[k]);
-  function setField(x, k, v) {
-    if (k[0] !== '@') x[k] = v;
-    else {
-      S.sec.q = S.sec.q || {};
-      (S.sec.q[x.id] = S.sec.q[x.id] || {})[k.slice(1)] = v;
-    }
-  }
-
   /* ----- 그리기 ----- */
   /* 시설 그림: 빈터(0)부터 단계마다 한 장. 올리지 않은 단계는 앞 단계 그림이나 기본 그림을 쓴다 */
   function imgsHtml(x, i, label) {
@@ -205,7 +188,7 @@
     };
     return `<div class="lbl wide">${label}<div class="te-imgs">${Array.from({ length: n + 1 }, (_, lv) => cell(lv)).join('')}</div></div>`;
   }
-  async function upload(el, m) {
+  async function upload(el) {
     const [i, lv] = el.dataset.up.split('|').map(Number);
     const f = el.files[0];
     if (!f) return;
@@ -215,17 +198,17 @@
       x.imgs = x.imgs || [];
       for (let k = 0; k < lv; k++) x.imgs[k] = x.imgs[k] || '';
       x.imgs[lv] = u;
-      m.parentElement._dirty = 1;
-      paint(m);
+      later();
+      N().render();
     } catch (e) {
       N().toast('올리지 못했어요: ' + e.message);
     }
   }
-  function inputHtml(x, i, [k, label, type, extra]) {
+  function inputHtml(F, x, i, [k, label, type, extra]) {
     const got = getField(x, k);
     const v = got == null ? '' : got;
     if (k[0] === '@') label = `<em class="te-sec">${label}</em>`;
-    const at = `data-f="${k}" data-i="${i}"`;
+    const at = `data-t="${F[0]}" data-f="${k}" data-i="${i}"`;
     if (type === 'area')
       return `<label class="lbl wide">${label}<textarea rows="${{ lvs: 3, chk: 5, '@t': 4 }[k] || 2}" ${at} placeholder="${esc(extra || '')}">${esc(v)}</textarea></label>`;
     if (type === 'sel')
@@ -238,9 +221,10 @@
   }
   function rowHtml(F, x, i) {
     const name = x.n || x.t || '이름 없음';
-    const sp = x.sp && N().data('spots', x.sp);
-    return `<details class="te-row" data-row="${esc(x.id)}" ${S.open[x.id] ? 'open' : ''}><summary><b>${esc(name)}</b>${sp ? `<small>${esc(sp.name)}</small>` : ''}${x.done ? '<small>일어남</small>' : ''}<span class="sp"></span>
-   <button type="button" class="btn xs ghost" data-mv="${i}" ${i ? '' : 'disabled'} title="위로">↑</button><button type="button" class="btn xs ghost danger" data-rm="${i}">지우기</button></summary><div class="te-grid">${F[5].map(f => inputHtml(x, i, f)).join('')}</div></details>`;
+    const sp = !S.sp && x.sp && N().data('spots', x.sp);
+    const lvl = F[0] === 'fac' ? `<small>${+x.lv || 0}단계</small>` : '';
+    return `<details class="te-row" data-row="${esc(x.id)}" ${S.open[x.id] ? 'open' : ''}><summary><b>${esc(name)}</b>${lvl}${sp ? `<small>${esc(sp.name)}</small>` : ''}${x.done ? '<small>일어남</small>' : ''}<span class="sp"></span>
+   <button type="button" class="btn xs ghost" data-t="${F[0]}" data-mv="${i}" ${i ? '' : 'disabled'} title="위로">↑</button><button type="button" class="btn xs ghost danger" data-t="${F[0]}" data-rm="${i}" title="지우기">✕</button></summary><div class="te-grid">${F[5].map(f => inputHtml(F, x, i, f)).join('')}</div></details>`;
   }
   function baseHtml() {
     const t = S.town;
@@ -256,69 +240,154 @@
      .PHASES.map((p, i) => `<option value="${i}" ${i === (t.ph || 0) ? 'selected' : ''}>${p}</option>`)
      .join('')}</select></label>
    <label class="lbl">공개 범위${N().visSelect(S.vis, 'teVis', { noPl: true })}</label>
-   <label class="lbl wide">GM 메모 (GM 에게만)<textarea rows="6" data-memo>${esc(S.sec.t || '')}</textarea></label></div>
-   <p class="small dim">장소를 더하거나 핀을 옮기고 그림을 바꾸는 것은 지도 탭에서 해요. 마을을 공개할 때는 그 지도와 장소도 같이 공개해야 PL 에게 보여요.</p>`;
+   <label class="lbl wide">GM 메모 (GM 에게만)<textarea rows="8" data-memo>${esc(S.sec.t || '')}</textarea></label></div>
+   <p class="small dim">장소를 더하거나 옮기고 이름 · 그림을 바꾸는 것은 「꾸미기」에서 해요.</p>
+   <div class="row"><span class="sp"></span><button type="button" class="btn xs ghost danger" data-drop>마을 지우기</button></div>`;
   }
   const tabsHtml = () =>
     `<div class="seg te-tabs">${[['base', '기본']]
       .concat(FIELDS)
       .map(([k, n, src, list]) => {
-        const F = FIELDS.find(x => x[0] === k);
-        const c = list ? (holder(src)[list] || []).filter(x => atSpot(F, x)).length : 0;
+        const c = list ? (holder(src)[list] || []).length : 0;
         return `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}${c ? ` <i>${c}</i>` : ''}</button>`;
       })
       .join('')}</div>`;
-  function bodyHtml() {
-    const F = FIELDS.find(x => x[0] === S.tab);
-    if (!F) return baseHtml();
+  function listHtml(F, add) {
     const L = holder(F[2])[F[3]] || [];
     const rows = L.map((x, i) => (atSpot(F, x) ? rowHtml(F, x, i) : '')).join('');
-    return `<p class="small dim">${esc(F[4])}</p>${rows || (S.sp && hasSpot(F) ? '<p class="dim">이 장소엔 아직 없어요.</p>' : '')}<button type="button" class="btn sm" data-add>+ ${esc(F[1])}</button>`;
+    return `${rows}<button type="button" class="btn xs" data-t="${F[0]}" data-add>+ ${esc(add || F[1])}</button>`;
   }
-  function paint(m) {
-    $('.te-body', m).innerHTML = spotBarHtml() + tabsHtml() + bodyHtml();
+  /* 장소를 골랐을 때: 그 장소에 딸린 시설 · 퀘스트 · 할 일 · 인연 · 다가올 일을 한 칸에 */
+  const SPOT_TABS = ['fac', 'quest', 'act', 'bond', 'ev'];
+  function spotHtml() {
+    const s = N().data('spots', S.sp) || {};
+    return `<h3 class="te-spname">${esc(s.name || '장소')}</h3>${s.summary ? `<p class="small dim">${esc(s.summary)}</p>` : ''}${SPOT_TABS.map(k => {
+      const F = FIELDS.find(x => x[0] === k);
+      return `<section class="te-sec-box"><h4>${esc(F[1])}</h4>${listHtml(F)}</section>`;
+    }).join(
+      ''
+    )}<p class="small dim">이름 · 설명 · 자리는 「꾸미기」에서 장소를 눌러 고쳐요. 마을 전체 것은 지도 빈 곳을 누르거나 아래 단추로.</p><button type="button" class="btn xs ghost" data-tspot="">마을 전체 보기</button>`;
   }
+  function wholeHtml() {
+    const F = FIELDS.find(x => x[0] === S.tab);
+    return tabsHtml() + (F ? `<p class="small dim">${esc(F[4])}</p>${listHtml(F)}` : baseHtml());
+  }
+
+  /* ----- 고치기 (오른쪽 칸) -----
+     12-18 망령 「마을 고치기는 진짜 파멸적」: 따로 뜨는 창을 걷고, 마을 화면 오른쪽 칸에서 바로 고친다. 적으면 잠시 뒤 저절로 저장.
+     지도의 장소를 누르면 그 장소 것만, 아무것도 안 고르면 탭(기본 · 자원 · …)으로 마을 전체 */
+  const isOn = () => !!S.on;
+  function panelHtml(t, spot) {
+    if (S.id !== t.id) load(t.id);
+    S.sp = spot || '';
+    return `<div class="te-panel" data-tep><div class="row tl-head"><h3>고치기</h3><span class="sp"></span><small class="dim te-state">${esc(S.state || '')}</small><button type="button" class="btn sm pri" data-tedit>끝내기</button></div>${S.sp ? spotHtml() : wholeHtml()}</div>`;
+  }
+  function load(id) {
+    const d = N().doc('town', id);
+    Object.assign(S, { id, town: N().clone(d.data), sec: N().clone(N().data('sec', 'town:' + id) || {}), vis: d.vis, open: {}, state: '' });
+  }
+  /* tab · row 를 주면 그 탭의 그 줄을 편 채로. o.sp = 그 장소 · o.add = 새 줄 하나를 더해 편 채로 */
+  function open(id, tab, row, o = {}) {
+    if (!N().doc('town', id) || !N().gm()) return;
+    if (window.NT_TOWN_LAYOUT.isOn()) window.NT_TOWN_LAYOUT.click({ id }, 'off');
+    load(id);
+    S.on = true;
+    S.tab = tab || 'base';
+    S.sp = o.sp || '';
+    if (row) S.open[row] = true;
+    const F = o.add && FIELDS.find(x => x[0] === S.tab);
+    if (F) {
+      const x = freshRow(F);
+      (holder(F[2])[F[3]] = holder(F[2])[F[3]] || []).push(x);
+      S.open[x.id] = true;
+      later();
+    }
+    T().showSpot(S.sp);
+    N().render();
+  }
+  async function close() {
+    await flush();
+    S.on = false;
+    N().render();
+  }
+  const toggle = id => (S.on ? close() : open(id));
+
+  /* ----- 저장: 적고 0.8초 쉬면 ----- */
+  function later() {
+    clearTimeout(S.timer);
+    S.state = '저장 기다리는 중…';
+    S.timer = setTimeout(flush, 800);
+  }
+  async function flush() {
+    if (!S.timer) return;
+    clearTimeout(S.timer);
+    S.timer = 0;
+    const { id, town, sec, vis } = S;
+    const ok = await N().put('town', id, N().clone(town), vis);
+    if (ok && ((sec.ev || []).length || sec.t || sec.q)) await N().put('sec', 'town:' + id, N().clone(sec), 'gm');
+    S.state = ok ? '저장했어요' : '저장 못 했어요';
+    const el = $('.te-state');
+    if (el) el.textContent = S.state;
+    const bad = unknownNames(town);
+    if (bad.length) N().toast(`자원 목록에 없는 이름이 있어요: ${bad.join(', ')} — 그 값은 셈에서 빠져요`);
+  }
+  const typing = () => {
+    const a = document.activeElement;
+    return isOn() && a && a.closest && a.closest('[data-tep]') && /INPUT|TEXTAREA|SELECT/.test(a.tagName);
+  };
 
   /* ----- 적은 것 받기 ----- */
   const NUMS = { num: true };
+  const fieldsOf = el => FIELDS.find(x => x[0] === (el.dataset.t || S.tab));
   function onInput(e) {
     const el = e.target;
-    if (el.dataset.up) return;
-    if (el.matches('[data-spf]')) {
-      S.sp = el.value;
-      return paint(el.closest('.modal'));
-    }
+    if (!el.closest('[data-tep]') || el.dataset.up) return;
     if (el.matches('[data-memo]')) S.sec.t = el.value;
     else if (el.id === 'teVis') S.vis = el.value;
     else if (el.dataset.b) S.town[el.dataset.b] = ['day', 'ph', 'plv'].includes(el.dataset.b) ? +el.value : el.value;
     else if (el.dataset.f) {
-      const F = FIELDS.find(x => x[0] === S.tab);
+      const F = fieldsOf(el);
       const f = F[5].find(x => x[0] === el.dataset.f);
       const x = holder(F[2])[F[3]][+el.dataset.i];
       setField(x, f[0], f[2] === 'chk' ? el.checked : NUMS[f[2]] && el.value !== '' ? +el.value : el.value);
-    }
+    } else return;
+    later();
   }
-  function onClick(e, m) {
-    const b = e.target.closest('button');
-    if (!b) return;
-    const F = FIELDS.find(x => x[0] === S.tab);
+  function onClick(e) {
+    const b = e.target.closest('[data-tep] button');
+    if (!b) return false;
+    const F = fieldsOf(b);
     const L = F && (holder(F[2])[F[3]] = holder(F[2])[F[3]] || []);
     if (b.dataset.tab) S.tab = b.dataset.tab;
     else if (b.hasAttribute('data-add')) {
       const x = freshRow(F);
       L.push(x);
       S.open[x.id] = true;
-    } else if (b.dataset.rm) L.splice(+b.dataset.rm, 1);
-    else if (b.dataset.mv) L.splice(+b.dataset.mv - 1, 0, L.splice(+b.dataset.mv, 1)[0]);
+    } else if (b.dataset.rm) {
+      e.preventDefault();
+      e.stopPropagation();
+      removeRow(L, +b.dataset.rm);
+      return true;
+    } else if (b.dataset.mv) L.splice(+b.dataset.mv - 1, 0, L.splice(+b.dataset.mv, 1)[0]);
     else if (b.dataset.noimg) {
       const [i, lv] = b.dataset.noimg.split('|').map(Number);
       L[i].imgs[lv] = '';
-    } else if (b.hasAttribute('data-save')) return save();
-    else if (b.hasAttribute('data-drop')) return drop();
-    else return;
+    } else if (b.hasAttribute('data-drop')) {
+      drop();
+      return true;
+    } else return false;
     e.preventDefault();
-    if (!b.dataset.tab) m.parentElement._dirty = 1;
-    paint(m);
+    e.stopPropagation();
+    if (!b.dataset.tab) later();
+    N().render();
+    return true;
+  }
+  async function removeRow(L, i) {
+    const x = L[i];
+    if ((x.n || x.t) && !(await N().confirmBox(`「${x.n || x.t}」을(를) 지울까요?`, '지우기'))) return;
+    L.splice(L.indexOf(x), 1);
+    later();
+    N().render();
   }
   /* 자원 이름을 잘못 적으면 조용히 빠지므로 저장할 때 알려 준다 */
   function unknownNames(t) {
@@ -341,62 +410,30 @@
       )
     ];
   }
-  async function save() {
-    const bad = unknownNames(S.town);
-    if (bad.length && !(await N().confirmBox(`자원 목록에 없는 이름이 있어요: ${bad.join(', ')}\n이대로면 그 값은 셈에서 빠져요.`, '그대로 저장')))
-      return;
-    const { id, town, sec, vis } = S;
-    if (!(await N().put('town', id, town, vis))) return;
-    if ((sec.ev || []).length || sec.t || sec.q) await N().put('sec', 'town:' + id, sec, 'gm');
-    N().closeModal();
-    N().toast('마을을 저장했어요');
-  }
   async function drop() {
     const { id, town } = S;
     if (!(await N().confirmBox(`「${town.name || '마을'}」을(를) 지울까요? 지도와 장소는 그대로 남아요.`, '지우기'))) return;
-    N().closeModal(true);
+    clearTimeout(S.timer);
+    S.timer = 0;
+    S.on = false;
     if (N().doc('sec', 'town:' + id)) await N().del('sec', 'town:' + id);
     await N().del('town', id);
     N().toastUndo('마을을 지웠어요');
   }
-  /* tab · row 를 주면 그 탭의 그 줄을 편 채로 연다. o.sp = 그 장소 것만 · o.add = 새 줄 하나를 더해 편 채로 */
-  function open(id, tab, row, o = {}) {
-    const d = N().doc('town', id);
-    if (!d || !N().gm()) return;
-    Object.assign(S, {
-      id,
-      tab: tab || 'base',
-      town: N().clone(d.data),
-      sec: N().clone(N().data('sec', 'town:' + id) || {}),
-      vis: d.vis,
-      open: row ? { [row]: true } : {},
-      sp: o.sp || ''
-    });
-    const F = o.add && FIELDS.find(x => x[0] === S.tab);
-    if (F) {
-      const x = freshRow(F);
-      (holder(F[2])[F[3]] = holder(F[2])[F[3]] || []).push(x);
-      S.open[x.id] = true;
-      row = x.id;
-    }
-    const m = N().openModal(
-      `<div class="mhead"><h2>마을 고치기</h2></div><div class="te-body"></div><div class="mfoot"><button type="button" class="btn ghost danger" data-drop>마을 지우기</button><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn pri" data-save>저장</button></div>`,
-      'wide town-edit'
-    );
-    if (F) m.parentElement._dirty = 1;
-    paint(m);
-    const at = row && $(`[data-row="${CSS.escape(row)}"]`, m);
-    if (at) at.scrollIntoView({ block: 'start' });
-    m.addEventListener('input', onInput);
-    m.addEventListener('change', e => (e.target.dataset.up ? upload(e.target, m) : onInput(e)));
-    m.addEventListener('click', e => onClick(e, m));
-    m.addEventListener(
+  function bind(el) {
+    if (el._teBound) return;
+    el._teBound = 1;
+    el.addEventListener('input', onInput);
+    el.addEventListener('change', e => (e.target.dataset.up ? upload(e.target) : onInput(e)));
+    el.addEventListener('click', e => onClick(e), true);
+    el.addEventListener('focusout', () => setTimeout(() => !typing() && S.dirtyView && ((S.dirtyView = 0), N().render()), 0));
+    el.addEventListener(
       'toggle',
       e => {
-        if (e.target.dataset.row) S.open[e.target.dataset.row] = e.target.open;
+        if (e.target.dataset && e.target.dataset.row) S.open[e.target.dataset.row] = e.target.open;
       },
       true
     );
   }
-  window.NT_TOWN_EDIT = { open };
+  window.NT_TOWN_EDIT = { open, close, toggle, isOn, panelHtml, bind, typing, skipped: () => (S.dirtyView = 1) };
 })();

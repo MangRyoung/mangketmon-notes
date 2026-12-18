@@ -18,6 +18,7 @@
   const WHO = () => window.NT_TOWN_PEOPLE; /* 판 위의 인물: js/town_people.js */
   const LAY = () => window.NT_TOWN_LAYOUT; /* 꾸미기 · 건물과 장식 · 길 그리기: js/town_layout.js */
   const Q = () => window.NT_TOWN_QUEST; /* 퀘스트: js/town_quest.js */
+  const EDIT = () => window.NT_TOWN_EDIT; /* 고치기 (오른쪽 칸): js/town_edit.js */
   const U = { town: '', spot: '', tab: 'today' };
   const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
@@ -349,6 +350,7 @@
     const who = WHO().cardHtml(t);
     if (who) return who;
     if (LAY().isOn()) return LAY().panelHtml(t);
+    if (EDIT().isOn()) return EDIT().panelHtml(t, U.spot);
     const s = U.spot && spotsOf(t).find(x => x.id === U.spot);
     if (s) return spotHtml(t, s);
     const cur = SIDE.find(x => x[0] === U.tab) || SIDE[0];
@@ -379,7 +381,7 @@
       : '';
     return `<div class="toolbar"><h2>마을</h2>${back}${L.length > 1 ? `<select data-tsel>${L.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name || '마을')}</option>`).join('')}</select>` : `<b class="tw-name">${esc(t.name || '마을')}</b>`}
    <span class="tw-when ${t.ph === 1 ? 'night' : ''}">${esc(when(t.day || 1, t.ph || 0))}</span>${g ? N().visBadge(t._vis, 'town', t.id) : ''}${g && t._vis === 'pub' && hiddenParts(t).length ? '<button type="button" class="btn xs" data-tshow title="지금은 PL 에게 지도나 장소가 안 보여요">지도 · 장소도 공개</button>' : ''}<span class="sp"></span>
-   ${g ? `<button type="button" class="btn sm ghost" data-tlay="${LAY().isOn() ? 'off' : 'on'}" title="건물 · 장식 · 길을 지도에서 바로 놓고 옮기고 지워요">${LAY().isOn() ? '꾸미기 끝' : '꾸미기'}</button><button type="button" class="btn sm ghost" data-tedit>고치기</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
+   ${g ? `<button type="button" class="btn sm ghost" data-tlay="${LAY().isOn() ? 'off' : 'on'}" title="건물 · 장식 · 길을 지도에서 바로 놓고 옮기고 지워요">${LAY().isOn() ? '꾸미기 끝' : '꾸미기'}</button><button type="button" class="btn sm ${EDIT().isOn() ? 'pri' : 'ghost'}" data-tedit title="퀘스트 · 시설 · 할 일 · 인연 · 다가올 일을 오른쪽 칸에서 바로 고쳐요">${EDIT().isOn() ? '고치기 끝' : '고치기'}</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
   }
   function emptyHtml() {
     return `<div class="toolbar"><h2>마을</h2></div><div class="empty">${N().gm() ? '머무는 마을을 만들면, 낮과 밤마다 PC가 어디서 무엇을 할지 지도 위에서 고를 수 있어요.<br>먼저 지도 탭에 마을 그림을 올리고 장소를 찍어 두면 편해요.<br><br><button type="button" class="btn pri" data-tnew>마을 만들기</button>' : '아직 공개된 마을이 없어요.'}</div>`;
@@ -387,6 +389,8 @@
   function render(el) {
     /* 끄는 중에 남의 저장이 들어와 다시 그려지면 손에서 놓친다 — 놓을 때 저장하며 다시 그린다 */
     if ((LAY().busy() || WHO().busy()) && $('.tw-stage', el)) return;
+    /* 고치기 칸에 적는 중이면 다시 그리지 않는다(글자를 놓친다) — 칸을 벗어날 때 그린다 */
+    if (EDIT().typing() && $('.tw-side', el)) return EDIT().skipped();
     const t = curTown();
     if (t) U.town = t.id;
     el.innerHTML = t
@@ -395,6 +399,7 @@
     el.onclick = e => N().ST.view === 'town' && onClick(e);
     if (t) WHO().bind(t);
     if (t && LAY().isOn()) LAY().bind(t);
+    if (t && N().gm()) EDIT().bind(el);
     const sel = $('[data-tsel]', el);
     if (sel)
       sel.onchange = () => {
@@ -592,15 +597,18 @@
     },
     tev: (t, v) => eventDone(t, v),
     tquest: (t, v) => Q().click(t, v),
-    tlay: (t, v) => LAY().click(t, v),
+    tlay: async (t, v) => {
+      if (v === 'on' && EDIT().isOn()) await EDIT().close();
+      LAY().click(t, v);
+    },
     twho: (t, v) => WHO().click(t, v),
     tperson: (t, v) => WHO().show(v),
     tend: t => settle(t),
     tshow: t => showParts(t),
-    tedit: t => window.NT_TOWN_EDIT.open(t.id),
+    tedit: t => EDIT().toggle(t.id),
     tspedit: (t, v) => {
       const [tab, sp, add] = v.split('|');
-      window.NT_TOWN_EDIT.open(t.id, tab, '', { sp, add: !!add });
+      EDIT().open(t.id, tab, '', { sp, add: !!add });
     },
     tup: (t, v) => {
       window.NT_MAP.selectMap(v);
@@ -631,14 +639,16 @@
     U.town = id;
     U.spot = '';
     N().render();
-    window.NT_TOWN_EDIT.open(id);
+    EDIT().open(id);
   }
   /* 지도 탭에서 마을 지도로 갈 때 (js/map_ui.js openTown) */
+  const showSpot = id => (U.spot = id || '');
   function selectTown(id) {
     U.town = id;
     U.spot = '';
   }
   N().MOD.town = {
+    showSpot,
     selectTown,
     render,
     spotsOf,
