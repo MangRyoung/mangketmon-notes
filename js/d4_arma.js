@@ -1,6 +1,6 @@
 /* ---------- D&D 4판 아르마 (12-19 망령 「제작기/세션노트에서 추가, 편집이 쉬웠으면 · PC들 UI에서 뭘 착용했는지 보기도 편하고」) ----------
    아르마 = 「운명의 대투기장」의 장비 카드. 무기 · 갑옷 · 목과 따로 슬롯에 낀다. 원본은 4판 제작기의 하우스룰 문서(kind dnd4e_house, id ID_HOUSE_ARMA_…).
-   · 낀 것: 시트 요약 sum.arma {max, used, list[{id, n 이름, p 부위, s 슬롯, t 한 줄 효과}]} — 캐릭터 카드 · 시트 전투 칸 · 한 장 요약에 보인다.
+   · 낀 것: 시트 요약 sum.arma {max, used, add, list[{id, n 이름, p 부위, s 슬롯, t 한 줄 효과, i 그림 주소}]} — 캐릭터 카드 · 시트 전투 칸 · 한 장 요약에 보인다.
      끼고 빼기는 제작기 시트(「시트 고치기」)에서 — 수치 · 파워가 같이 붙고 떨어진다.
    · 목록(GM 만): 보물 화면 아래. 새로 만들기 · 고치기는 노트 안의 제작기 창(?arma=…), 저장하면 다시 읽는다. */
 'use strict';
@@ -39,13 +39,18 @@
     return p === '없음' ? '' : p;
   };
   const part = p => `<span class="d4ar-p">${esc(p || '부위 없음')}</span>`;
+  /* 12-19 그림: 제작기 저장소 그림(img/arma/…)은 제작기 주소 기준, GM 이 올린 것은 그림 저장소 주소 그대로 */
+  const picUrl = u => (u && /^img\//.test(u) ? D().URL4 + u : u || '');
+  const pic = (u, cls) => (u ? `<img class="${cls}" src="${esc(picUrl(u))}" alt="" loading="lazy">` : '');
 
   /* ----- 낀 것 (시트 요약) ----- */
   const wornOf = s => (s && s.arma) || null;
   function wornBox(s, can, id) {
     const A = wornOf(s);
     if (!A) return '';
-    const rows = A.list.map(x => `<li>${part(x.p)}<div><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</div></li>`).join('');
+    const rows = A.list
+      .map(x => `<li>${pic(x.i, 'd4ar-i')}${part(x.p)}<div><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</div></li>`)
+      .join('');
     const edit = can
       ? `<button type="button" class="btn xs" data-d4="editsheet" data-id="${esc(id)}" title="제작기 시트의 아르마 칸에서 끼고 빼요">끼고 빼기</button>`
       : '';
@@ -55,7 +60,7 @@
   function chips(s) {
     const A = wornOf(s);
     if (!A) return '';
-    return `<div class="d4ar-chips" title="아르마 ${A.used} / ${A.max} 슬롯">${A.list.map(x => `<span>${esc(x.n)}</span>`).join('')}</div>`;
+    return `<div class="d4ar-chips" title="아르마 ${A.used} / ${A.max} 슬롯">${A.list.map(x => `<span>${pic(x.i, 'd4ar-ic')}${esc(x.n)}</span>`).join('')}</div>`;
   }
 
   /* ----- 목록 (GM) ----- */
@@ -85,7 +90,7 @@
       sp['장비 조건'] ? '조건: ' + sp['장비 조건'] : '',
       e.set ? '' : '모든 세팅 공통'
     ].filter(Boolean);
-    return `<li class="d4lt" data-id="${esc(e.id)}">${part(partOf(e))}<div><b>${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${effect(e) ? `<p>${esc(effect(e))}</p>` : ''}</div><span class="ac"><button type="button" class="btn xs ghost" data-ar="edit">고치기</button></span></li>`;
+    return `<li class="d4lt" data-id="${esc(e.id)}">${pic(e.img, 'd4ar-i')}${part(partOf(e))}<div><b>${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${effect(e) ? `<p>${esc(effect(e))}</p>` : ''}</div><span class="ac"><button type="button" class="btn xs ghost" data-ar="edit">고치기</button></span></li>`;
   }
   function gmBox() {
     if (!N().gm()) return '';
