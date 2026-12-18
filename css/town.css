@@ -221,7 +221,7 @@ html[data-lt] .town .tw-main .tw-stage.night>img.tw-art.lit{filter:brightness(.9
 .tw-stage:not(.lay)>img.tw-art[data-at^="spot|"]{pointer-events:auto;cursor:pointer}
 .tw-stage:not(.lay)>img.tw-art[data-at^="spot|"]:hover{filter:drop-shadow(0 0 4px rgba(255,240,200,.9))}
 /* 12-18 고치기를 오른쪽 칸에서 (js/town_edit.js panelHtml) */
-.tw-main:has(.te-panel){grid-template-columns:minmax(0,1fr) 480px}
+.tw-main:has(.te-panel){grid-template-columns:minmax(0,1fr) minmax(520px,42%)}
 .te-panel{max-height:calc(100dvh - 150px);overflow:auto;padding-right:4px}
 .te-panel .te-tabs{display:flex;flex-wrap:wrap}
 .te-panel .te-tabs button{padding:4px 9px;font-size:12px}
@@ -229,5 +229,13 @@ html[data-lt] .town .tw-main .tw-stage.night>img.tw-art.lit{filter:brightness(.9
 .te-sec-box{margin:10px 0 4px;padding-top:6px;border-top:1px solid var(--line)}
 .te-sec-box h4{margin:0 0 6px;font-size:13px;color:var(--fg2)}
 .te-state{margin-right:6px}
-.te-panel .te-grid .lbl{flex:1 1 190px}
+.te-panel .te-grid .lbl{flex:1 1 150px;font-size:12px;color:var(--fg2)}
+.te-panel .te-grid .lbl.num{flex:0 1 110px}
+.te-panel .te-grid .lbl.wide{flex:1 1 100%}
+.te-panel textarea{field-sizing:content;min-height:4.2em;max-height:45vh;line-height:1.5}
+.te-panel ::placeholder{font-style:italic;opacity:.45}
+.te-panel .te-row summary small{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.te-panel .te-row summary b{white-space:nowrap}
+.te-panel .te-row[open]{border-color:var(--red2);background:rgba(255,255,255,.025)}
+.te-panel .te-row[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}
 @media(max-width:900px){.tw-main:has(.te-panel){grid-template-columns:1fr}.te-panel{max-height:none}}

@@ -214,27 +214,61 @@
       N().toast('올리지 못했어요: ' + e.message);
     }
   }
+  /* 12-18 망령 「여전히 가시성이 엉망」: 그 줄에 상관없는 칸은 숨긴다 — [탭.열쇠] = 보일 때. 이 칸들을 바꾸면 줄을 다시 그린다 */
+  const WHEN = {
+    'quest.sp': x => !x.fac,
+    'quest.chk': x => x.kind !== 'enc',
+    'quest.goal': x => x.kind !== 'enc',
+    'quest.miss': x => x.kind !== 'enc',
+    'quest.cost': x => x.kind !== 'enc',
+    'quest.@enc': x => x.kind === 'enc',
+    'act.flv': x => !!x.fac,
+    'ev.bv': x => !!x.bond,
+    'ev.gv': x => !!x.gauge,
+    'ev.fl': x => !!x.fac
+  };
+  const REDRAW = { kind: 1, fac: 1, bond: 1, gauge: 1, n: 0 };
+  const shown = (F, x, f) => !WHEN[F[0] + '.' + f[0]] || WHEN[F[0] + '.' + f[0]](x);
+  /* 접힌 줄에서도 요점이 보이게 */
+  const nameOf = (L, id) => ((L || []).find(y => y.id === id) || {}).n || '';
+  const GIST = {
+    quest: x => [nameOf(S.town.fac, x.fac) && `${nameOf(S.town.fac, x.fac)} → ${+x.to || 1}단계`, x.kind === 'enc' ? '조우' : '기술 도전'],
+    fac: x => [`${+x.lv || 0}단계`, T().levels(x).length + '단계까지'],
+    act: x => [['언제나', '낮', '밤'][x.ph === '' || x.ph == null ? 0 : +x.ph + 1], x.chk, x.gain && '+ ' + x.gain],
+    bond: x => [`${+x.v || 0} / ${+x.max || 5}`],
+    res: x => [`${+x.v || 0}`, x.day && `하루 ${x.day}`],
+    gauge: x => [`${+x.v || 0} / ${+x.max || 5}`],
+    ev: x => [x.day && `${x.day}일째부터`, x.done && '일어남']
+  };
+  /* 짧은 칸 먼저, 긴 글은 아래에 넓게 */
+  const LONG = { area: 1, imgs: 1 };
+  const ordered = F => F[5].filter(f => !LONG[f[2]]).concat(F[5].filter(f => LONG[f[2]]));
   function inputHtml(F, x, i, [k, label, type, extra]) {
     const got = getField(x, k);
     const v = got == null ? '' : got;
     if (k[0] === '@') label = `<em class="te-sec">${label}</em>`;
     const at = `data-t="${F[0]}" data-f="${k}" data-i="${i}"`;
     if (type === 'area')
-      return `<label class="lbl wide">${label}<textarea rows="${{ lvs: 3, chk: 5, '@t': 4 }[k] || 2}" ${at} placeholder="${esc(extra || '')}">${esc(v)}</textarea></label>`;
+      return `<label class="lbl wide">${label}<textarea rows="3" ${at} placeholder="${extra ? '예: ' + esc(extra) : ''}">${esc(v)}</textarea></label>`;
     if (type === 'sel')
       return `<label class="lbl">${label}<select ${at}>${extra()
         .map(([a, b]) => `<option value="${esc(a)}" ${String(v) === String(a) ? 'selected' : ''}>${esc(b)}</option>`)
         .join('')}</select></label>`;
     if (type === 'imgs') return imgsHtml(x, i, label);
     if (type === 'chk') return `<label class="chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${label}</label>`;
-    return `<label class="lbl ${type}">${label}<input type="${type === 'num' ? 'number' : 'text'}" ${at} value="${esc(v)}" placeholder="${esc(extra || '')}"></label>`;
+    return `<label class="lbl ${type}">${label}<input type="${type === 'num' ? 'number' : 'text'}" ${at} value="${esc(v)}" placeholder="${extra ? '예: ' + esc(extra) : ''}"></label>`;
   }
   function rowHtml(F, x, i) {
     const name = x.n || x.t || '이름 없음';
     const sp = !S.sp && x.sp && N().data('spots', x.sp);
-    const lvl = F[0] === 'fac' ? `<small>${+x.lv || 0}단계</small>` : '';
-    return `<details class="te-row" data-row="${esc(x.id)}" ${S.open[x.id] ? 'open' : ''}><summary><b>${esc(name)}</b>${lvl}${sp ? `<small>${esc(sp.name)}</small>` : ''}${x.done ? '<small>일어남</small>' : ''}<span class="sp"></span>
-   <button type="button" class="btn xs ghost" data-t="${F[0]}" data-mv="${i}" ${i ? '' : 'disabled'} title="위로">↑</button><button type="button" class="btn xs ghost danger" data-t="${F[0]}" data-rm="${i}" title="지우기">✕</button></summary><div class="te-grid">${F[5].map(f => inputHtml(F, x, i, f)).join('')}</div></details>`;
+    const gist = (GIST[F[0]] ? GIST[F[0]](x) : []).filter(Boolean).concat(sp ? [sp.name] : []);
+    return `<details class="te-row" data-row="${esc(x.id)}" ${S.open[x.id] ? 'open' : ''}><summary><b>${esc(name)}</b><small>${esc(gist.join(' · '))}</small><span class="sp"></span>
+   <button type="button" class="btn xs ghost" data-t="${F[0]}" data-mv="${i}" ${i ? '' : 'disabled'} title="위로">↑</button><button type="button" class="btn xs ghost danger" data-t="${F[0]}" data-rm="${i}" title="지우기">✕</button></summary><div class="te-grid">${ordered(
+     F
+   )
+     .filter(f => shown(F, x, f))
+     .map(f => inputHtml(F, x, i, f))
+     .join('')}</div></details>`;
   }
   function baseHtml() {
     const t = S.town;
@@ -360,8 +394,17 @@
       const f = F[5].find(x => x[0] === el.dataset.f);
       const x = holder(F[2])[F[3]][+el.dataset.i];
       setField(x, f[0], f[2] === 'chk' ? el.checked : NUMS[f[2]] && el.value !== '' ? +el.value : el.value);
+      if (e.type === 'change' && REDRAW[f[0]]) redrawRow(el, F, +el.dataset.i);
+      else if (f[0] === 'n' || f[0] === 't') el.closest('details').querySelector('summary b').textContent = el.value || '이름 없음';
     } else return;
     later();
+  }
+  function redrawRow(el, F, i) {
+    const row = el.closest('details');
+    const x = holder(F[2])[F[3]][i];
+    const box = document.createElement('div');
+    box.innerHTML = rowHtml(F, x, i);
+    row.replaceWith(box.firstElementChild);
   }
   function onClick(e) {
     const b = e.target.closest('[data-tep] button');
