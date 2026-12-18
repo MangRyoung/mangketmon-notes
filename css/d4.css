@@ -235,3 +235,25 @@ html[data-lt] :is(.d4bd,.d4win-b iframe,.d4hp,.d4role,.d4pg h4,.df,.d4lt .k,.d4c
 .d4ars li{display:flex;align-items:flex-start;gap:10px}.d4ars li>div{flex:1;min-width:0}.d4ars small{display:block;color:var(--fg2);font-size:12.5px}
 .d4ar-chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}.d4ar-chips span{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:3px;font-size:12px;background:color-mix(in srgb,#8a5a22 16%,var(--panel));color:var(--fg)}
 .d4ar-i{flex:none;width:40px;height:40px;border-radius:6px;object-fit:cover;border:1px solid var(--line,#8884)}.d4ar-ic{width:16px;height:16px;border-radius:3px;object-fit:cover;margin-left:-4px}
+/* 12-19 아르마 끼고 빼기 창 · 고치는 칸(js/d4_arma.js — 칸은 제작기 js/arma.js 가 그린다) */
+.d4arw.busy,.d4ared.busy{opacity:.55;pointer-events:none}
+.d4arw h4{margin:14px 0 6px;font-size:14px}.d4arw h4 small{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
+.d4arw-slots{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}.d4arw-slots small{color:var(--mute);flex-basis:100%}
+.d4arw-pips{display:inline-flex;gap:3px}.d4arw-pips i{width:12px;height:12px;border-radius:2px;border:1px solid #b07a35}.d4arw-pips i.on{background:#b07a35}.d4arw-pips i.over{border-color:#c25a61;background:#c25a61}
+.d4arw-bad{margin:6px 0 0;color:#f0a3a3;font-size:13px}
+.d4arw-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.d4arw-c{display:flex;align-items:flex-start;gap:10px;padding:6px 8px;border:1px solid var(--line);border-radius:5px}.d4arw-c>div{flex:1;min-width:0}.d4arw-c small{display:block;color:var(--fg2);font-size:12.5px}.d4arw-c .ac{display:flex;gap:4px;flex:none}
+.d4arw-why{color:#e0a060 !important}.d4arw-pick{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px}
+.d4arw-g{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.d4arw-g>span{flex:none;width:76px;font-size:12px;color:var(--mute);padding-top:5px}.d4arw-g>div{display:flex;flex-wrap:wrap;gap:5px}
+.d4arw-s{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--fg);font-size:13px;cursor:pointer}.d4arw-s:hover{border-color:var(--yel)}.d4arw-s.no{opacity:.5}
+.d4arw-foot{margin-top:12px}.d4ar-who{color:#d8b06a !important}
+.d4ared .mtin{padding:0}.d4ared :is(.mtx,h3){display:none}
+.d4ared .form{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:start}.d4ared .form>label{font-size:13px;color:var(--fg2);padding-top:6px}.d4ared .form>label .hint{display:block;font-size:11.5px;color:var(--mute)}
+.d4ared .form>label:first-child{grid-column:1/-1;padding-top:0}
+.d4ared :is(input[type=text],input[type=number],select,textarea){width:100%;padding:5px 8px;color:var(--fg);font:inherit;font-size:14px}.d4ared textarea{min-height:56px;resize:vertical}
+.d4ared .ar-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.d4ared .ar-row input[type=number]{width:70px}.d4ared .ar-row input[type=text]{flex:1 1 160px;width:auto}.d4ared .ar-row select{width:auto}.d4ared .ar-row textarea{flex:1 1 100%}
+.d4ared button{background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.d4ared button:hover{border-color:var(--yel)}
+.d4ared button.ghost{background:transparent;color:var(--fg2)}.d4ared [data-ar-save]{background:#a3323b;border-color:#c25a61;color:#fff;padding:6px 18px}
+.d4ared .pick{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.d4ared .hint{color:var(--mute);font-size:12.5px}
+.d4ared .ar-ed-img{display:flex;gap:8px;align-items:flex-end}.d4ared .ar-pic-pick{width:96px;height:96px;padding:0;border-style:dashed;display:flex;align-items:center;justify-content:center;overflow:hidden}.d4ared .ar-pic-pick img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+@media (max-width:640px){.d4ared .form{grid-template-columns:minmax(0,1fr)}.d4ared .form>label{padding-top:2px}.d4arw-c{flex-wrap:wrap}.d4arw-c .ac{width:100%;justify-content:flex-end}.d4arw-g{flex-direction:column}.d4arw-g>span{width:auto;padding:0}}

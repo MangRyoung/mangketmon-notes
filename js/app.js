@@ -104,6 +104,7 @@ window.NT = (() => {
     ['d4enc', '조우'],
     ['d4npc', 'NPC · 몬스터'],
     ['d4loot', '보물'],
+    ['d4arma', '아르마'],
     ['mkpc', '조사자 시트'],
     ['mkteam', '파티'],
     ['mkcustom', '커스텀 조사자'],
@@ -123,34 +124,12 @@ window.NT = (() => {
   const TABS = [
     ['rb', '룰북', ['rb']],
     ['logs', '로그', ['logs']],
-    ['ents', '자료', ['ents']],
+    ['ents', '자료', ['ents', 'd4arma']],
     ['map', '지도', ['map', 'town']],
-    [
-      'pc',
-      '시트',
-      [
-        'pc',
-        'npc',
-        'awk',
-        'awdb',
-        'dgsh',
-        'sgpc',
-        'sgnpc',
-        'sgdb',
-        'sgscene',
-        'd4pc',
-        'd4pt',
-        'd4enc',
-        'd4npc',
-        'd4loot',
-        'mkpc',
-        'mkteam',
-        'mkcustom'
-      ]
-    ],
+    ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'd4pc', 'd4pt', 'd4npc', 'mkpc', 'mkteam', 'mkcustom']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
-    ['scen', '시나리오', ['tline', 'sgplan', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['tline', 'd4enc', 'd4loot', 'sgplan', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
@@ -191,8 +170,10 @@ window.NT = (() => {
      12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */
   const MKH_VIEWS = ['mkpc', 'mkteam', 'mkcustom', 'mkrec', 'mkscen'];
   /* 12-16 망령 「세션 노트 4판 버전도 만들자. 이건 제작기랑 연동되도록」: 4판 캠페인의 시트 탭 = 캐릭터 · 파티 현황 · 조우(GM) · 보물 (js/d4_*.js). 도안 · 조직 · 루트는 같이 쓴다 */
-  const D4_VIEWS = ['d4pc', 'd4pt', 'd4enc', 'd4npc', 'd4loot'];
-  const D4_GM_VIEWS = ['d4enc', 'd4npc'];
+  /* 12-19 망령 「세션노트 조우랑 보물은 시나리오 탭으로 보내」 · 「데이터 탭에서 아르마도 전체적으로 보고 관리 — 세션 노트는 자료쪽 탭」:
+     조우(d4enc) · 보물(d4loot)은 시나리오 탭, 아르마 DB(d4arma · js/d4_arma.js · GM)는 자료 탭 */
+  const D4_VIEWS = ['d4pc', 'd4pt', 'd4enc', 'd4npc', 'd4loot', 'd4arma'];
+  const D4_GM_VIEWS = ['d4enc', 'd4npc', 'd4arma'];
   const otherSys = () => !!sysOf();
   /* 12-14 망령 「(조직 · 루트는) 숨기고 시나리오는 시나리오 결과 기록지로」: 아컴호러 캠페인의 시나리오 탭 = 타임라인 · 결과 기록지(mkrec) · 시나리오 · 진행 */
   const SYS_OFF_VIEWS = { mkh: ['cast', 'scen'] };

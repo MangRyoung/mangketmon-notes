@@ -132,5 +132,18 @@
     },
     true
   );
-  window.NT_D4F = { open, on, warm: build, close };
+  /* 12-19 망령 「물론 제작기 창으로 보내버리면 안되는거 알지?」: 창은 띄우지 않고 숨겨 둔 제작기에게 일만 시킨다(같은 주소라 그 창의 D4ENotes 를 바로 부른다).
+     아르마 끼고 빼기 · 고치는 칸(js/d4_arma.js). 제작기가 룰 데이터를 다 읽을 때까지 기다린다 */
+  async function api() {
+    build();
+    for (let i = 0; i < 160; i++) {
+      try {
+        const w = frameEl().contentWindow;
+        if (w.D4ENotes && w.D4ENotes.arma && w.D4EApp && w.D4EApp.db && w.D4EApp.db()) return w.D4ENotes;
+      } catch (e) {}
+      await new Promise(r => setTimeout(r, 250));
+    }
+    throw new Error('제작기를 읽지 못했어요. 잠시 뒤에 다시 해 주세요.');
+  }
+  window.NT_D4F = { open, on, warm: build, close, api };
 })();

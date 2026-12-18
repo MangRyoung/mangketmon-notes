@@ -559,6 +559,7 @@
     el.addEventListener('click', e => {
       const r = e.target.closest('[data-p]');
       if (r) return NT_PCRP.act(r);
+      if (window.NT_D4ARMA && NT_D4ARMA.click(e)) return;
       const b = e.target.closest('[data-d4]');
       if (b) onClick(el, b);
     });
