@@ -148,6 +148,7 @@
   function render(el) {
     if (!M.loading && Date.now() - M.at > FRESH) load();
     window.NT_D4E.ensure();
+    window.NT_D4F.warm(); /* 12-18: 몬스터 고치기가 바로 뜨게(js/d4_frame.js) */
     const P = people();
     const link = book();
     const roles = Object.entries(ROLES)

@@ -171,6 +171,7 @@ button.d4pw{cursor:pointer}button.d4pw:hover{background:color-mix(in srgb,var(--
 /* 노트 안의 제작기 창 (js/d4_frame.js) */
 /* 12-18: 포켓몬 고치기 창(.modal.mked)과 같은 꼴 — 노트 위에 뜨는 창 하나 */
 .d4win{position:fixed;inset:0;z-index:990;display:grid;place-items:center;background:rgba(0,0,0,.6)}
+.d4win[hidden]{display:none}
 .d4win-box{display:flex;flex-direction:column;width:min(1280px,96vw);height:min(92dvh,1100px);background:var(--bg);border:1px solid var(--line2);border-radius:6px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .d4win header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--band,var(--panel));color:var(--bandfg,var(--fg))}
 .d4win header h2{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

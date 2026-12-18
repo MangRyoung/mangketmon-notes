@@ -307,6 +307,7 @@
   }
   function render(el) {
     ensure();
+    window.NT_D4F.warm(); /* 12-18: 판 고치기가 바로 뜨게 제작기를 미리 띄워 둔다(js/d4_frame.js) */
     const G = groups();
     const all = G.flatMap(g => g.list);
     const at = links();

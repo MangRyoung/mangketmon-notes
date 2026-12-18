@@ -439,8 +439,11 @@
   }
 
   /* ----- 화면: 캐릭터 ----- */
+  /* 12-18: 고칠 수 있는 사람만 제작기를 미리 띄워 둔다(js/d4_frame.js) — 고치기 · 새로 짜기가 바로 뜨게 */
+  const warmMaker = () => (N().gm() || seats().some(p => D().mine(p.id))) && window.NT_D4F.warm();
   function renderPc(el) {
     D().ensure();
+    warmMaker();
     const L = seats();
     if (!L.some(p => p.id === U.sel)) U.sel = (L.find(p => p.id === N().me() && D().row(p.id)) || L.find(p => D().row(p.id)) || {}).id || '';
     const G = N().gm();
@@ -482,6 +485,7 @@
   }
   function renderBoard(el) {
     D().ensure();
+    warmMaker();
     const L = seats().filter(p => D().row(p.id));
     const rest = N().gm()
       ? Object.entries(REST)
