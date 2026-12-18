@@ -213,3 +213,6 @@ html[data-lt] .town .tw-main .tw-stage :is(img,[style*="url("],.tw-pin,.tw-npc){
 html[data-lt] .town .tw-main .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)!important}
 html[data-lt] .town .tw-main .tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)!important}
 .te-img input{display:none!important}
+/* 12-18 지도 탭에 얹는 마을 (js/map_ui.js townLayer) */
+.mp-town{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+.mp-town>img.tw-art{position:absolute;height:auto;transform:translate(-50%,-50%) rotate(var(--rot,0deg));user-select:none}

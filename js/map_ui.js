@@ -234,6 +234,14 @@
     }
     return out;
   }
+  /* 12-18 망령 「여긴 왜 이렇게 휑해」: 마을 지도는 지도 탭에서도 길 · 건물 · 장식을 얹어 보인다 (바탕 그림엔 안 그려 넣으므로) */
+  function townLayer(m) {
+    const LAY = window.NT_TOWN_LAYOUT;
+    const t = LAY && (N().list('town') || []).find(x => x.map === m.id);
+    if (!t) return '';
+    const art = LAY.artsHtml(t);
+    return `<div class="mp-town">${LAY.roadSvg(t)}${art.low}${art.top}</div>`;
+  }
   function routeSvg(m) {
     const W = +m.w || 1000,
       H = +m.h || 700;
@@ -338,6 +346,7 @@
    <div class="split">
     <div class="mapwrap ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
      ${m.img ? `<img class="mapimg" src="${esc(ZN.src(m))}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
+     ${townLayer(m)}
      ${ZN.layer(m)}
      ${routeSvg(m)}
      ${sp
