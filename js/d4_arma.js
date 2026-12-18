@@ -209,7 +209,7 @@
       U.scope === 'camp' && d.set ? '' : setName(d.set)
     ].filter(Boolean);
     const w = who[d.id] || [];
-    return `<li class="d4lt" data-id="${esc(d.id)}">${pic(e.img, 'd4ar-i')}${part(partOf(e))}<div><b>${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${
+    return `<li class="d4lt" data-id="${esc(d.id)}">${pic(e.img, 'd4ar-i')}${part(partOf(e))}<div><b class="d4ar-nm" data-ar="view" title="카드로 보기">${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${
       effect(e) ? `<p>${esc(effect(e))}</p>` : ''
     }${w.length ? `<small class="d4ar-who">낀 캐릭터: ${esc(w.join(', '))}</small>` : ''}</div><span class="ac"><button type="button" class="btn xs" data-ar="edit">고치기</button><button type="button" class="btn xs ghost" data-ar="copy" title="같은 내용으로 새 아르마(저장해야 생겨요)">복제</button><button type="button" class="btn xs ghost danger" data-ar="del">지우기</button></span></li>`;
   }
@@ -268,11 +268,8 @@
       el.id = '';
       el.n += ' (복제)';
     }
-    const title = !el ? '새 아르마' : copy ? '아르마 복제 · ' + d.el.n : '아르마 고치기 · ' + d.el.n;
-    const md = N().openModal(
-      `<div class="mhead"><h2>${esc(title)}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="d4ared" data-ed><p class="dim">고치는 칸을 여는 중…</p></div>`,
-      'd4arm'
-    );
+    /* 12-19 망령 「아르마 고치기는 UI 꼬라지가 이것 밖에 안돼?」: 머리(제목 · 공통 · 닫기) · 미리 보기 카드 · 칸 묶음은 제작기의 고치기 창 그대로 */
+    const md = N().openModal(`<div class="d4ared" data-ed><p class="dim">고치는 칸을 여는 중…</p></div>`, 'd4arm');
     try {
       const api = await window.NT_D4F.api();
       const box = $('[data-ed]', md);
@@ -287,10 +284,23 @@
           N().render();
         }
       });
-      /* 제작기 저장소 그림(img/arma/…)은 노트 주소에서는 안 보이므로 보여 줄 때만 제작기 주소로 */
-      box.querySelectorAll('.ar-ed-img img').forEach(i => (i.src = picUrl(i.getAttribute('src'))));
     } catch (e) {
       $('[data-ed]', md).innerHTML = `<p class="small">열지 못했어요: ${esc(e.message)}</p>`;
+    }
+  }
+  /* 아르마 한 장: 제작기 데이터 탭과 같은 카드(제작기가 그린다) + GM 단추 */
+  async function viewOpen(id) {
+    const d = M.list.find(x => x.id === id);
+    if (!d) return;
+    const md = N().openModal(`<div class="d4arv" data-id="${esc(id)}"><p class="dim">카드를 그리는 중…</p></div>`, 'd4arvm');
+    md.addEventListener('click', e => click(e));
+    try {
+      const api = await window.NT_D4F.api();
+      const card = api.armaCard(document, d.el, { set: setName(d.set), wear: wearers()[id] || [], auto: true });
+      $('.d4arv', md).innerHTML =
+        `${card}<div class="d4arv-ac"><button type="button" class="btn pri" data-ar="edit">고치기</button><button type="button" class="btn ghost" data-ar="copy">복제</button><button type="button" class="btn ghost danger" data-ar="del">지우기</button><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button></div>`;
+    } catch (e) {
+      $('.d4arv', md).innerHTML = `<p class="small">카드를 그리지 못했어요: ${esc(e.message)}</p>`;
     }
   }
   async function drop(id) {
@@ -317,6 +327,7 @@
     const run = {
       wear: () => wearOpen(b.dataset.pc),
       new: () => editOpen('', false),
+      view: () => viewOpen(id),
       edit: () => editOpen(id, false),
       copy: () => editOpen(id, true),
       del: () => drop(id),

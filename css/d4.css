@@ -247,13 +247,12 @@ html[data-lt] :is(.d4bd,.d4win-b iframe,.d4hp,.d4role,.d4pg h4,.df,.d4lt .k,.d4c
 .d4arw-g{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.d4arw-g>span{flex:none;width:76px;font-size:12px;color:var(--mute);padding-top:5px}.d4arw-g>div{display:flex;flex-wrap:wrap;gap:5px}
 .d4arw-s{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--fg);font-size:13px;cursor:pointer}.d4arw-s:hover{border-color:var(--yel)}.d4arw-s.no{opacity:.5}
 .d4arw-foot{margin-top:12px}.d4ar-who{color:#d8b06a !important}
-.d4ared .mtin{padding:0}.d4ared :is(.mtx,h3){display:none}
-.d4ared .form{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:start}.d4ared .form>label{font-size:13px;color:var(--fg2);padding-top:6px}.d4ared .form>label .hint{display:block;font-size:11.5px;color:var(--mute)}
-.d4ared .form>label:first-child{grid-column:1/-1;padding-top:0}
-.d4ared :is(input[type=text],input[type=number],select,textarea){width:100%;padding:5px 8px;color:var(--fg);font:inherit;font-size:14px}.d4ared textarea{min-height:56px;resize:vertical}
-.d4ared .ar-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:4px}.d4ared .ar-row input[type=number]{width:70px}.d4ared .ar-row input[type=text]{flex:1 1 160px;width:auto}.d4ared .ar-row select{width:auto}.d4ared .ar-row textarea{flex:1 1 100%}
-.d4ared button{background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.d4ared button:hover{border-color:var(--yel)}
-.d4ared button.ghost{background:transparent;color:var(--fg2)}.d4ared [data-ar-save]{background:#a3323b;border-color:#c25a61;color:#fff;padding:6px 18px}
-.d4ared .pick{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.d4ared .hint{color:var(--mute);font-size:12.5px}
-.d4ared .ar-ed-img{display:flex;gap:8px;align-items:flex-end}.d4ared .ar-pic-pick{width:96px;height:96px;padding:0;border-style:dashed;display:flex;align-items:center;justify-content:center;overflow:hidden}.d4ared .ar-pic-pick img{width:100%;height:100%;object-fit:cover;pointer-events:none}
-@media (max-width:640px){.d4ared .form{grid-template-columns:minmax(0,1fr)}.d4ared .form>label{padding-top:2px}.d4arw-c{flex-wrap:wrap}.d4arw-c .ac{width:100%;justify-content:flex-end}.d4arw-g{flex-direction:column}.d4arw-g>span{width:auto;padding:0}}
+@media (max-width:640px){.d4arw-c{flex-wrap:wrap}.d4arw-c .ac{width:100%;justify-content:flex-end}.d4arw-g{flex-direction:column}.d4arw-g>span{width:auto;padding:0}}
+/* 12-19 아르마 고치기 창 · 카드 — 모양은 제작기 css/arma.css(고치기 창을 열 때 붙는다), 여기는 노트 4판 색으로 바꾸기만 */
+html[data-vt="d4"] :is(.d4ared,.d4arv) :is(.ar-ed,.arc){--a-card:var(--panel);--a-ink:var(--fg);--a-sub:var(--fg2);--a-line:var(--line2);--a-acc:#e08a7c;--a-soft:var(--panel2)}
+.modal.d4arm{width:min(1120px,96vw);padding:0;overflow:hidden;display:flex;flex-direction:column}.d4ared{flex:1;min-height:0;display:flex;flex-direction:column}
+.d4ared>.dim{padding:16px}.d4ared .mtin.ar-ed{max-width:none;width:100%;max-height:calc(100dvh - 34px);border-radius:0}
+.d4ared button:not(.ar-tg):not(.ar-add):not(.ar-pic-pick):not(.mtx){background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.d4ared button.ghost{background:transparent;color:var(--fg2)}.d4ared [data-ar-save]{background:#a3323b!important;border-color:#c25a61!important;color:#fff!important;padding:6px 20px!important}
+.d4ared .mtx{border:0;background:none;color:var(--fg2);font-size:22px;cursor:pointer}
+.modal.d4arvm{width:min(560px,96vw)}.d4arv-ac{display:flex;gap:6px;align-items:center;margin-top:12px}.d4arv-ac .sp{flex:1}.d4ar-nm{cursor:pointer}.d4ar-nm:hover{text-decoration:underline}
