@@ -177,6 +177,16 @@
     if (F[0] === 'quest' && f) return Object.assign(x, { fac: f.id, to: (+f.lv || 0) + 1 });
     return Object.assign(x, { sp: S.sp });
   }
+  /* 열쇠가 @ 로 시작하는 칸은 GM 만 볼 글 — sec.q[<줄 id>] 에 둔다 */
+  const getField = (x, k) => (k[0] === '@' ? ((S.sec.q || {})[x.id] || {})[k.slice(1)] : x[k]);
+  function setField(x, k, v) {
+    if (k[0] !== '@') x[k] = v;
+    else {
+      S.sec.q = S.sec.q || {};
+      (S.sec.q[x.id] = S.sec.q[x.id] || {})[k.slice(1)] = v;
+    }
+  }
+
   /* ----- 그리기 ----- */
   /* 시설 그림: 빈터(0)부터 단계마다 한 장. 올리지 않은 단계는 앞 단계 그림이나 기본 그림을 쓴다 */
   function imgsHtml(x, i, label) {
