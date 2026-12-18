@@ -231,8 +231,11 @@ window.NT_SG_DB = (() => {
     } catch (e) {}
   }
 
+  /* 12-18: 공유 DB 에 계급 칸이 비어 있는 인법(옛 꼴로 가져온 줄)은 효과 글에서 다시 읽는다 — 시트를 다시 가져오지 않아도 습득 제한이 걸리게 */
+  const withFxRank = row => (row.rank && row.rank !== '-' ? row : { ...row, rank: rankInFx(row.fx) });
   function take(src) {
     for (const k of LISTS) if (Array.isArray(src[k]) && (src[k].length || k !== 'hencho')) DB[k] = src[k];
+    DB.ninpo = DB.ninpo.map(withFxRank);
     if (!DB.hencho.length) DB.hencho = HENCHO_SEED.slice();
     DB.at = src.at || '';
   }
@@ -349,13 +352,24 @@ window.NT_SG_DB = (() => {
     return [KIND_RENAME[school] || school, KIND_RENAME[sub] || sub || '-'];
   }
   const NINPO_TYPES = ['공격', '서포트', '장비'];
-  const RANK_IN_FX = /이 인법은 ((?:하급|중급|상급)닌자(?: 지휘관)?|두령) 이상이라면 습득할 수 있다/;
+  /* 12-18 망령 「DB 인법들 계급제한 검사 한번 쫙」: 효과 글의 계급 제한 꼴 — 「이 인법은 두령만」(반혼) · 「이 효과는 …」(망망대해 · 기술 봉인) ·
+     「… 사용할 수 있다」(인수 소환)도 읽는다. [정규식, 계급 칸 값] — 새 꼴이 생기면 줄을 더한다 */
+  const RANK_IN_FX = [
+    [/이 (?:인법은|효과는) ((?:하급|중급|상급)닌자(?: 지휘관)?|두령) 이상이라면 (?:습득|사용)할 수 있다/, m => m[1] + ' 이상'],
+    [/이 인법은 두령만 습득할 수 있다/, () => '두령']
+  ];
+  function rankInFx(fx) {
+    for (const [re, label] of RANK_IN_FX) {
+      const m = String(fx || '').match(re);
+      if (m) return label(m);
+    }
+    return '-';
+  }
   /* 이름 끝의 「(퇴)」 = 퇴마편 꼬리표, 「※」 = 시트의 표시 — 이름에서는 떼고 칸으로 옮긴다
      12-13 망령 「퇴마편 분류도 추가」: 퇴마편 인법은 기본 룰북 · 인비전 · 정인기에 고루 있어서 룰북(book)은 그대로 두고 toma 칸에 「퇴마편」으로 적는다 */
   function ninpoRow(row, bookNames) {
     const [school, sub] = kindSchool(row[0]);
     const fx = row[6] || '';
-    const rank = fx.match(RANK_IN_FX);
     return {
       n: row[1]
         .replace(/\s*\(퇴\)\s*$/, '')
@@ -369,7 +383,7 @@ window.NT_SG_DB = (() => {
       flavor: row[7] || '',
       school,
       sub,
-      rank: rank ? rank[1] + ' 이상' : '-',
+      rank: rankInFx(fx),
       toma: /\(퇴\)/.test(row[1]) ? '퇴마편' : '',
       etc: row[1].includes('※') ? '※' : '-',
       book: bookNames.has(row[1]) ? '유파북' : '기본 룰북'
@@ -551,7 +565,7 @@ window.NT_SG_DB = (() => {
   /* ----- 선결 조건 (12-01 망령 「DB 선결 조건 체크는 되있는거야? 인법/유파 전부 다」) -----
      인법: 유파 · 하위유파 · 계급 제한을 시트와 견준다. 유파: 조건 글을 COND 표로 읽는다 — 새 꼴이 생기면 표에 줄을 더한다 */
   const RANK_ORDER = ['쿠사', '하급닌자', '하급닌자 지휘관', '중급닌자', '중급닌자 지휘관', '상급닌자', '상급닌자 지휘관', '두령'];
-  const RANK_NEED = { '중급닌자 이상': 3, '중급닌자 지휘관 이상': 4, '상급닌자 이상': 5, '상급닌자 지휘관 이상': 6, '두령 이상': 7 };
+  const RANK_NEED = { '중급닌자 이상': 3, '중급닌자 지휘관 이상': 4, '상급닌자 이상': 5, '상급닌자 지휘관 이상': 6, 두령: 7, '두령 이상': 7 };
   /* 하위유파 칸의 값 가운데 「그 유파면 누구나」인 것. SUB_LOWER = 그 유파의 하위 유파면 어디든 되는 것 */
   const SUB_ANY = ['-', '유파', '비전'];
   const SUB_LOWER = '하위 유파 전용';
