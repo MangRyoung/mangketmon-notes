@@ -23,13 +23,19 @@
     N()
       .list('maps')
       .sort((a, b) => (a.order || 0) - (b.order || 0));
+  /* 12-18 망령 「버섯 마을은 따로 안 놔도 되는 거 아냐? 마을이 그 역할인데」: 마을(kind town)이 쓰는 지도는 지도 탭 목록에서 빼고, 그리로 가는 단추는 마을 탭을 연다 */
+  const townOf = id =>
+    N()
+      .list('town')
+      .find(t => t.map === id) || null;
+  const listed = () => maps().filter(x => !townOf(x.id));
   const spots = m =>
     N()
       .list('spots')
       .filter(s => s.map === m);
   const links = () => N().list('links');
   const curMap = () => {
-    const L = maps();
+    const L = listed();
     if (!L.length) return null;
     let m = L.find(x => x.id === U.map);
     if (!m) {
@@ -234,13 +240,9 @@
     }
     return out;
   }
-  /* 12-18 망령 「여긴 왜 이렇게 휑해」: 마을 지도는 지도 탭에서도 길 · 건물 · 장식을 얹어 보인다 (바탕 그림엔 안 그려 넣으므로) */
-  function townLayer(m) {
-    const LAY = window.NT_TOWN_LAYOUT;
-    const t = LAY && (N().list('town') || []).find(x => x.map === m.id);
-    if (!t) return '';
-    const art = LAY.artsHtml(t);
-    return `<div class="mp-town">${LAY.roadSvg(t)}${art.low}${art.top}</div>`;
+  function openTown(id) {
+    N().MOD.town.selectTown(id);
+    N().go('town');
   }
   function routeSvg(m) {
     const W = +m.w || 1000,
@@ -302,8 +304,8 @@
 
   function mapSelHtml(m) {
     const G = N().gm();
-    return maps().length > 1 || G
-      ? `<select id="mapSel">${maps()
+    return listed().length > 1 || G
+      ? `<select id="mapSel">${listed()
           .map(
             x =>
               `<option value="${esc(x.id)}" ${x.id === m.id ? 'selected' : ''}>${esc(x.name || '지도')}${x.kind === 'globe' ? ' (지구본)' : ''}</option>`
@@ -332,8 +334,8 @@
     const sel =
       U.sel && N().data('spots', U.sel) ? Object.assign({ id: U.sel, _vis: (N().doc('spots', U.sel) || {}).vis }, N().data('spots', U.sel)) : null;
     el.innerHTML = `<div class="toolbar"><h2>지도</h2>${
-      maps().length > 1 || G
-        ? `<select id="mapSel">${maps()
+      listed().length > 1 || G
+        ? `<select id="mapSel">${listed()
             .map(x => `<option value="${esc(x.id)}" ${x.id === m.id ? 'selected' : ''}>${esc(x.name || '지도')}</option>`)
             .join('')}</select>`
         : ''
@@ -342,11 +344,10 @@
    ${CL() ? CL().chips('map', clsCount(m)) : ''}
    ${G ? `<div class="seg"><button data-mode="sel" class="${U.mode === 'sel' ? 'on' : ''}">고르기 · 끌기</button><button data-mode="add" class="${U.mode === 'add' ? 'on' : ''}">＋ 장소 찍기</button>${ZN.toolBtns(m)}${U.mode === 'add' ? `<button data-multi class="${U.multi ? 'on' : ''}" title="켜 두면 편집 창 없이 계속 찍어요 (Shift+클릭과 같아요)">연속 찍기</button>` : ''}</div>` : (m.zn || []).length ? `<div class="seg">${ZN.toolBtns(m)}</div>` : ''}
    <span class="sp"></span>${N().presentBtn()}${G && omRoom() && window.NT_LINK && NT_LINK.omUrl ? `<a class="btn sm" href="${esc(NT_LINK.omUrl(omRoom()) + '&map=' + encodeURIComponent(m.id))}" target="oremas" rel="noopener" title="이어 둔 웹툴 방으로 이 지도를 한 번에 보내고 연동을 켜요 — 그 뒤로 장소 핀 · 루트 · 인물 배치 · PC 위치가 서로 따라가요 (웹툴 GM 이 방을 열어 둔 동안)">🗺 웹툴로 · 연동</a>` : ''}${N().bulkBtns('spots', null, '이 지도의 장소')}${U.linkFrom && N().data('spots', U.linkFrom) ? `<span class="note linking">🔗 「${esc(spotNm(U.linkFrom))}」 에서 이을 장소를 누르세요 <button type="button" class="btn xs ghost" data-m="linkcancel">취소 (Esc)</button></span>` : `<span class="note">${sp.length}곳${G ? ' · Ctrl+휠 확대 · 빈 곳 끌어 이동' : ' · Ctrl+휠 확대'}</span>`}
-   ${G ? `${maps().length > 1 ? '<button class="btn xs ghost" data-m="maporder" title="지도 순서 바꾸기">지도 순서</button>' : ''}<button class="btn xs" data-m="mapedit">지도 설정</button><button class="btn xs ghost" data-m="newmap">＋ 지도</button>` : ''}</div>
+   ${G ? `${listed().length > 1 ? '<button class="btn xs ghost" data-m="maporder" title="지도 순서 바꾸기">지도 순서</button>' : ''}<button class="btn xs" data-m="mapedit">지도 설정</button><button class="btn xs ghost" data-m="newmap">＋ 지도</button>` : ''}</div>
    <div class="split">
     <div class="mapwrap ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
      ${m.img ? `<img class="mapimg" src="${esc(ZN.src(m))}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
-     ${townLayer(m)}
      ${ZN.layer(m)}
      ${routeSvg(m)}
      ${sp
@@ -559,6 +560,7 @@
         e.stopPropagation();
         const to = b.dataset.mapgo;
         if (!N().data('maps', to)) return;
+        if (townOf(to)) return openTown(townOf(to).id);
         const back = U.map;
         U.map = to;
         U.sel = '';

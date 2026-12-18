@@ -5,7 +5,7 @@
   const N = () => window.NT;
   const { $, esc } = window.NT;
   const T = () => N().MOD.town;
-  const S = { id: '', tab: 'base', town: null, sec: null, vis: 'gm', open: {} };
+  const S = { id: '', tab: 'base', town: null, sec: null, vis: 'gm', open: {}, sp: '' };
 
   const PH_OPT = [
     ['', '언제나'],
@@ -161,6 +161,29 @@
   ];
   const holder = src => (src === 'sec' ? S.sec : S.town);
 
+  /* 12-18 망령 「마을 고치기 UI 가 파멸적으로 불편」: 장소 하나만 골라 그 장소에 딸린 줄만 본다(S.sp). 새 줄은 그 장소로 채워 둔다.
+     장소 칸이 없는 탭(자원 · 눈금 · 동행)은 장소를 골라도 다 보인다 */
+  const hasSpot = F => F[5].some(f => f[0] === 'sp');
+  function atSpot(F, x) {
+    if (!S.sp || !hasSpot(F)) return true;
+    if (x.sp === S.sp) return true;
+    const f = F[0] === 'quest' && (S.town.fac || []).find(y => y.id === x.fac);
+    return !!f && f.sp === S.sp;
+  }
+  function freshRow(F) {
+    const x = { id: T().uid(F[0][0]), [F[0] === 'ev' ? 't' : 'n']: '' };
+    if (!S.sp || !hasSpot(F)) return x;
+    const f = (S.town.fac || []).find(y => y.sp === S.sp);
+    if (F[0] === 'quest' && f) return Object.assign(x, { fac: f.id, to: (+f.lv || 0) + 1 });
+    return Object.assign(x, { sp: S.sp });
+  }
+  function spotBarHtml() {
+    const L = T().spotsOf(S.town);
+    return `<div class="row te-spf"><label class="lbl">장소만 보기<select data-spf><option value="">전체</option>${L.map(
+      x => `<option value="${esc(x.id)}" ${x.id === S.sp ? 'selected' : ''}>${esc((x.num ? x.num + '. ' : '') + (x.name || '장소'))}</option>`
+    ).join('')}</select></label>${S.sp ? '<small class="dim">이 장소에 딸린 것만 보여요. 새로 더하면 이 장소로 들어가요.</small>' : ''}</div>`;
+  }
+
   /* 열쇠가 @ 로 시작하는 칸은 GM 만 볼 글 — sec.q[<줄 id>] 에 둔다 */
   const getField = (x, k) => (k[0] === '@' ? ((S.sec.q || {})[x.id] || {})[k.slice(1)] : x[k]);
   function setField(x, k, v) {
@@ -240,7 +263,8 @@
     `<div class="seg te-tabs">${[['base', '기본']]
       .concat(FIELDS)
       .map(([k, n, src, list]) => {
-        const c = list ? (holder(src)[list] || []).length : 0;
+        const F = FIELDS.find(x => x[0] === k);
+        const c = list ? (holder(src)[list] || []).filter(x => atSpot(F, x)).length : 0;
         return `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${n}${c ? ` <i>${c}</i>` : ''}</button>`;
       })
       .join('')}</div>`;
@@ -248,10 +272,11 @@
     const F = FIELDS.find(x => x[0] === S.tab);
     if (!F) return baseHtml();
     const L = holder(F[2])[F[3]] || [];
-    return `<p class="small dim">${esc(F[4])}</p>${L.map((x, i) => rowHtml(F, x, i)).join('')}<button type="button" class="btn sm" data-add>+ ${esc(F[1])}</button>`;
+    const rows = L.map((x, i) => (atSpot(F, x) ? rowHtml(F, x, i) : '')).join('');
+    return `<p class="small dim">${esc(F[4])}</p>${rows || (S.sp && hasSpot(F) ? '<p class="dim">이 장소엔 아직 없어요.</p>' : '')}<button type="button" class="btn sm" data-add>+ ${esc(F[1])}</button>`;
   }
   function paint(m) {
-    $('.te-body', m).innerHTML = tabsHtml() + bodyHtml();
+    $('.te-body', m).innerHTML = spotBarHtml() + tabsHtml() + bodyHtml();
   }
 
   /* ----- 적은 것 받기 ----- */
@@ -259,6 +284,10 @@
   function onInput(e) {
     const el = e.target;
     if (el.dataset.up) return;
+    if (el.matches('[data-spf]')) {
+      S.sp = el.value;
+      return paint(el.closest('.modal'));
+    }
     if (el.matches('[data-memo]')) S.sec.t = el.value;
     else if (el.id === 'teVis') S.vis = el.value;
     else if (el.dataset.b) S.town[el.dataset.b] = ['day', 'ph', 'plv'].includes(el.dataset.b) ? +el.value : el.value;
@@ -276,7 +305,7 @@
     const L = F && (holder(F[2])[F[3]] = holder(F[2])[F[3]] || []);
     if (b.dataset.tab) S.tab = b.dataset.tab;
     else if (b.hasAttribute('data-add')) {
-      const x = { id: T().uid(F[0][0]), [F[0] === 'ev' ? 't' : 'n']: '' };
+      const x = freshRow(F);
       L.push(x);
       S.open[x.id] = true;
     } else if (b.dataset.rm) L.splice(+b.dataset.rm, 1);
@@ -330,8 +359,8 @@
     await N().del('town', id);
     N().toastUndo('마을을 지웠어요');
   }
-  /* tab · row 를 주면 그 탭의 그 줄을 편 채로 연다 */
-  function open(id, tab, row) {
+  /* tab · row 를 주면 그 탭의 그 줄을 편 채로 연다. o.sp = 그 장소 것만 · o.add = 새 줄 하나를 더해 편 채로 */
+  function open(id, tab, row, o = {}) {
     const d = N().doc('town', id);
     if (!d || !N().gm()) return;
     Object.assign(S, {
@@ -340,12 +369,21 @@
       town: N().clone(d.data),
       sec: N().clone(N().data('sec', 'town:' + id) || {}),
       vis: d.vis,
-      open: row ? { [row]: true } : {}
+      open: row ? { [row]: true } : {},
+      sp: o.sp || ''
     });
+    const F = o.add && FIELDS.find(x => x[0] === S.tab);
+    if (F) {
+      const x = freshRow(F);
+      (holder(F[2])[F[3]] = holder(F[2])[F[3]] || []).push(x);
+      S.open[x.id] = true;
+      row = x.id;
+    }
     const m = N().openModal(
       `<div class="mhead"><h2>마을 고치기</h2></div><div class="te-body"></div><div class="mfoot"><button type="button" class="btn ghost danger" data-drop>마을 지우기</button><span class="sp"></span><button type="button" class="btn ghost" data-x>닫기</button><button type="button" class="btn pri" data-save>저장</button></div>`,
       'wide town-edit'
     );
+    if (F) m.parentElement._dirty = 1;
     paint(m);
     const at = row && $(`[data-row="${CSS.escape(row)}"]`, m);
     if (at) at.scrollIntoView({ block: 'start' });

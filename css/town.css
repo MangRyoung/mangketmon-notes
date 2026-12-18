@@ -213,6 +213,10 @@ html[data-lt] .town .tw-main .tw-stage :is(img,[style*="url("],.tw-pin,.tw-npc){
 html[data-lt] .town .tw-main .tw-stage.night>img{filter:brightness(.5) saturate(.65) hue-rotate(12deg) contrast(1.05)!important}
 html[data-lt] .town .tw-main .tw-stage.night>img.tw-art.lit{filter:brightness(.9) saturate(1.05) sepia(.12)!important}
 .te-img input{display:none!important}
-/* 12-18 지도 탭에 얹는 마을 (js/map_ui.js townLayer) */
-.mp-town{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
-.mp-town>img.tw-art{position:absolute;height:auto;transform:translate(-50%,-50%) rotate(var(--rot,0deg));user-select:none}
+/* 12-18 장소 칸의 GM 단추 · 고치기 창의 장소 거르기 · 건물 그림 누르기 */
+.tw-gmtools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.tw-gmtools .row{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+.te-spf{display:flex;align-items:flex-end;gap:10px;margin-bottom:8px}
+.te-spf .lbl{flex:0 1 260px}
+.tw-stage:not(.lay)>img.tw-art[data-at^="spot|"]{pointer-events:auto;cursor:pointer}
+.tw-stage:not(.lay)>img.tw-art[data-at^="spot|"]:hover{filter:drop-shadow(0 0 4px rgba(255,240,200,.9))}

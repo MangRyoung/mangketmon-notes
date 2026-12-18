@@ -285,7 +285,22 @@
        .map(a => actHtml(t, a, F))
        .join('') || (Q().atSpot(t, s.id).length ? '' : '<p class="dim small">지금 할 수 있는 일이 없어요.</p>')
    }
-   ${memo && memo.t ? `<div class="tw-ev memo"><b>GM 메모</b><p>${esc(memo.t)}</p></div>` : ''}</div>`;
+   ${memo && memo.t ? `<div class="tw-ev memo"><b>GM 메모</b><p>${esc(memo.t)}</p></div>` : ''}${N().gm() ? spotToolsHtml(t, s) : ''}</div>`;
+  }
+  /* 12-18 망령 「지도를 클릭했을 때 뭔가 편집할 방법도 없고」: 장소 칸 아래 GM 단추 — 이 장소 것만 걸러 고치기 창을 연다 */
+  const SPOT_ADD = [
+    ['act', '할 일'],
+    ['quest', '퀘스트'],
+    ['fac', '시설'],
+    ['bond', '인연'],
+    ['ev', '다가올 일']
+  ];
+  function spotToolsHtml(t, s) {
+    const hasFac = (t.fac || []).some(f => f.sp === s.id);
+    const adds = SPOT_ADD.filter(([k]) => k !== 'fac' || !hasFac)
+      .map(([k, n]) => `<button type="button" class="btn xs ghost" data-tspedit="${k}|${esc(s.id)}|1">+ ${n}</button>`)
+      .join('');
+    return `<div class="tw-gmtools"><button type="button" class="btn sm" data-tspedit="${hasFac ? 'fac' : 'act'}|${esc(s.id)}|">이 장소 고치기</button><button type="button" class="btn sm ghost" data-tlay="on" title="이름 · 설명 · 자리는 꾸미기에서 장소를 눌러 고쳐요">이름 · 자리</button><div class="row">${adds}</div></div>`;
   }
   function todayHtml(t) {
     const rows = folks(t).map(p => {
@@ -357,7 +372,12 @@
   function headHtml(t) {
     const L = towns();
     const g = N().gm();
-    return `<div class="toolbar"><h2>마을</h2>${L.length > 1 ? `<select data-tsel>${L.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name || '마을')}</option>`).join('')}</select>` : `<b class="tw-name">${esc(t.name || '마을')}</b>`}
+    const m = N().data('maps', t.map) || {};
+    const up = m.up && N().data('maps', m.up);
+    const back = up
+      ? `<button type="button" class="btn sm mapgo up" data-tup="${esc(m.up)}" title="큰 지도로">↖ ${esc(up.name || '지도')}</button>`
+      : '';
+    return `<div class="toolbar"><h2>마을</h2>${back}${L.length > 1 ? `<select data-tsel>${L.map(x => `<option value="${esc(x.id)}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name || '마을')}</option>`).join('')}</select>` : `<b class="tw-name">${esc(t.name || '마을')}</b>`}
    <span class="tw-when ${t.ph === 1 ? 'night' : ''}">${esc(when(t.day || 1, t.ph || 0))}</span>${g ? N().visBadge(t._vis, 'town', t.id) : ''}${g && t._vis === 'pub' && hiddenParts(t).length ? '<button type="button" class="btn xs" data-tshow title="지금은 PL 에게 지도나 장소가 안 보여요">지도 · 장소도 공개</button>' : ''}<span class="sp"></span>
    ${g ? `<button type="button" class="btn sm ghost" data-tlay="${LAY().isOn() ? 'off' : 'on'}" title="건물 · 장식 · 길을 지도에서 바로 놓고 옮기고 지워요">${LAY().isOn() ? '꾸미기 끝' : '꾸미기'}</button><button type="button" class="btn sm ghost" data-tedit>고치기</button><button type="button" class="btn sm ghost" data-tnew title="마을을 하나 더">+ 마을</button><button type="button" class="btn sm pri" data-tend>${PHASES[t.ph || 0]} 마치기</button>` : ''}</div>`;
   }
@@ -578,6 +598,14 @@
     tend: t => settle(t),
     tshow: t => showParts(t),
     tedit: t => window.NT_TOWN_EDIT.open(t.id),
+    tspedit: (t, v) => {
+      const [tab, sp, add] = v.split('|');
+      window.NT_TOWN_EDIT.open(t.id, tab, '', { sp, add: !!add });
+    },
+    tup: (t, v) => {
+      window.NT_MAP.selectMap(v);
+      N().go('map');
+    },
     tnew: () => create()
   };
   function onClick(e) {
@@ -586,6 +614,8 @@
         .map(k => `[data-${k}]`)
         .join(',')
     );
+    const art = !b && !LAY().isOn() && e.target.closest('.tw-art[data-at^="spot|"]');
+    if (art) return CLICK.tspot(curTown(), art.dataset.at.slice(5));
     if (!b || b.disabled) return;
     const k = Object.keys(CLICK).find(x => b.hasAttribute('data-' + x));
     CLICK[k](curTown(), b.getAttribute('data-' + k));
@@ -603,5 +633,28 @@
     N().render();
     window.NT_TOWN_EDIT.open(id);
   }
-  N().MOD.town = { render, spotsOf, amounts, levels, uid, PHASES, ARTS, artUrl, facLv, townSize, locked, folks, face, addLog, spend, signDrop };
+  /* 지도 탭에서 마을 지도로 갈 때 (js/map_ui.js openTown) */
+  function selectTown(id) {
+    U.town = id;
+    U.spot = '';
+  }
+  N().MOD.town = {
+    selectTown,
+    render,
+    spotsOf,
+    amounts,
+    levels,
+    uid,
+    PHASES,
+    ARTS,
+    artUrl,
+    facLv,
+    townSize,
+    locked,
+    folks,
+    face,
+    addLog,
+    spend,
+    signDrop
+  };
 })();
