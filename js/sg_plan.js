@@ -3,7 +3,7 @@
    프라이즈 · 에니그마 = 이름 · 공개 글 · 비밀 · 지금 가진 사람) ----------
    캠페인 문서 kind 'sgplan' · id 'main'(첫 시나리오) 또는 uid('p') · **vis 'gm' (GM 만 쓰고 읽는다 — 비밀 글이 들어 있다)**:
      {title, cycles, events:{intro:[{n,text}], c1:[…], …, climax:[…], epilogue:[…]},
-      handouts:{[pc id]:{mission, secret}}, prizes:[{n,pub,secret,holder}], enigmas:[{n,pub,secret,holder}]}
+      handouts:{[pc id]:{mission, secret}}, climaxScene:{table, row}, prizes:[{n,pub,secret,holder}], enigmas:[{n,pub,secret,holder}]}
    「시트에 넣기」는 닌자 시트의 사명 · 비밀 칸을 고친다(NT_SG.handout — 온 시트는 그 PL 과 GM 만, 공개 사본은 pubOf 가 거른다).
    웹툴 귓속말 배부는 이어 둔 웹툴 시노비 방(js/sg_room/10_plan.js)이 이 문서를 읽어서 한다.
    12-18 망령 「도안에 시나리오 한개밖에 만들어지지 않아요. +버튼과 지우기 버튼」: 시나리오 하나 = 문서 하나. 위 막대에서 고르고 ＋ 새로 · 지우기.
@@ -62,9 +62,36 @@
       'full'
     )}<div class="row" style="justify-content:flex-end"><button type="button" class="btn xs ghost" data-evx="${phaseKey}|${i}">지우기</button></div></div>`;
   }
+  /* 12-19 망령 「클라이맥스 돌입시 장면 전환이 불가능 … 클라이맥스 씬 장면 사전 지정이 가능하거나」: 클라이맥스 페이즈에 쓸 장면표 줄을 미리 고른다.
+     climaxScene = {table: 장면표 문서 id, row: 줄 번호} — 웹툴 방(sg_room 10_main enterClimax)이 클라이맥스에 들어설 때 그 배경 · BGM · 메시지를 낸다 */
+  const sceneRowFilled = row => row && (row.n || row.bg || row.bgm || row.msg);
+  function climaxSceneOptions(plan) {
+    const pick = plan.climaxScene || {};
+    return N()
+      .list('sgscene')
+      .map(table =>
+        (table.rows || [])
+          .map((row, i) => {
+            if (!sceneRowFilled(row)) return '';
+            const label = `${table.name || '장면표'} · ${row.no ? row.no + ' ' : ''}${row.n || '(이름 없음)'}`;
+            return `<option value="${esc(table.id + '|' + i)}" ${pick.table === table.id && +pick.row === i ? 'selected' : ''}>${esc(label)}</option>`;
+          })
+          .join('')
+      )
+      .join('');
+  }
+  function climaxSceneHtml(plan) {
+    const options = climaxSceneOptions(plan);
+    const select = `<select data-climaxscene><option value="">정하지 않음 — GM 이 방에서 골라요</option>${options}</select>`;
+    const hint = options
+      ? '클라이맥스에 들어서면 이 장면의 배경 · BGM · 전환 메시지가 저절로 나가요'
+      : '시트 탭 「장면표」에 장면을 먼저 적어 주세요';
+    return `<div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field(`클라이맥스 장면 <i>${hint}</i>`, select, 'full')}</div>`;
+  }
   function phaseHtml(plan, [key, name, hint]) {
     const events = (plan.events || {})[key] || [];
-    return `<div class="sgplphase"><div class="sgsec"><b>${name}</b><span class="small dim">${hint} · ${events.length}건</span><span class="sp"></span><button type="button" class="btn xs" data-evadd="${key}">＋ 이벤트</button></div>${events.map((event, i) => eventHtml(key, event, i)).join('') || '<div class="sgnone">아직 없어요</div>'}</div>`;
+    const scene = key === 'climax' ? climaxSceneHtml(plan) : '';
+    return `<div class="sgplphase"><div class="sgsec"><b>${name}</b><span class="small dim">${hint} · ${events.length}건</span><span class="sp"></span><button type="button" class="btn xs" data-evadd="${key}">＋ 이벤트</button></div>${scene}${events.map((event, i) => eventHtml(key, event, i)).join('') || '<div class="sgnone">아직 없어요</div>'}</div>`;
   }
   function handoutHtml(plan, pc) {
     const hand = (plan.handouts || {})[pc.id] || {};
@@ -225,7 +252,10 @@
     if (D.pick != null) return;
     const value = e.target.value;
     if (D.pf) draftOf()[D.pf] = D.pf === 'cycles' ? +value : value;
-    else if (D.ev) {
+    else if (D.climaxscene != null) {
+      const [table, row] = value.split('|');
+      draftOf().climaxScene = table ? { table, row: +row } : null;
+    } else if (D.ev) {
       const [key, i, name] = D.ev.split('|');
       draftOf().events[key][+i][name] = value;
     } else if (D.ho) {
