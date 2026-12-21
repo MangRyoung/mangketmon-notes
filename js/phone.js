@@ -27,7 +27,8 @@ window.NT_PHONE = (() => {
     chat: '',
     draft: {},
     err: '',
-    edit: ''
+    edit: '',
+    as: ''
   };
   const LSg = (k, d) => {
     try {
@@ -655,6 +656,7 @@ window.NT_PHONE = (() => {
 
   /* ===== 휴대폰 창 ===== */
   function open(sid, scr, chat) {
+    if (PH.sid !== sid) PH.as = '';
     PH.sid = sid;
     PH.scr = scr || 'home';
     PH.chat = chat || '';
@@ -828,6 +830,7 @@ window.NT_PHONE = (() => {
       PH.scr = 'sms';
       return smsList(t, me, W);
     }
+    const S = spkOf(t);
     const L = logsOf(r.id);
     let day = '',
       pk = '',
@@ -859,7 +862,7 @@ window.NT_PHONE = (() => {
         : '';
     return `<div class="ntph-head green"><button type="button" class="ntph-back" data-ph="sms">‹</button><div><b>${esc(r.name || '')}</b><small>${esc(mem)} · ${L.length}개</small></div>${tools}</div>
    <div class="ntph-msgs">${rows || '<div class="ntph-empty sm">첫 메시지를 보내 봐요</div>'}</div>
-   ${W ? `<div class="ntph-in"><label class="ntph-clip" title="그림 보내기">📎<input type="file" accept="image/*" id="ntphFile" hidden></label><input type="text" id="ntphIn" data-nodirty placeholder="${esc(t.name || '')}${ro(t.name)} 보내기" value="${esc(PH.draft[r.id] || '')}"><button type="button" class="btn pri sm" data-ph="send">➤</button></div>` : '<div class="ntph-note">보기 전용이에요</div>'}`;
+   ${W ? `<div class="ntph-in">${isGmId() ? `<button type="button" class="ntph-spkbtn" data-ph="spk" title="말하는 사람 바꾸기 — 지금 ${esc(S.name)}">${av(S.cid, 'sm')}<i>▴</i></button>` : ''}<label class="ntph-clip" title="그림 보내기">📎<input type="file" accept="image/*" id="ntphFile" hidden></label><input type="text" id="ntphIn" data-nodirty placeholder="${esc(S.name)}${ro(S.name)} 보내기" value="${esc(PH.draft[r.id] || '')}"><button type="button" class="btn pri sm" data-ph="send">➤</button></div>` : '<div class="ntph-note">보기 전용이에요</div>'}`;
   }
   function onClick(e) {
     const b = e.target.closest('[data-ph]');
@@ -937,6 +940,7 @@ window.NT_PHONE = (() => {
     }
     if (a === 'cnameok') return saveName(t, b.dataset.cid);
     if (a === 'gmem') return groupSheet(t);
+    if (a === 'spk') return spkSheet(t);
     if (a === 'ginv') return groupInvite(t);
     if (a === 'gout') return groupLeave(t);
     if (a === 'invjoin') {
@@ -1172,6 +1176,54 @@ window.NT_PHONE = (() => {
     if (share != null && share !== (phoneData(tid).share !== false)) await DB().omPut(room, S.secret, ['pub', tid, 'phone', 'share'], share);
     pub[tid].phone = Object.assign({}, pub[tid].phone, { room: code }, share != null ? { share } : {});
   }
+  /* 12-21 망령 「GM의 경우 폰에서 말할 수 있는 화자 변경하는 기능」 · 「GM으로써도 휴대폰에서 말할 수 있게」 (웹툴 phone_ui spk 와 같은 규칙):
+     웹툴 GM 신분이면 대화방 입력칸에서 화자를 따로 고른다(PH.as — 'gm' 이면 GM 본인). 고르지 않았으면 휴대폰 주인 */
+  const isGmId = () => !!(PH.id && PH.id.secret && PH.id.role === 'gm');
+  function spkOf(t) {
+    const cid = (isGmId() && PH.as) || t.id;
+    return { cid, name: cidName(cid) || t.name || '', k: cidKey(cid) };
+  }
+  /* 이 방에서 말할 만한 사람(주인 · GM · 방 사람)을 앞에, 나머지 모두를 뒤에 */
+  function spkCands(t, r) {
+    const inRoom =
+      r.kind === 'party'
+        ? Object.values(T())
+            .filter(x => 'party:' + codeOf(x.id) === r.id)
+            .map(x => x.id)
+        : r.kind === 'dm'
+          ? r.id.slice(3).split('|')
+          : r.members || [];
+    const here = [...new Set([t.id, 'gm', ...inRoom])].filter(Boolean);
+    const rest = people(t.id)
+      .map(x => x.cid)
+      .filter(cid => !here.includes(cid));
+    return { here, rest };
+  }
+  function spkSheet(t) {
+    const r = rooms(t.id).find(x => x.id === PH.chat);
+    if (!r) return;
+    const now = spkOf(t).cid;
+    const C = spkCands(t, r);
+    const row = cid =>
+      `<button type="button" class="ntph-row ntph-spk ${cid === now ? 'on' : ''}" data-spk="${esc(cid)}" data-q="${esc(cidName(cid).toLowerCase())}">${av(cid)}<span class="ntph-rt"><b>${esc(cidName(cid))}</b><small>${esc(cid === 'gm' ? '운영 · 공지' : cidSub(cid))}</small></span></button>`;
+    const w = sheet(
+      '말하는 사람',
+      `<div class="ntph-small">이 방에서 누구로 말할지 골라요. 고른 사람은 다른 휴대폰을 열 때까지 그대로예요.</div><input type="search" class="ntph-q" data-nodirty data-spkq placeholder="🔍 이름으로 찾기">
+   <div class="ntph-pkl"><div class="ntph-sec">이 방</div>${C.here.map(row).join('')}${C.rest.length ? '<div class="ntph-sec">그 밖의 사람</div>' + C.rest.map(row).join('') : ''}</div>`
+    );
+    $('[data-spkq]', w).oninput = e => {
+      const v = e.target.value.trim().toLowerCase();
+      $$('.ntph-spk', w).forEach(x => (x.hidden = !!v && !x.dataset.q.includes(v)));
+    };
+    $$('[data-spk]', w).forEach(
+      x =>
+        (x.onclick = () => {
+          PH.as = x.dataset.spk === t.id ? '' : x.dataset.spk;
+          closeSheet();
+          draw();
+        })
+    );
+  }
   async function send() {
     const t = trOf(PH.sid);
     const i = PH.md && $('#ntphIn', PH.md);
@@ -1180,9 +1232,10 @@ window.NT_PHONE = (() => {
     if (!v) return;
     i.value = '';
     PH.draft[PH.chat] = '';
-    const d = { t: v, sms: PH.chat, as: t.name || '', k: cidKey(t.id), cid: t.id };
+    const S = spkOf(t);
+    const d = { t: v, sms: PH.chat, as: S.name, k: S.k, cid: S.cid };
     try {
-      await DB().omLogAdd(PH.room, PH.id.secret, 'chat', t.name || '', d);
+      await DB().omLogAdd(PH.room, PH.id.secret, 'chat', S.name, d);
       setTimeout(() => load(true).then(draw), 1500);
     } catch (e) {
       i.value = v;
@@ -1194,7 +1247,8 @@ window.NT_PHONE = (() => {
     if (!t || !canWrite(t) || !/^image\//.test(f.type || '')) return;
     try {
       const u = await N().upload(f, 'photo', 'sms');
-      await DB().omLogAdd(PH.room, PH.id.secret, 'chat', t.name || '', { t: '', img: u, sms: PH.chat, as: t.name || '', k: cidKey(t.id), cid: t.id });
+      const S = spkOf(t);
+      await DB().omLogAdd(PH.room, PH.id.secret, 'chat', S.name, { t: '', img: u, sms: PH.chat, as: S.name, k: S.k, cid: S.cid });
     } catch (e) {
       N().toast('그림을 보내지 못했어요: ' + e.message);
     }
