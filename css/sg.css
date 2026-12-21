@@ -7,7 +7,7 @@
 .sgcard b{display:inline-block;margin-right:4px}
 .sgcard small{display:block;font-size:11px}
 .sgsheet{background:var(--panel);border:1px solid var(--line);padding:12px 14px;min-width:0}
-.sgbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);padding:6px 8px;margin:-4px -6px 10px}
+.sgbar{position:sticky;top:var(--topgap,0px);z-index:3;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);padding:6px 8px;margin:-4px -6px 10px}
 .sgbar.dirty{border-color:var(--yel)}
 .sghead{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;align-items:start}
 .sgport{min-height:168px}
@@ -31,7 +31,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgv{color:var(--fg);font-size:14px}
 .pre{white-space:pre-wrap}
 .sgsec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--lab);letter-spacing:.06em;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line)}
-.sgeye{background:#000;border:1px solid var(--line2);color:var(--mute);font-size:11px;padding:0 8px;cursor:pointer}
+.sgeye{background:transparent;border:1px solid var(--line2);color:var(--mute);font-size:11px;padding:0 8px;cursor:pointer}
 .sgeye.on{color:var(--ok);border-color:var(--ok)}
 .sglifes{display:flex;gap:4px;flex-wrap:wrap}
 .sglife{min-width:54px;padding:6px 8px;background:#06250f;border:1px solid var(--ok);color:var(--ok);cursor:pointer;font-family:var(--lab)}
@@ -63,7 +63,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sghen b{color:var(--yel);white-space:nowrap}
 .sghen>.small{flex:1;min-width:180px}
 .sghen button,.sgmod button{background:none;border:0;color:var(--mute);cursor:pointer;padding:0 4px;font-size:15px}
-.sgrow{border:1px solid var(--line);border-left:3px solid var(--line2);background:#0d0d0d;padding:8px 12px;margin-bottom:8px;min-width:0}
+.sgrow{border:1px solid var(--line);border-left:3px solid var(--line2);background:rgba(127,127,127,.06);padding:8px 12px;margin-bottom:8px;min-width:0}
 .sgrow.open{border-color:var(--line2);border-left-color:var(--red)}
 .sgrh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sgrow.can>.sgrh{cursor:pointer}
@@ -72,7 +72,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgmove{display:none;gap:2px}
 @media (hover:none){.sgmove{display:inline-flex}}
 .sgname{font-size:15px;margin-right:2px}
-.sgmeta{font-size:11px;padding:1px 7px;border-radius:999px;background:#1b1b1b;color:var(--fg2);white-space:nowrap}
+.sgmeta{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.16);color:var(--fg2);white-space:nowrap}
 .sgt-공격{border-color:var(--red);color:var(--red2)}
 .sgt-서포트,.sgt-장점{border-color:var(--ok);color:var(--ok)}
 .sgt-장비{border-color:var(--blue);color:var(--blue)}
@@ -89,7 +89,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgf input,.sgf select,.sgf textarea{width:100%;box-sizing:border-box;min-width:0}
 .sgmods{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .sgmods:empty{display:none}
-.sgmod{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:4px 10px;background:#141414;border-left:3px solid var(--ok)}
+.sgmod{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:4px 10px;background:rgba(127,127,127,.1);border-left:3px solid var(--ok)}
 .sgmod.weak{border-left-color:var(--yel)}
 .sgmod b{white-space:nowrap;color:var(--ok)}
 .sgmod.weak b{color:var(--yel)}
@@ -103,7 +103,7 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgpsel{gap:6px}
 .sgpsel select{max-width:150px}
 .sgpick{display:flex;flex-direction:column;gap:6px;max-height:58vh;overflow:auto}
-.sgpi{background:#0d0d0d;border:1px solid var(--line);border-left:3px solid var(--line2);padding:7px 10px}
+.sgpi{background:rgba(127,127,127,.06);border:1px solid var(--line);border-left:3px solid var(--line2);padding:7px 10px}
 .sgpi:hover{border-left-color:var(--red)}
 .sgpi.has{opacity:.6}
 @media (max-width:760px){
@@ -265,3 +265,33 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgmeritcalc{margin:8px 0 4px;line-height:1.7}
 .sgmeritmemo{margin-top:6px}
 .sgmeritmemo .lbl{display:flex;flex-direction:column;gap:3px}
+/* 12-22 망령 「시트랑 세션노트 쪽 전체적 점검해서 ui, 조작 등 개선」 */
+/* 저장 띠의 묶음 바로가기 · 왼쪽 명단은 굴려도 따라온다 */
+.sgjump{flex:1 0 100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.sgjump .chip{flex:none;padding:1px 9px;font-size:12px;line-height:1.7}
+@media (min-width:761px){.sgwrap>.sglist{position:sticky;top:calc(var(--topgap,0px) + 8px);max-height:calc(100vh - var(--topgap,0px) - 24px);overflow-y:auto}}
+/* 줄 카드의 단추는 흩어지지 않게 한 묶음 */
+.sgrtools{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;margin-left:auto}
+.sgemos>.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.sgemos>.six .sgechip>span{width:100%;padding:2px 0;text-align:center;white-space:nowrap}
+.sghoform{border-top:0;margin-top:0;padding-top:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sgpfold{display:none}
+/* 밝은 테마는 화면째 뒤집으므로 칠한 칸의 흰 글자가 검어진다 — 바탕색(뒤집으면 흰색)으로. 꺼진 체크 칸은 새까맣게 보이지 않게 */
+html[data-lt] :is(.sgechip input:checked+span,.sgsegb.sel,.sgt-오의,.sgfh.on,.sgbtable>span.own){color:var(--bg)}
+html[data-lt] :is(.sgsheet,.sgdbbar,.modal,.sgdb) input:is([type=checkbox],[type=radio]){color-scheme:dark}
+@media (max-width:760px){
+  .sgbarnote{display:none}
+  .sgbar{padding:5px 6px;gap:4px;margin:-4px -6px 8px}
+  .sgcheckh{flex-wrap:wrap}
+  .sgcheckh>*{white-space:nowrap}
+  .sghoform{grid-template-columns:1fr}
+  .sgpfold{display:inline-block;margin-bottom:6px}
+  .sgpf:not(.open),.sgpf:not(.open)+.sghide{display:none}
+  /* 특기표: 옆으로 굴리지 않고 여섯 분야를 한 폭에. 목표값은 이름 아래 */
+  .sgskill{grid-template-columns:14px repeat(6,5px minmax(0,1fr));gap:1px;min-width:0}
+  .sgsk{font-size:10.5px;line-height:1.25;padding:4px 0;word-break:keep-all;letter-spacing:-.03em}
+  .sgsk i{position:static;display:block}
+  .sgfh{font-size:11.5px}
+  /* 시노비 테마의 붉은 해가 탭 글과 단추를 덮어 안 읽혔다 — 좁은 화면은 해 두 겹을 화면 위로 치운다 */
+  html[data-vt="sg"][data-lt] body{background-position:0 -400px,0 -400px,0 0,0 0,0 0,0 0,0 0!important;background-repeat:no-repeat!important}
+}

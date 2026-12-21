@@ -145,12 +145,12 @@ html[data-skin="univ"] .enti.el{background:linear-gradient(160deg,#efe6d2,#e4d8b
 /* ----- 11-14 망령 「세계관 · 설정 · 인물이 일자로 있어서 보기 힘들다, 특히 인물」: 목록 쪽을 넓게(카드 3열) · 칸 건너뛰기 띠 · 묶음 접기 ----- */
 .split.entsplit{grid-template-columns:minmax(0,1fr) clamp(380px,36vw,560px)}
 @media(max-width:1000px){.split.entsplit{grid-template-columns:1fr}}
-.entjump{position:sticky;top:var(--ejtop,58px);z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;margin:0 0 -4px;background:color-mix(in srgb,var(--bg,#111) 88%,transparent);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:6px}
+.entjump{position:sticky;top:var(--topgap,58px);z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;margin:0 0 -4px;background:color-mix(in srgb,var(--bg,#111) 88%,transparent);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:6px}
 .entjump button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);font-family:var(--lab);font-size:13px;cursor:pointer}
 .entjump button:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 .entjump .kdot{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block}
 .entjump small{font-family:var(--mono);font-size:11px;color:var(--mute)}
-.entsec>h3{scroll-margin-top:calc(var(--ejtop,58px) + 56px)}
+.entsec>h3{scroll-margin-top:calc(var(--topgap,58px) + 56px)}
 .entsubh{cursor:pointer;user-select:none}
 .entsubh em{font-style:normal;font-size:11px;color:var(--mute);margin-left:8px}
 .entsub.fold .entsubh{margin-bottom:0;opacity:.75}

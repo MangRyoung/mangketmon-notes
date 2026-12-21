@@ -95,11 +95,10 @@
   }
   function handoutHtml(plan, pc) {
     const hand = (plan.handouts || {})[pc.id] || {};
-    return `<div class="sgrow sgplhand"><div class="sgrh"><b class="sgname">${esc(pc.name || '(이름 없음)')}</b><span class="sp"></span><button type="button" class="btn xs pri" data-hand="${esc(pc.id)}" title="이 PC 닌자 시트의 사명 · 비밀 칸에 넣어요 — 비밀은 그 PL 과 GM 만 봐요">시트에 넣기</button></div><div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field(
+    return `<div class="sgrow sgplhand"><div class="sgrh"><b class="sgname">${esc(pc.name || '(이름 없음)')}</b><span class="sp"></span><button type="button" class="btn xs pri" data-hand="${esc(pc.id)}" title="이 PC 닌자 시트의 사명 · 비밀 칸에 넣어요 — 비밀은 그 PL 과 GM 만 봐요">시트에 넣기</button></div><div class="sgform sghoform">${field(
       '사명 <i>공개</i>',
-      area(`data-ho="${esc(pc.id)}|mission"`, hand.mission, 3),
-      'full'
-    )}${field('비밀 <i>그 PL 과 GM 만</i>', area(`data-ho="${esc(pc.id)}|secret"`, hand.secret, 4), 'full')}</div></div>`;
+      area(`data-ho="${esc(pc.id)}|mission"`, hand.mission, 4)
+    )}${field('비밀 <i>그 PL 과 GM 만</i>', area(`data-ho="${esc(pc.id)}|secret"`, hand.secret, 4))}</div></div>`;
   }
   function boxRowHtml(plan, listKey, secretLabel, row, i) {
     const holders = [''].concat(pcs().map(pc => pc.name || pc.id));
@@ -133,7 +132,7 @@
     const hands = pcs()
       .map(pc => handoutHtml(plan, pc))
       .join('');
-    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small">GM 만 보는 화면이에요 — 비밀 글은 PL 에게 안 보여요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>
+    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small sgbarnote">GM 만 보는 화면이에요 — 비밀 글은 PL 에게 안 보여요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button>${window.NT_SG.JUMP_NAV}</div>
     ${pickerHtml()}
     <div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field('시나리오 제목', `<input type="text" class="sgbig" data-pf="title" value="${esc(plan.title || '')}">`, 'w2')}${field('메인 페이즈 사이클 수', `<select data-pf="cycles">${cycles}</select>`)}</div>
     <div class="sgsec"><b>핸드아웃</b><span class="small dim">PC ${pcs().length}명 · 「시트에 넣기」는 닌자 시트에, 귓속말 배부는 이어 둔 웹툴 방의 「도안」에서</span><span class="sp"></span><button type="button" class="btn xs" data-handall>모두 시트에 넣기</button></div>
@@ -149,6 +148,7 @@
     const top = pane.scrollTop;
     pane.innerHTML = planHtml();
     pane.scrollTop = top;
+    window.NT_SG.fillJump(pane);
   }
   function render(el) {
     if (!N().gm()) {
@@ -220,6 +220,7 @@
     const b = e.target.closest('button');
     if (!b) return;
     const D = b.dataset;
+    if (D.jump != null) return window.NT_SG.jumpTo($('.sgplan', ROOT), +D.jump);
     if (D.save != null) return save();
     if (D.revert != null) {
       U.draft = null;
@@ -272,5 +273,6 @@
     bar.querySelectorAll('[data-save],[data-revert]').forEach(button => (button.disabled = false));
   }
 
+  N().guardLeave(() => !!U.draft);
   N().MOD.sgplan = { render };
 })();

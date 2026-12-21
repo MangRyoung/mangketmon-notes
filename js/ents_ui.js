@@ -465,11 +465,6 @@
       if (b) act(b.dataset.e, b);
     });
     /* 10-26 망령: 끌어서 순서 바꾸기(GM) · 우클릭 · 길게 누르기 메뉴 */
-    {
-      const tp = document.querySelector('.top');
-      const ps = tp ? getComputedStyle(tp).position : '';
-      el.style.setProperty('--ejtop', (tp && (ps === 'sticky' || ps === 'fixed') ? Math.round(tp.getBoundingClientRect().height) : 0) + 'px');
-    }
     if (G) bindDrag(el);
     if (window.NT_SHELF) NT_SHELF.bind(el); /* 10-31 룰북 서가: ＋ 책 · 끌어서 순서 */
     N().bindCtx(el, '.entcard,.enti', c => ctxItems(c.dataset.id));
@@ -1105,7 +1100,10 @@
       const e = N().data('ents', id);
       if (
         !e ||
-        !(await N().confirmBox(`「${e.title}」 항목을 지울까요? 관계선도 같이 지워져요. (설정 탭 「🗑 최근 지운 것」에서 되살릴 수 있어요)`, '지우기'))
+        !(await N().confirmBox(
+          `「${e.title}」 항목을 지울까요? 관계선도 같이 지워져요. (설정 탭 「🗑 최근 지운 것」에서 되살릴 수 있어요)`,
+          '지우기'
+        ))
       )
         return;
       for (const r of N()

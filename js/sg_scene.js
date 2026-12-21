@@ -68,7 +68,7 @@
     const taken = (t.rows || []).map(r => String(r.no || '')).filter(Boolean);
     const twice = [...new Set(taken.filter((e, i) => taken.indexOf(e) !== i))];
     const warn = twice.length ? `<span class="sgcond no">⚠ 같은 눈이 두 번 — ${twice.join(' · ')}</span>` : '';
-    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small">장면마다 배경 · BGM · 전환 메시지를 정해요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-tablex>지우기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>
+    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small sgbarnote">장면마다 배경 · BGM · 전환 메시지를 정해요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-tablex>지우기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button></div>
     <div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field('장면표 이름', `<input type="text" class="sgbig" data-tf="name" value="${esc(t.name || '')}">`, 'full')}</div>
     <div class="sgsec"><b>장면</b><span class="small dim">${(t.rows || []).length}줄 · 눈이 빈 줄은 굴림에 안 걸리고 골라서만 써요</span>${warn}<span class="sp"></span><button type="button" class="btn xs" data-rowadd>＋ 줄</button></div>
     ${(t.rows || []).map(rowHtml).join('') || '<div class="sgnone">아직 없어요</div>'}`;
@@ -141,5 +141,6 @@
     $('[data-save]', bar).disabled = false;
   }
 
+  N().guardLeave(() => Object.keys(U.draft).length > 0);
   N().MOD.sgscene = { render };
 })();

@@ -714,9 +714,10 @@ window.NT = (() => {
   document.addEventListener('keydown', e => {
     if (!(e.ctrlKey || e.metaKey) || e.isComposing || !(e.key === 's' || e.key === 'S' || e.key === 'Enter')) return;
     const L = $$('.modalbg');
-    if (!L.length) return;
     const m = L[L.length - 1];
-    const ok = $('.mfoot .btn.pri', m) || [...$$('.btn.pri', m)].pop();
+    /* 12-22: 창이 없으면 Ctrl+S 는 화면의 저장 띠(시노비 시트 · 도안 · 장면표) */
+    if (!m && e.key === 'Enter') return;
+    const ok = m ? $('.mfoot .btn.pri', m) || [...$$('.btn.pri', m)].pop() : $('.sgbar [data-save]');
     if (!ok || ok.disabled) return;
     e.preventDefault();
     const a = document.activeElement;
@@ -1660,6 +1661,18 @@ window.NT = (() => {
     }
   }
 
+  /* 12-22: 붙박이 띠(저장 띠 · 바로가기 줄)가 위 띠 뒤로 숨지 않게 위 띠 높이를 --topgap 에 둔다. 위 띠가 안 붙는 테마는 0 */
+  function measureTop() {
+    const top = $('.top');
+    const pinned = top && ['sticky', 'fixed'].includes(getComputedStyle(top).position);
+    document.documentElement.style.setProperty('--topgap', (pinned ? Math.round(top.getBoundingClientRect().height) : 0) + 'px');
+  }
+  /* 12-22: 저장 안 한 초안이 있으면 새로고침 · 닫기 전에 브라우저가 묻는다. hasDraft = 초안이 있는지 돌려주는 함수(화면마다 하나) */
+  const DRAFT_CHECKS = [];
+  const guardLeave = hasDraft => DRAFT_CHECKS.push(hasDraft);
+  window.addEventListener('beforeunload', e => {
+    if (DRAFT_CHECKS.some(hasDraft => hasDraft())) e.preventDefault();
+  });
   function render() {
     const app = $('#app');
     if (!app) return;
@@ -1673,8 +1686,10 @@ window.NT = (() => {
     if (!sh) {
       app.innerHTML = `<div id="ntShell"><header class="top"></header><div id="ntBody"><div id="ntFavSlot"></div><main id="ntMain"></main></div></div>`;
       sh = $('#ntShell', app);
+      new ResizeObserver(measureTop).observe($('.top', sh));
     }
     renderTop($('.top', sh));
+    measureTop();
     const fs = $('#ntFavSlot', sh);
     if (fs && window.NT_FAV) fs.innerHTML = NT_FAV.rail();
     const old = $('#ntMain', sh);
@@ -2149,6 +2164,7 @@ window.NT = (() => {
     closeModal,
     confirmBox,
     promptBox,
+    guardLeave,
     armDraft,
     sortable,
     reorder,
