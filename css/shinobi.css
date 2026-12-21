@@ -34,8 +34,15 @@ html[data-vt="sg"] .bp-pclose:hover{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .pin em{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] #etAt label.chip.on{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .cday .cs{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] #lgView.editing [data-lgv="ed"]{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .tle-type.on{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .tle-chip.on{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .sgfh.on{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .sgt-오의{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .sgsegb.sel{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .sgechip.minus input:checked+span{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .sgbtable>span.own{color:rgba(16,12,1,1)!important}
+html[data-vt="sg"] .tw-sign u{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .ntph-btn em{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .ntph-apps em{color:rgba(16,12,1,1)!important}
 html[data-vt="sg"] .ntph-rt b em{color:rgba(16,12,1,1)!important}

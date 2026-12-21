@@ -13,7 +13,22 @@ window.NT_PHONE = (() => {
   const DB = () => N().DBS();
   const SEEN_KEY = 'om_sms_seen',
     OPEN_KEY = 'om_sms_open';
-  const PH = { room: '', id: null, st: null, log: [], at: 0, sub: null, loading: null, md: null, sid: '', scr: 'home', chat: '', draft: {}, err: '' };
+  const PH = {
+    room: '',
+    id: null,
+    st: null,
+    log: [],
+    at: 0,
+    sub: null,
+    loading: null,
+    md: null,
+    sid: '',
+    scr: 'home',
+    chat: '',
+    draft: {},
+    err: '',
+    edit: ''
+  };
   const LSg = (k, d) => {
     try {
       const v = localStorage.getItem(k);
@@ -501,20 +516,29 @@ window.NT_PHONE = (() => {
     const e = bookOf(me).find(x => x.cid === cid);
     return (e && e.n) || cidName(cid);
   };
-  const cidSub = cid => {
+  /* 12-21 슬라임 「연락처 넣기에 멤버가 일부만 나온다」: 관계도 노드 종류 객원(guest) · PVP(pvp)도 PL 쪽 사람(웹툴 graph_ui PL_KINDS) — 예전엔 'pc' 만 쳐서 빠졌다 */
+  const KIND_LAB = { pc: 'PC', guest: '객원', pvp: 'PVP', npc: 'NPC', org: '조직' };
+  const PL_KINDS = ['pc', 'guest', 'pvp'];
+  const nodeByName = name => Object.values(nodes()).find(n => n && n.name === name) || null;
+  /* 사람의 종류: 관계도 노드에 적힌 것(객원 · PVP 까지) → 없으면 명단 트레이너의 PC/NPC */
+  const cidKind = cid => {
     if (cid.startsWith('n:')) {
       const n = nodes()[cid.slice(2)];
-      return n ? { pc: 'PC', npc: 'NPC', org: '조직' }[n.kind] || 'NPC' : '';
+      return n ? (KIND_LAB[n.kind] ? n.kind : 'npc') : '';
     }
     const t = T()[cid];
-    return t ? (t.kind === 'npc' ? 'NPC' : 'PC') : '';
+    if (!t) return '';
+    const n = nodeByName(t.name);
+    if (t.kind === 'npc') return 'npc';
+    return n && PL_KINDS.includes(n.kind) ? n.kind : 'pc';
   };
+  const cidSub = cid => KIND_LAB[cidKind(cid)] || '';
   const preview = d =>
     d.card ? '📇 ' + (d.card.name || '') + ' 연락처' : d.inv ? '👥 파티 초대 · ' + (d.inv.code || '') : d.t ? String(d.t) : d.img ? '(그림)' : '';
   function people(me) {
     const out = new Map();
     const put = cid => {
-      if (cid && cid !== me && !out.has(cid)) out.set(cid, { cid, name: cidName(cid), sub: cidSub(cid) });
+      if (cid && cid !== me && !out.has(cid)) out.set(cid, { cid, name: cidName(cid), sub: cidSub(cid), kind: cidKind(cid) });
     };
     /* 10-30 망령 「NPC 나 숨김이어도 문자는 되게, 다만 연락처 건네기를 받기 전엔 추가 목록에 안 떠야」 (웹툴 phone_ui.js people 과 같은 규칙):
      숨김(share=false · 비공개 시트) · NPC 트레이너 · 관계도의 NPC/조직 노드는 GM 이 아니면 이미 내 연락처에 있을 때만 */
@@ -522,7 +546,7 @@ window.NT_PHONE = (() => {
     for (const x of Object.values(T())) if (x && okT(x)) put(x.id);
     for (const n of Object.values(nodes())) {
       const t = Object.values(T()).find(x => x.name === n.name);
-      if (t ? okT(t) : N().gm() || n.kind === 'pc' || inBook(me, 'n:' + n.id)) put(t ? t.id : 'n:' + n.id);
+      if (t ? okT(t) : N().gm() || PL_KINDS.includes(n.kind) || inBook(me, 'n:' + n.id)) put(t ? t.id : 'n:' + n.id);
     }
     return [...out.values()].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
   }
@@ -658,11 +682,22 @@ window.NT_PHONE = (() => {
         send();
       }
     });
+    md.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing || e.target.id !== 'ntphName') return;
+      e.preventDefault();
+      const ok = $('[data-ph="cnameok"]', md);
+      if (ok) ok.click();
+    });
     md.addEventListener('input', e => {
       if (e.target.id === 'ntphIn') PH.draft[PH.chat] = e.target.value;
+      if (e.target.matches('[data-phq]')) bookFilter(e.target.value);
     });
     draw();
     load(true).then(draw);
+  }
+  function bookFilter(v) {
+    const q = v.trim().toLowerCase();
+    $$('.ntph-scr [data-q]', PH.md).forEach(r => (r.hidden = !!q && !r.dataset.q.includes(q)));
   }
   function draw() {
     const md = PH.md;
@@ -749,19 +784,27 @@ window.NT_PHONE = (() => {
    ${mem.map(x => `<div class="ntph-row">${av(x.id)}<span class="ntph-rt"><b>${esc(x.name || '')}${x.id === me ? ' <u>나</u>' : ''}${x.kind === 'npc' ? ' <u>NPC</u>' : ''}</b><small>${shared(x.id) ? '' : '비공개 · '}${esc(codeOf(x.id) || '')}</small></span>${x.id === me ? '' : `<button type="button" class="btn xs" data-ph="dm" data-cid="${esc(x.id)}">💬</button>`}</div>`).join('')}
    ${code && mem.length < 2 ? '<div class="ntph-small">아직 같은 코드를 넣은 사람이 없어요.</div>' : ''}`;
   }
+  /* 연락처 한 줄. 이름 고치기(PH.edit)가 켜진 줄은 그 자리에서 입력칸 */
+  function bookRow(e, me, W) {
+    const real = cidName(e.cid);
+    const sub = [e.n && e.n !== real ? real : '', cidSub(e.cid)].filter(Boolean).join(' · ');
+    if (W && PH.edit === e.cid)
+      return `<div class="ntph-row ntph-edit">${av(e.cid)}<input type="text" id="ntphName" data-nodirty maxlength="30" value="${esc(e.n || '')}" placeholder="${esc(real)} (비우면 본명)"><button type="button" class="btn xs pri" data-ph="cnameok" data-cid="${esc(e.cid)}">확인</button><button type="button" class="btn xs ghost" data-ph="cnameno">취소</button></div>`;
+    const tools = W
+      ? `<button type="button" class="btn xs" data-ph="dm" data-cid="${esc(e.cid)}" title="1:1 문자">💬 문자</button><button type="button" class="btn xs ghost" data-ph="cname" data-cid="${esc(e.cid)}" title="등록 이름 바꾸기">✎</button><button type="button" class="btn xs ghost" data-ph="cdel" data-cid="${esc(e.cid)}" title="연락처에서 지우기">✕</button>`
+      : '';
+    return `<div class="ntph-row" data-q="${esc((e.n + ' ' + real).toLowerCase())}">${av(e.cid)}<span class="ntph-rt"><b>${esc(e.n || real)}</b><small>${esc(sub)}</small></span>${tools}</div>`;
+  }
   function book(t, me, W) {
     const B = bookOf(me);
     const P = cardsIn(me);
-    return `<div class="ntph-head"><button type="button" class="ntph-back" data-ph="home">‹</button><div><b>연락처</b><small>${esc(t.name || '')} · ${B.length}명</small></div>${W ? '<button type="button" class="btn xs" data-ph="give" title="내 연락처 카드를 건네요">📇 건네기</button><button type="button" class="btn xs" data-ph="add">＋</button>' : ''}</div>
+    const rest = people(me).filter(x => !inBook(me, x.cid)).length;
+    const empty = `<div class="ntph-empty sm">아직 아무도 없어요.<br><small>「＋ 넣기」로 이 방의 사람을 넣거나, 「📇 건네기」로 내 연락처를 주고받아요.</small>${W && rest ? `<br><button type="button" class="btn sm pri" data-ph="add" style="margin-top:10px">＋ 사람 넣기 (${rest}명)</button>` : ''}</div>`;
+    return `<div class="ntph-head"><button type="button" class="ntph-back" data-ph="home">‹</button><div><b>연락처</b><small>${esc(t.name || '')} · ${B.length}명</small></div>${W ? '<button type="button" class="btn xs" data-ph="give" title="내 연락처 카드를 건네요">📇 건네기</button><button type="button" class="btn xs pri" data-ph="add" title="이 방의 사람을 내 연락처에 넣어요">＋ 넣기</button>' : ''}</div>
    ${P.length ? `<div class="ntph-sec">받은 연락처 <small>${P.length}</small></div>${P.map(c => `<div class="ntph-row ntph-cardin">${av(c.cid)}<span class="ntph-rt"><b>📇 ${esc(c.name)}</b><small>${esc(c.row.data.as || '')} 이(가) 건넨 연락처</small></span>${W ? `<button type="button" class="btn xs pri" data-ph="csave" data-cid="${esc(c.cid)}">저장</button><button type="button" class="btn xs ghost" data-ph="cx" data-id="${c.row.id}">✕</button>` : ''}</div>`).join('')}` : ''}
    <div class="ntph-sec">내 연락처 <small>${B.length}</small></div>
-   ${
-     B.map(e => {
-       const real = cidName(e.cid);
-       return `<div class="ntph-row">${av(e.cid)}<span class="ntph-rt"><b>${esc(e.n || real)}</b><small>${esc([e.n && e.n !== real ? real : '', cidSub(e.cid)].filter(Boolean).join(' · '))}</small></span>${W ? `<button type="button" class="btn xs ghost" data-ph="cname" data-cid="${esc(e.cid)}" title="등록 이름">✎</button><button type="button" class="btn xs ghost" data-ph="cdel" data-cid="${esc(e.cid)}" title="지우기">✕</button><button type="button" class="btn xs" data-ph="dm" data-cid="${esc(e.cid)}">💬</button>` : ''}</div>`;
-     }).join('') ||
-     '<div class="ntph-empty sm">아직 아무도 없어요.<br><small>「📇 건네기」로 내 연락처를 주거나, 받은 카드를 저장하거나, ＋ 로 넣어요.</small></div>'
-   }`;
+   ${B.length > 6 ? '<input type="search" class="ntph-q" data-nodirty data-phq placeholder="🔍 이름으로 찾기">' : ''}
+   ${B.map(e => bookRow(e, me, W)).join('') || empty}`;
   }
   function smsList(t, me, W) {
     const rs = rooms(me);
@@ -812,7 +855,7 @@ window.NT_PHONE = (() => {
     const mem = r.kind === 'group' ? (r.members || []).map(c => nmOf(me, c)).join(' · ') : r.kind === 'dm' ? '1:1' : '모두';
     const tools =
       W && memberOf(r, me)
-        ? `${r.kind !== 'party' ? '<button type="button" class="btn xs ghost" data-ph="csend" title="이 방에 내 연락처 카드">📇</button>' : ''}${r.kind === 'group' ? '<button type="button" class="btn xs ghost" data-ph="pinv" title="이 단톡방 사람들과 파티">👥 파티</button>' : ''}`
+        ? `${r.kind !== 'party' ? '<button type="button" class="btn xs ghost" data-ph="csend" title="이 방에 내 연락처 카드">📇</button>' : ''}${r.kind === 'group' ? '<button type="button" class="btn xs ghost" data-ph="pinv" title="이 단톡방 사람들과 파티">👥 파티</button><button type="button" class="btn xs ghost" data-ph="gmem" title="방 사람 보기 · 초대 · 나가기">⋯</button>' : ''}`
         : '';
     return `<div class="ntph-head green"><button type="button" class="ntph-back" data-ph="sms">‹</button><div><b>${esc(r.name || '')}</b><small>${esc(mem)} · ${L.length}개</small></div>${tools}</div>
    <div class="ntph-msgs">${rows || '<div class="ntph-empty sm">첫 메시지를 보내 봐요</div>'}</div>
@@ -844,11 +887,7 @@ window.NT_PHONE = (() => {
     if (!t || !canWrite(t)) return;
     if (a === 'dm') {
       const id = dmId(t.id, b.dataset.cid);
-      const o = LSg(OPEN_KEY, []);
-      if (!o.includes(id)) {
-        o.push(id);
-        LSs(OPEN_KEY, o.slice(-50));
-      }
+      rememberOpen(id);
       PH.scr = 'chat';
       PH.chat = id;
       draw();
@@ -889,20 +928,17 @@ window.NT_PHONE = (() => {
         .then(draw)
         .catch(x => N().toast(x.message));
     }
-    if (a === 'cname') {
-      const c = b.dataset.cid;
-      const e = bookOf(t.id).find(x => x.cid === c);
-      const real = cidName(c);
-      const v = prompt(`「${real}」을(를) 어떤 이름으로 둘까요? (비우면 본명)`, (e && e.n) || '');
-      if (v == null) return;
-      const n = v.trim().slice(0, 30);
-      return setBook(
-        t.id,
-        bookOf(t.id).map(x => (x.cid === c ? Object.assign({}, x, { n: n === real ? '' : n }) : x))
-      )
-        .then(draw)
-        .catch(x => N().toast(x.message));
+    if (a === 'cname' || a === 'cnameno') {
+      PH.edit = a === 'cname' ? b.dataset.cid : '';
+      draw();
+      const i = $('#ntphName', PH.md);
+      if (i) i.focus();
+      return;
     }
+    if (a === 'cnameok') return saveName(t, b.dataset.cid);
+    if (a === 'gmem') return groupSheet(t);
+    if (a === 'ginv') return groupInvite(t);
+    if (a === 'gout') return groupLeave(t);
     if (a === 'invjoin') {
       const code = b.dataset.code;
       return setCode(t.id, code)
@@ -980,42 +1016,136 @@ window.NT_PHONE = (() => {
       cid: t.id,
       card: { cid: t.id, name: t.name || '' }
     });
-  /* 건네기 · 추가: 이 방의 사람 고르기 */
-  function pickPeople(t, mode) {
-    const L = people(t.id).filter(x => mode === 'give' || !inBook(t.id, x.cid));
-    if (!L.length) return N().toast('고를 사람이 없어요');
-    const md = N().openModal(
-      `<div class="mhead"><h2>${mode === 'give' ? '📇 내 연락처 건네기' : '연락처에 넣기'}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="small dim" style="margin-bottom:6px">${mode === 'give' ? `「${esc(t.name || '')}」의 연락처 카드를 1:1 문자로 보내요. 받은 사람이 「저장」하면 그쪽 연락처에 들어가요.` : '이 웹툴 방의 사람 중에서 골라요.'}</div><div style="max-height:46vh;overflow:auto">${L.map(x => `<label class="small" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" value="${esc(x.cid)}"> ${av(x.cid, 'sm')} <b>${esc(x.name)}</b> <span class="dim">${esc(x.sub)}${inBook(t.id, x.cid) ? ' · 내 연락처' : ''}</span></label>`).join('')}</div>${mode === 'give' ? '<label class="small" style="display:block;margin-top:8px"><input type="checkbox" id="pkBack" checked> 받는 사람도 내 연락처에 넣기 (서로 주고받기)</label>' : ''}<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" id="pkOk">${mode === 'give' ? '건네기' : '넣기'}</button></div>`,
-      '',
-      { stack: true }
+  /* ----- 휴대폰 안의 아래 판 (12-21 슬라임 「이거 ui 도 조작도 개선 좀 필요하겠다 휴대폰 쪽」): 고르기 · 방 사람 보기는 노트의 큰 창 대신 휴대폰 화면 안에서 올라온다 (웹툴 phone_ui sheet 와 같은 꼴) ----- */
+  function sheet(title, body) {
+    closeSheet();
+    const w = document.createElement('div');
+    w.className = 'ntph-sheetwrap';
+    w.innerHTML = `<div class="ntph-sheetbg" data-shx></div><div class="ntph-sheet"><div class="ntph-sheeth"><b>${title}</b><button type="button" class="ntph-x" data-shx title="닫기">✕</button></div><div class="ntph-sheetb">${body}</div></div>`;
+    $('.ntph', PH.md).appendChild(w);
+    $$('[data-shx]', w).forEach(x => (x.onclick = closeSheet));
+    return w;
+  }
+  function closeSheet() {
+    const w = PH.md && $('.ntph-sheetwrap', PH.md);
+    if (w) w.remove();
+  }
+  const pickRow = (x, me) =>
+    `<label class="ntph-row ntph-pk" data-q="${esc(String(x.name).toLowerCase())}" data-k="${esc(x.kind || '')}"><input type="checkbox" value="${esc(x.cid)}" data-pk>${av(x.cid)}<span class="ntph-rt"><b>${esc(x.name)}</b><small>${esc([x.sub, inBook(me, x.cid) ? '내 연락처' : ''].filter(Boolean).join(' · '))}</small></span><i class="ntph-ck">✓</i></label>`;
+  /* 고르기 판: L = [{cid, name, sub, kind}], o = {hint, ok(단추 글), extra(아래 칸 html), one(한 명만)}. cb(cids, 판 요소) */
+  function pickSheet(t, title, L, o, cb) {
+    const kinds = Object.keys(KIND_LAB).filter(k => L.some(x => x.kind === k));
+    const chips =
+      kinds.length > 1
+        ? `<div class="ntph-chips"><button type="button" class="on" data-pkk="">전체 ${L.length}</button>${kinds.map(k => `<button type="button" data-pkk="${k}">${KIND_LAB[k]} ${L.filter(x => x.kind === k).length}</button>`).join('')}</div>`
+        : '';
+    const w = sheet(
+      title,
+      `<div class="ntph-small">${o.hint || ''}</div>${o.top || ''}<input type="search" class="ntph-q" data-nodirty data-pkq placeholder="🔍 이름으로 찾기">${chips}
+   <div class="ntph-pkl">${L.map(x => pickRow(x, t.id)).join('')}<div class="ntph-empty sm" data-pknone hidden>찾는 사람이 없어요</div></div>
+   ${o.extra || ''}<div class="ntph-pkf"><button type="button" class="btn sm ghost" data-pkall>보이는 사람 모두</button><span class="sp"></span><button type="button" class="btn pri" data-pkok>${o.ok}</button></div>`
     );
-    $('#pkOk', md).onclick = async () => {
-      const ids = $$('input[type=checkbox][value]:checked', md).map(x => x.value);
+    let kind = '';
+    const rows = $$('.ntph-pk', w);
+    const count = () => {
+      const n = $$('[data-pk]:checked', w).length;
+      $('[data-pkok]', w).textContent = n ? `${o.ok} (${n}명)` : o.ok;
+    };
+    const filter = () => {
+      const v = $('[data-pkq]', w).value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach(r => {
+        const on = (!v || r.dataset.q.includes(v)) && (!kind || r.dataset.k === kind);
+        r.hidden = !on;
+        if (on) shown++;
+      });
+      $('[data-pknone]', w).hidden = shown > 0;
+    };
+    $('[data-pkq]', w).oninput = filter;
+    $$('[data-pkk]', w).forEach(
+      c =>
+        (c.onclick = () => {
+          kind = c.dataset.pkk;
+          $$('[data-pkk]', w).forEach(x => x.classList.toggle('on', x === c));
+          filter();
+        })
+    );
+    w.addEventListener('change', count);
+    $('[data-pkall]', w).onclick = () => {
+      const vis = rows.filter(r => !r.hidden).map(r => $('[data-pk]', r));
+      const all = vis.every(x => x.checked);
+      vis.forEach(x => (x.checked = !all));
+      count();
+    };
+    $('[data-pkok]', w).onclick = async () => {
+      const ids = $$('[data-pk]:checked', w).map(x => x.value);
       if (!ids.length) return N().toast('사람을 골라요');
-      const back = mode === 'add' || ($('#pkBack', md) || {}).checked;
       try {
-        if (mode === 'give') {
-          for (const c of ids) {
-            const id = dmId(t.id, c);
-            const o = LSg(OPEN_KEY, []);
-            if (!o.includes(id)) {
-              o.push(id);
-              LSs(OPEN_KEY, o.slice(-50));
-            }
-            await sendCard(t, id);
-          }
-        }
-        if (back) {
-          const B = bookOf(t.id);
-          await setBook(t.id, [...B, ...ids.filter(c => !B.some(x => x.cid === c)).map(c => ({ cid: c, n: '', at: Date.now() }))]);
-        }
-        N().closeModal();
-        N().toast(mode === 'give' ? `연락처를 ${ids.length}명에게 건넸어요` : `${ids.length}명을 넣었어요`);
+        if ((await cb(ids, w)) === false) return;
+        closeSheet();
         setTimeout(() => load(true).then(draw), 1200);
       } catch (e) {
         N().toast('하지 못했어요: ' + e.message);
       }
     };
+    return w;
+  }
+  const rememberOpen = id => {
+    const o = LSg(OPEN_KEY, []);
+    if (o.includes(id)) return;
+    o.push(id);
+    LSs(OPEN_KEY, o.slice(-50));
+  };
+  const addToBook = (t, ids) => {
+    const B = bookOf(t.id);
+    return setBook(t.id, [...B, ...ids.filter(c => !B.some(x => x.cid === c)).map(c => ({ cid: c, n: '', at: Date.now() }))]);
+  };
+  /* 건네기 · 추가: 이 방의 사람 고르기 */
+  function pickPeople(t, mode) {
+    const L = people(t.id).filter(x => mode === 'give' || !inBook(t.id, x.cid));
+    if (!L.length) return N().toast(mode === 'give' ? '건넬 사람이 없어요' : '더 넣을 사람이 없어요');
+    if (mode === 'add')
+      return pickSheet(
+        t,
+        '연락처에 넣기',
+        L,
+        { hint: '이 웹툴 방의 사람 중에서 골라요. NPC 는 연락처 카드를 건네받아야 나와요.', ok: '넣기' },
+        async ids => {
+          await addToBook(t, ids);
+          N().toast(`${ids.length}명을 넣었어요`);
+          draw();
+        }
+      );
+    const extra = '<label class="ntph-share"><input type="checkbox" data-pkback checked> 받는 사람도 내 연락처에 넣기 (서로 주고받기)</label>';
+    return pickSheet(
+      t,
+      '📇 내 연락처 건네기',
+      L,
+      { hint: `「${esc(t.name || '')}」의 연락처 카드를 1:1 문자로 보내요. 받은 사람이 「저장」하면 그쪽 연락처에 들어가요.`, ok: '건네기', extra },
+      async (ids, w) => {
+        for (const c of ids) {
+          rememberOpen(dmId(t.id, c));
+          await sendCard(t, dmId(t.id, c));
+        }
+        if ($('[data-pkback]', w).checked) await addToBook(t, ids);
+        N().toast(`연락처를 ${ids.length}명에게 건넸어요`);
+        draw();
+      }
+    );
+  }
+  async function saveName(t, cid) {
+    const real = cidName(cid);
+    const n = (($('#ntphName', PH.md) || {}).value || '').trim().slice(0, 30);
+    PH.edit = '';
+    try {
+      await setBook(
+        t.id,
+        bookOf(t.id).map(x => (x.cid === cid ? Object.assign({}, x, { n: n === real ? '' : n }) : x))
+      );
+    } catch (e) {
+      N().toast(e.message);
+    }
+    draw();
   }
   document.addEventListener('change', e => {
     if (e.target && e.target.id === 'ntphShare') {
@@ -1070,47 +1200,71 @@ window.NT_PHONE = (() => {
     }
   }
   /* 단체방: 웹툴과 같이 정의 한 줄(data.room={name,members})을 남긴다 */
-  function newGroup(t) {
+  /* 단톡방에 부를 수 있는 사람: 내 연락처 + 같은 파티 코드 (GM 은 방의 모든 사람) */
+  function groupCands(t) {
     const code = codeOf(t.id);
-    const mem = [
-      ...new Map(
-        [
-          ...bookOf(t.id).map(e => ({ id: e.cid, name: e.n || cidName(e.cid) })),
-          ...Object.values(T())
-            .filter(x => x && x.id !== t.id && code && codeOf(x.id) === code && shared(x.id))
-            .map(x => ({ id: x.id, name: x.name }))
-        ].map(x => [x.id, x])
-      ).values()
-    ];
-    if (!mem.length) return N().toast('연락처에 먼저 사람을 넣어요');
-    const md = N().openModal(
-      `<div class="mhead"><h2>단톡방 만들기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><label class="lbl">방 이름<input id="ngN" type="text" value="${esc((t.name || '') + '의 방')}"></label><div class="sec">누구와</div>${mem.map(x => `<label class="small" style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" value="${esc(x.id)}"> ${esc(x.name || '')}</label>`).join('')}<div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" id="ngOk">만들기</button></div>`,
-      '',
-      { stack: true }
-    );
-    $('#ngOk', md).onclick = async () => {
-      const name = $('#ngN', md).value.trim();
-      const ids = $$('input[type=checkbox]:checked', md).map(x => x.value);
-      if (!name || !ids.length) return N().toast('이름과 사람을 골라요');
-      const id = 'g:' + Date.now().toString(36);
-      try {
-        await DB().omLogAdd(PH.room, PH.id.secret, 'chat', t.name || '', {
-          t: '',
-          sms: id,
-          as: t.name || '',
-          k: cidKey(t.id),
-          cid: t.id,
-          room: { name, members: [...new Set([t.id, ...ids])] }
-        });
-        N().closeModal();
-        await load(true);
-        PH.scr = 'chat';
-        PH.chat = id;
-        draw();
-      } catch (e) {
-        N().toast('만들지 못했어요: ' + e.message);
+    const one = cid => ({ cid, name: nmOf(t.id, cid), sub: cidSub(cid), kind: cidKind(cid) });
+    const mates = Object.values(T()).filter(x => x && x.id !== t.id && code && codeOf(x.id) === code && shared(x.id));
+    const L = [...bookOf(t.id).map(e => one(e.cid)), ...mates.map(x => one(x.id)), ...(N().gm() ? people(t.id) : [])];
+    return [...new Map(L.map(x => [x.cid, x])).values()];
+  }
+  const roomRow = (t, id, room) =>
+    DB().omLogAdd(PH.room, PH.id.secret, 'chat', t.name || '', { t: '', sms: id, as: t.name || '', k: cidKey(t.id), cid: t.id, room });
+  function newGroup(t) {
+    const L = groupCands(t);
+    if (!L.length) {
+      N().toast('연락처에 먼저 사람을 넣어요');
+      return pickPeople(t, 'add');
+    }
+    const top = `<label class="ntph-fld">방 이름<input type="text" data-nodirty data-grpname maxlength="30" value="${esc((t.name || '') + '의 방')}"></label>`;
+    pickSheet(t, '단톡방 만들기', L, { hint: '내 연락처와 파티원 중에서 골라요.', ok: '만들기', top }, async (ids, w) => {
+      const name = $('[data-grpname]', w).value.trim();
+      if (!name) {
+        N().toast('방 이름을 적어요');
+        return false;
       }
-    };
+      const id = 'g:' + Date.now().toString(36);
+      await roomRow(t, id, { name, members: [...new Set([t.id, ...ids])] });
+      await load(true);
+      PH.scr = 'chat';
+      PH.chat = id;
+      draw();
+    });
+  }
+  /* 단톡방 사람 보기 · 초대 · 나가기 (웹툴 휴대폰과 같은 줄: 방 정의 줄은 나중 것이 이긴다) */
+  function groupSheet(t) {
+    const r = rooms(t.id).find(x => x.id === PH.chat);
+    if (!r || r.kind !== 'group') return;
+    const mem = r.members || [];
+    const w = sheet(
+      esc(r.name || '단톡방'),
+      `<div class="ntph-sec">방 사람 <small>${mem.length}</small></div><div class="ntph-pkl">${mem.map(c => `<div class="ntph-row">${av(c)}<span class="ntph-rt"><b>${esc(nmOf(t.id, c))}${c === t.id ? ' <u>나</u>' : ''}</b><small>${esc(cidSub(c))}</small></span></div>`).join('')}</div>
+   <div class="ntph-pkf"><button type="button" class="btn sm ghost" data-ph="gout">방 나가기</button><span class="sp"></span><button type="button" class="btn sm pri" data-ph="ginv">＋ 초대</button></div>`
+    );
+    w.addEventListener('click', onClick);
+  }
+  function groupInvite(t) {
+    const r = rooms(t.id).find(x => x.id === PH.chat);
+    if (!r) return;
+    const L = groupCands(t).filter(x => !(r.members || []).includes(x.cid));
+    if (!L.length) return N().toast('더 부를 사람이 없어요 — 연락처에 먼저 넣어요');
+    pickSheet(t, `「${esc(r.name || '')}」에 초대`, L, { hint: '내 연락처와 파티원 중에서 골라요.', ok: '초대' }, async ids => {
+      await roomRow(t, r.id, { name: r.name, members: [...new Set([...(r.members || []), ...ids])] });
+      N().toast(`${ids.length}명을 초대했어요`);
+    });
+  }
+  async function groupLeave(t) {
+    const r = rooms(t.id).find(x => x.id === PH.chat);
+    if (!r || !confirm(`「${r.name || ''}」 방에서 나갈까요?`)) return;
+    try {
+      await roomRow(t, r.id, { name: r.name, members: (r.members || []).filter(x => x !== t.id) });
+      closeSheet();
+      await load(true);
+      PH.scr = 'sms';
+      draw();
+    } catch (e) {
+      N().toast('나가지 못했어요: ' + e.message);
+    }
   }
 
   /* ===== 알림 ===== */

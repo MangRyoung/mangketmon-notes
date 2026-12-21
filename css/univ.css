@@ -546,6 +546,32 @@ html[data-skin="univ"] .idrkc input{font-family:'Cinzel','Noto Serif KR',serif;c
 .ntph-cardb b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ntph-cardb em{font-style:normal;font-size:11px;opacity:.7;white-space:nowrap}
 .ntph-cardin{outline:1px solid #c9a227}
+/* 12-21 슬라임 「휴대폰 ui · 조작 개선」: 휴대폰 안에서 올라오는 아래 판(고르기 · 방 사람) · 찾기 칸 · 종류 칩 · 이름 고치기 줄 */
+.ntph [hidden]{display:none!important}
+.ntph-sheetwrap{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:flex-end}
+.ntph-sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.ntph-sheet{position:relative;max-height:88%;display:flex;flex-direction:column;background:var(--pp);border-top:1px solid var(--pl);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.5);animation:ntphup .18s ease-out}
+@keyframes ntphup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+.ntph-sheeth{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}
+.ntph-sheeth b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntph-sheetb{display:flex;flex-direction:column;min-height:0;padding:0 12px 12px}
+.ntph-q{width:100%;box-sizing:border-box;background:var(--pb);border:1px solid var(--pl);color:var(--pt);border-radius:12px;padding:8px 12px;margin:4px 0;font-size:13px}
+.ntph-chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.ntph-chips button{border:1px solid var(--pl);background:transparent;color:var(--pm);border-radius:14px;padding:3px 10px;font-size:12px;cursor:pointer}
+.ntph-chips button.on{background:var(--pg);border-color:var(--pg);color:#fff}
+.ntph-pkl{flex:1;min-height:80px;overflow:auto;margin:4px -4px}
+.ntph-pk input{position:absolute;opacity:0;pointer-events:none}
+.ntph-pk:hover{background:var(--pb)}
+.ntph-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--pl);display:grid;place-items:center;font-style:normal;font-size:13px;color:transparent}
+.ntph-pk input:checked~.ntph-ck{background:var(--pg);border-color:var(--pg);color:#fff}
+.ntph-pk input:checked~.ntph-rt b{color:#7ee2a8}
+.ntph-pk input:focus-visible~.ntph-ck{outline:2px solid #fff}
+.ntph-pkf{display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--pl)}
+.ntph-pkf .sp{flex:1}
+.ntph-fld{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--pm);margin:4px 0}
+.ntph-fld input,.ntph-edit input{background:var(--pb);border:1px solid var(--pl);color:var(--pt);border-radius:10px;padding:7px 10px;min-width:0}
+.ntph-edit input{flex:1}
+.ntph-row .btn.xs{flex:none}
 .ntph-head .btn.xs{flex:none}
 /* 10-30 포켓몬 별명: 별명 옆 작은 종 이름 */
 .mkr-sp{font-size:11px;font-weight:400;color:var(--ink3);margin-left:2px;white-space:nowrap}
