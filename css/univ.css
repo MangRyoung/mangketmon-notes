@@ -206,7 +206,8 @@ button.ntph-row:hover{background:var(--pp)}
 .ntphpop-c b{font-size:13.5px}
 .ntphpop-c em{font-style:normal;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ntphpop-x{align-self:flex-end;border:0;background:rgba(18,21,28,.9);color:#eef1f6;width:24px;height:24px;border-radius:50%;cursor:pointer}
-@media(max-width:480px){.ntph{border-radius:0;border-width:0;height:100dvh}.modal.ntphm{width:100%}}
+/* 12-21: 휴대폰 폭에서는 창 바탕의 여백(16px)만큼 화면 밖으로 밀려 아래 홈 막대 · 판의 단추가 잘렸다 — 여백을 없애고(:has), 못 읽는 브라우저는 여백만큼 줄인다 */
+@media(max-width:480px){.ntph{border-radius:0;border-width:0;height:calc(100dvh - 32px)}.modal.ntphm{width:100%}.modalbg:has(>.modal.ntphm){padding:0}.modalbg:has(>.modal.ntphm) .modal.ntphm{max-height:100dvh}.modalbg:has(>.modal.ntphm) .ntph{height:100dvh}}
 
 /* ===== 10-29 망령: 대학 시트 배치 — 학생증 오른쪽 = [자질 메모 · PT 서머리] + 고유, 아래 = 휴대폰 · 덱 ===== */
 .split.nside{grid-template-columns:minmax(0,1fr)}
