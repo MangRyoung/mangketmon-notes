@@ -707,6 +707,7 @@ window.NT_PHONE = (() => {
     const el = $('#ntphS', md);
     if (!el) return;
     const keepIn = document.activeElement && document.activeElement.id === 'ntphIn';
+    const caret = keepIn ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     el.innerHTML = screen();
     if (PH.scr === 'bbs') bbsMount(el);
     if (PH.scr === 'chat') {
@@ -717,7 +718,7 @@ window.NT_PHONE = (() => {
         const i = $('#ntphIn', el);
         if (i) {
           i.focus();
-          i.setSelectionRange(i.value.length, i.value.length);
+          i.setSelectionRange(Math.min(caret[0], i.value.length), Math.min(caret[1], i.value.length));
         }
       }
     }
