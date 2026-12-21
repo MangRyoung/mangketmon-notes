@@ -113,6 +113,8 @@
     const sec = SECS.find(x => x[0] === key);
     return sec ? sec[2] : false;
   };
+  /* 12-21 시노비 피드백 「비밀도 추가는 가능한데 개별 공개/비공개가 없어서」: 추가 비밀 하나하나의 공개(x.pub) — 정해 두지 않은 옛 칸은 비밀 칸 잠금을 따른다 */
+  const xSecretPub = (s, x) => (x.pub != null ? !!x.pub : secPub(s, 'secret'));
   /* 남에게 보이는 쪽: 이름 · 그림 · 생명력 · 상태이상은 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에, 통째로 잠근 것은 lock 에(줄 수도 안 알린다) */
   function pubOf(s) {
     const o = { lock: {} };
@@ -126,7 +128,7 @@
     if (secPub(s, 'tools')) Object.assign(o, { tools: s.tools, toolsX: s.toolsX, toolBase: s.toolBase, toolBuy: s.toolBuy });
     for (const k of ['mission', 'secret', 'story', 'persons', 'merit']) if (secPub(s, k)) o[k] = s[k];
     if (secPub(s, 'merit')) Object.assign(o, { meritBase: s.meritBase, meritGain: s.meritGain, meritRank: s.meritRank });
-    if (secPub(s, 'secret')) o.secretsX = s.secretsX || [];
+    o.secretsX = (s.secretsX || []).filter(x => xSecretPub(s, x));
     o.hid = {};
     for (const [k] of ROWS) {
       if (!secPub(s, k)) {
@@ -665,22 +667,22 @@
     ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
     ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}${listHtml(s, 'persona', E)}${listHtml(s, 'rite', E)}
     ${has('mission') ? `${secHead(s, 'mission', E)}${area(s, 'mission', E, '사명')}` : hidden('사명')}
-    ${has('secret') ? secretHtml(s, E) : hidden('비밀')}
+    ${secretHtml(s, E, has('secret'))}
     ${has('persons') ? personHtml(s, E) : hidden('인물란')}
     ${has('story') ? `${secHead(s, 'story', E)}${area(s, 'story', E, '설정 · 백스토리')}` : hidden('설정')}
     ${merit}`;
   }
-  /* 12-13 「비밀도 새로운 비밀칸 추가하는 기능이 있으면 좋을 듯 — 비밀 → 추가 비밀 같은 게 있는 경우도」: 비밀 칸 아래 추가 비밀(secretsX: {n 이름, t 내용}).
-     공개는 비밀 칸 잠금을 같이 따른다. 웹툴에서 비밀을 넘기면 추가 비밀도 함께 간다(sg_room secretOf) */
-  function secretHtml(s, E) {
+  /* 12-13 「비밀도 새로운 비밀칸 추가하는 기능이 있으면 좋을 듯 — 비밀 → 추가 비밀 같은 게 있는 경우도」: 비밀 칸 아래 추가 비밀(secretsX: {n 이름, t 내용, pub}).
+     12-21: 공개는 칸마다 눈 단추로(xSecretPub) — 비밀 칸이 잠겨 있어도 공개한 추가 비밀은 보인다. 웹툴에서 비밀을 넘기면 추가 비밀도 함께 간다(sg_room secretOf) */
+  function xSecretHtml(s, x, i, E) {
+    if (!E) return `<div class="sgxsecret"><b class="small">${esc(x.n || '추가 비밀')}</b><div class="sgv pre">${esc(x.t || '—')}</div></div>`;
+    const head = `${inputOf('secretsX', i, 'n', x.n, '추가 비밀')}${eye(xSecretPub(s, x), `data-pubt="secretsX|${i}"`, E)}<button type="button" class="btn xs ghost danger" data-del="secretsX|${i}" aria-label="이 추가 비밀 지우기">×</button>`;
+    return `<div class="sgxsecret"><div class="row">${head}</div>${areaOf('secretsX', i, 't', x.t, '추가 비밀 내용')}</div>`;
+  }
+  function secretHtml(s, E, mainShown) {
     const add = E ? '<span class="sp"></span><button type="button" class="btn xs ghost" data-add="secretsX">＋ 추가 비밀</button>' : '';
-    const extra = (s.secretsX || [])
-      .map((x, i) =>
-        E
-          ? `<div class="sgxsecret"><div class="row">${inputOf('secretsX', i, 'n', x.n, '추가 비밀')}<button type="button" class="btn xs ghost danger" data-del="secretsX|${i}" aria-label="이 추가 비밀 지우기">×</button></div>${areaOf('secretsX', i, 't', x.t, '추가 비밀 내용')}</div>`
-          : `<div class="sgxsecret"><b class="small">${esc(x.n || '추가 비밀')}</b><div class="sgv pre">${esc(x.t || '—')}</div></div>`
-      )
-      .join('');
+    const extra = (s.secretsX || []).map((x, i) => xSecretHtml(s, x, i, E)).join('');
+    if (!mainShown) return extra ? `${hidden('비밀')}${extra}` : hidden('비밀');
     return `${secHead(s, 'secret', E, add)}${area(s, 'secret', E, '비밀')}${extra}`;
   }
   function cardHtml(view, c, cur) {
@@ -776,7 +778,7 @@
   };
   function addRow(s, list) {
     if (list === 'toolsX') s.toolsX = (s.toolsX || []).concat({ n: '', c: 1 });
-    else if (list === 'secretsX') s.secretsX = (s.secretsX || []).concat({ n: '추가 비밀', t: '' });
+    else if (list === 'secretsX') s.secretsX = (s.secretsX || []).concat({ n: '추가 비밀', t: '', pub: false });
     else if (list === 'persons') s.persons = (s.persons || []).concat({ n: '', loc: false, secret: false, ougi: false, emo: '', etc: '' });
     else {
       const pub = ROWS.find(x => x[0] === list)[2];
@@ -919,7 +921,8 @@
         .join(', ');
     } else if (D.pubt != null) {
       const [list, i] = D.pubt.split('|');
-      s[list][+i].pub = !s[list][+i].pub;
+      const row = s[list][+i];
+      row.pub = list === 'secretsX' ? !xSecretPub(s, row) : !row.pub;
     } else if (D.puball != null) {
       const [list, on] = D.puball.split('|');
       s[list] = (s[list] || []).map(x => Object.assign({}, x, { pub: on === '1' }));
