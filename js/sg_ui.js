@@ -46,6 +46,7 @@
     ['ougi', '오의', false],
     ['bg', '배경', false],
     ['prize', '프라이즈', true],
+    ['enigma', '에니그마', false],
     ['persona', '페르소나', false],
     ['rite', '의식 인법', true]
   ];
@@ -105,6 +106,7 @@
     ougi: [],
     bg: [],
     prize: [],
+    enigma: [],
     persona: [],
     rite: [],
     master: '',
@@ -127,6 +129,14 @@
   };
   /* 12-21 시노비 피드백 「비밀도 추가는 가능한데 개별 공개/비공개가 없어서」: 추가 비밀 하나하나의 공개(x.pub) — 정해 두지 않은 옛 칸은 비밀 칸 잠금을 따른다 */
   const xSecretPub = (s, x) => (x.pub != null ? !!x.pub : secPub(s, 'secret'));
+  /* 12-23 망령 「프라이즈랑 에니그마도 추가비밀 … 공개 비공개(전체 비밀 추가비밀마다)」: 이 두 목록의 줄은 비밀(secret · secretPub)과 추가 비밀(secretsX: {n, t, pub})을 따로 가진다.
+     남에게는 줄이 공개일 때, 그중 공개로 둔 비밀만 보인다 */
+  const BOX_LISTS = ['prize', 'enigma'];
+  function boxPubOf(row) {
+    const open = Object.assign({}, row, { secretsX: (row.secretsX || []).filter(x => x.pub) });
+    if (!row.secretPub) delete open.secret;
+    return open;
+  }
   /* 남에게 보이는 쪽: 이름 · 그림 · 생명력 · 상태이상은 늘 보이고, 나머지는 공개로 둔 것만. 숨긴 줄 수는 hid 에, 통째로 잠근 것은 lock 에(줄 수도 안 알린다) */
   function pubOf(s) {
     const o = { lock: {} };
@@ -148,7 +158,7 @@
         o.lock[k] = 1;
         continue;
       }
-      o[k] = (s[k] || []).filter(x => x.pub);
+      o[k] = (s[k] || []).filter(x => x.pub).map(x => (BOX_LISTS.includes(k) ? boxPubOf(x) : x));
       o.hid[k] = (s[k] || []).length - o[k].length;
     }
     o.vis = s.vis || {};
@@ -211,26 +221,23 @@
     if (!KINDS[view].npc) return N().list('pc');
     return N().list(N().gm() ? 'sgn' : 'sgnp');
   }
+  /* 온 시트는 본인 · GM 만 읽는 문서에, 공개 사본은 pubOf 가 거른 것만. head = PC 공개 문서에 같이 고칠 칸(이름 · 그림 · 스탠딩) */
+  async function writeSheet(view, id, s, head) {
+    if (KINDS[view].npc) {
+      if (!(await N().put('sgn', id, s, 'gm'))) return false;
+      if (s.open) await N().put('sgnp', id, pubOf(s), 'pub');
+      else if (N().doc('sgnp', id)) await N().del('sgnp', id);
+      return true;
+    }
+    const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: s });
+    const pub = Object.assign({}, N().data('pc', id) || {}, head, { sg: pubOf(s) });
+    return (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
+  }
   async function save(view, id) {
     const s = U.draft[key(view, id)];
     if (!s) return;
-    let ok;
-    if (KINDS[view].npc) {
-      ok = await N().put('sgn', id, s, 'gm');
-      if (ok && s.open) await N().put('sgnp', id, pubOf(s), 'pub');
-      else if (ok && N().doc('sgnp', id)) await N().del('sgnp', id);
-    } else {
-      const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: s });
-      const pub = Object.assign({}, N().data('pc', id) || {}, {
-        name: s.name,
-        image: s.img,
-        stands: s.stands || [],
-        standActive: +s.standActive || 0,
-        sg: pubOf(s)
-      });
-      ok = (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
-    }
-    if (!ok) return;
+    const head = { name: s.name, image: s.img, stands: s.stands || [], standActive: +s.standActive || 0 };
+    if (!(await writeSheet(view, id, s, head))) return;
     dropDraft(view, id);
     N().toast('저장했어요');
     N().render();
@@ -244,9 +251,38 @@
     /* 12-14 전체 검토: 도안은 사명을 「공개」라고 적는데 시트 기본값이 비공개(12-13)라 배부한 사명이 남에게 안 보였다 — 공개를 따로 정한 적 없는 시트만 사명 칸을 연다 */
     if (mission && (sheet.vis || {}).mission == null) sheet.vis = Object.assign({}, sheet.vis, { mission: true });
     dropDraft('sgpc', id);
-    const priv = Object.assign({}, N().data('pcp', id) || {}, { sg: sheet });
-    const pub = Object.assign({}, head, { sg: pubOf(sheet) });
-    return (await N().put('pcp', id, priv, 'pl:' + id)) && (await N().put('pc', id, pub));
+    return writeSheet('sgpc', id, sheet, {});
+  }
+  /* 12-23 망령 「프라이즈랑 에니그마는 도안에서 시트쪽으로 복사해서 가져오는 기능」: row = 시트 줄 꼴(js/sg_box.js sheetRowOf — 고른 조각만 들어 있다).
+     같은 이름이 이미 있으면 고른 조각만 새 글로 덮고, 시트에서 정해 둔 공개 설정은 그대로 둔다 */
+  function mergeBox(s, list, row) {
+    const old = (s[list] || []).find(x => x.n === row.n);
+    if (!old) {
+      const pub = ROWS.find(x => x[0] === list)[2];
+      s[list] = (s[list] || []).concat(Object.assign({ fx: '', secret: '', secretsX: [] }, N().clone(row), { pub }));
+      return;
+    }
+    if (row.fx != null) old.fx = row.fx;
+    if (row.secret != null) old.secret = row.secret;
+    for (const x of row.secretsX || []) {
+      const same = (old.secretsX || []).find(y => y.n === x.n);
+      if (same) same.t = x.t;
+      else old.secretsX = (old.secretsX || []).concat(N().clone(x));
+    }
+  }
+  /* 보고 있는 시트의 초안에 넣기(저장은 시트에서) */
+  function takeBox(view, id, list, row) {
+    mergeBox(editOf(view, id), list, row);
+    paint();
+    markDirty(view, id);
+  }
+  /* 도안에서 바로 그 시트에 저장. 고치는 중이던 초안이 있으면 초안에도 같이 넣어, 나중에 그 초안을 저장해도 빠지지 않는다 */
+  async function putBox(view, id, list, row) {
+    const head = KINDS[view].npc ? {} : N().data('pc', id) || {};
+    const sheet = N().clone(Object.assign(blank(head.name), { img: head.image || '' }, stored(view, id) || {}));
+    mergeBox(sheet, list, row);
+    if (U.draft[key(view, id)]) mergeBox(editOf(view, id), list, row);
+    return writeSheet(view, id, sheet, {});
   }
   async function create(view) {
     const npc = KINDS[view].npc;
@@ -631,9 +667,37 @@
     return rowCard('bg', i, x, E, head, fxText(x.fx), form);
   }
   /* 12-01 망령 「세션 중 본인이 다른 소지품이나 프라이즈 획득하는건?」: 프라이즈 줄 (특수 닌자도구는 닌구 칸의 「＋ 특수닌구」) */
-  function prizeRow(s, x, i, E) {
-    const form = `${field('프라이즈 이름', inputOf('prize', i, 'n', x.n), 'w2')}${field('효과 · 비밀', areaOf('prize', i, 'fx', x.fx), 'full')}`;
-    return rowCard('prize', i, x, E, '', fxText(x.fx), form);
+  const prizeRow = (s, x, i, E) => boxRow('prize', '프라이즈 이름', '효과 · 공개 글', x, i, E);
+  const enigmaRow = (s, x, i, E) => boxRow('enigma', '에니그마 이름', '공개 글', x, i, E);
+  function boxRow(list, nameLabel, textLabel, x, i, E) {
+    const form = `${field(nameLabel, inputOf(list, i, 'n', x.n), 'w2')}${field(textLabel, areaOf(list, i, 'fx', x.fx), 'full')}${boxSecretForm(list, x, i)}`;
+    return rowCard(list, i, x, E, '', fxText(x.fx) + boxSecretView(x, E), form);
+  }
+  /* 줄에 보이는 비밀들. 고칠 수 있는 사람에게는 조각마다 공개인지도 */
+  function boxSecretView(x, E) {
+    const mark = pub => (E ? `<span class="small dim">${pub ? '👥 공개' : '🔒 비공개'}</span>` : '');
+    const one = (name, value, pub) =>
+      value ? `<div class="sgboxsec"><b class="small">${esc(name)}</b> ${mark(pub)}<div class="pre">${esc(value)}</div></div>` : '';
+    return one('비밀', x.secret, x.secretPub) + (x.secretsX || []).map(extra => one(extra.n || '추가 비밀', extra.t, extra.pub)).join('');
+  }
+  function boxSecretForm(list, x, i) {
+    const at = `${list}|${i}`;
+    const extra = (x.secretsX || [])
+      .map(
+        (row, k) =>
+          `<div class="sgxsecret"><div class="row">${inputOf(list, i, `secretsX.${k}.n`, row.n, '추가 비밀')}${eye(row.pub, `data-boxpub="${at}|${k}"`, true)}<button type="button" class="btn xs ghost danger" data-boxdel="${at}|${k}" aria-label="이 추가 비밀 지우기">×</button></div>${areaOf(list, i, `secretsX.${k}.t`, row.t, '추가 비밀 내용')}</div>`
+      )
+      .join('');
+    return `<div class="sgboxform"><div class="row"><b class="small">비밀</b>${eye(x.secretPub, `data-boxpub="${at}|secret"`, true)}<span class="sp"></span><button type="button" class="btn xs ghost" data-boxadd="${at}">＋ 추가 비밀</button></div>${areaOf(list, i, 'secret', x.secret, '비밀 내용')}${extra}</div>`;
+  }
+  /* 비밀 칸 단추: ＋ 추가 비밀 · 지우기 · 공개 / 비공개 */
+  function editBox(s, D) {
+    const [list, i, which] = (D.boxadd || D.boxdel || D.boxpub).split('|');
+    const row = s[list][+i];
+    if (D.boxadd) row.secretsX = (row.secretsX || []).concat({ n: '추가 비밀', t: '', pub: false });
+    else if (D.boxdel) row.secretsX.splice(+which, 1);
+    else if (which === 'secret') row.secretPub = !row.secretPub;
+    else row.secretsX[+which].pub = !row.secretsX[+which].pub;
   }
   /* 12-01 21:13 망령 「안한 것 계속 계속 해」 — 페르소나(규칙 19.01): 앞면 【위장】 · 뒷면 【진실】. 줄의 공개 = 그 【진실】이 밝혀졌는지(밝혀지면 모두가 본다 — 확산 정보) */
   const PERSONA_TYPES = ['걸어 다니는 재액', '증식자', '이인'];
@@ -648,7 +712,7 @@
     const form = `${field('의식 인법 이름', inputOf('rite', i, 'n', x.n), 'w2')}${field('운도', inputOf('rite', i, 'undo', x.undo))}${field('염도 (지금)', inputOf('rite', i, 'yeom', x.yeom))}${field('의식 — 줄마다 《특기》 연출 · 성공하면 앞에 ✓', areaOf('rite', i, 'steps', x.steps), 'full')}${field('효과', areaOf('rite', i, 'fx', x.fx), 'full')}`;
     return rowCard('rite', i, x, E, head, fxText([x.steps, x.fx].filter(Boolean).join('\n')), form);
   }
-  const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow, persona: personaRow, rite: riteRow };
+  const ROW_HTML = { ninpo: ninpoRow, ougi: ougiRow, bg: bgRow, prize: prizeRow, enigma: enigmaRow, persona: personaRow, rite: riteRow };
   function listHtml(s, list, E) {
     const name = ROWS.find(x => x[0] === list)[1];
     if (!E && (s.lock || {})[list]) return hidden(name);
@@ -661,8 +725,9 @@
       E && (s[list] || []).length
         ? `<button type="button" class="btn xs ghost" data-puball="${list}|1" title="이 목록의 줄을 모두 공개로">모두 공개</button><button type="button" class="btn xs ghost" data-puball="${list}|0" title="이 목록의 줄을 모두 비공개로">모두 비공개</button>`
         : '';
+    const fromPlan = BOX_LISTS.includes(list) ? `<button type="button" class="btn xs" data-boxtake="${list}">도안에서 가져오기</button>` : '';
     const tools = E
-      ? `<span class="sp"></span>${all}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">${PICK[list] ? '＋ 직접 적기' : '＋ 새 줄'}</button>`
+      ? `<span class="sp"></span>${all}${fromPlan}${PICK[list] ? `<button type="button" class="btn xs" data-pick="${list}">DB 에서 고르기</button>` : ''}<button type="button" class="btn xs ghost" data-add="${list}">${PICK[list] ? '＋ 직접 적기' : '＋ 새 줄'}</button>`
       : '';
     const note = E && locked ? '목록 전체 비공개 — 줄 공개와 상관없이 숨겨요' : `${E ? `공개 ${open}개 · ` : ''}줄마다 공개를 정해요`;
     return `<div class="sgsec"><b>${name}</b>${eye(!locked, `data-secvis="${list}"`, E)}<span class="small dim">${(s[list] || []).length}개 · ${note}</span>${tools}</div>${rows}${hid}`;
@@ -729,7 +794,7 @@
     return `${bar}${headHtml(s, E, npc)}${lifeHtml(s, E)}
     ${has('skills') ? skillHtml(s, E) : hidden('특기')}
     ${has('tools') ? toolHtml(s, E) : hidden('닌구')}
-    ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}${listHtml(s, 'persona', E)}${listHtml(s, 'rite', E)}
+    ${listHtml(s, 'ninpo', E)}${listHtml(s, 'ougi', E)}${listHtml(s, 'bg', E)}${listHtml(s, 'prize', E)}${listHtml(s, 'enigma', E)}${listHtml(s, 'persona', E)}${listHtml(s, 'rite', E)}
     ${has('mission') ? `${secHead(s, 'mission', E)}${area(s, 'mission', E, '사명')}` : hidden('사명')}
     ${secretHtml(s, E, has('secret'))}
     ${has('persons') ? personHtml(s, E) : hidden('인물란')}
@@ -837,7 +902,8 @@
     ninpo: { n: '', type: '공격', skill: '', range: '', cost: '', fx: '', memo: '' },
     ougi: { n: '', skill: '', fx: '', str: '', weak: '', desc: '' },
     bg: { n: '', type: '장점', pt: '', fx: '' },
-    prize: { n: '', fx: '' },
+    prize: { n: '', fx: '', secret: '', secretsX: [] },
+    enigma: { n: '', fx: '', secret: '', secretsX: [] },
     persona: { n: '', type: '이인', guise: '', fx: '' },
     rite: { n: '', undo: '', yeom: '', steps: '', fx: '' }
   };
@@ -916,7 +982,10 @@
     'secvis',
     'school',
     'moddel',
-    'move'
+    'move',
+    'boxadd',
+    'boxdel',
+    'boxpub'
   ];
   function onClick(e, view) {
     const id0 = U.sel[view];
@@ -948,6 +1017,7 @@
     }
     if (D.undo != null) return undo(view, id0);
     if (D.pick != null) return pickBox(view, id0, D.pick);
+    if (D.boxtake != null) return window.NT_SG_BOX.openTake(view, id0, D.boxtake);
     if (D.modpick != null) return pickMod(view, id0, D.modpick);
     if (D.schoolpick != null) return pickSchool(view, id0);
     if (D.ougicut != null) return uploadCut(view, id0, +D.ougicut);
@@ -994,6 +1064,7 @@
       s[list] = (s[list] || []).map(x => Object.assign({}, x, { pub: on === '1' }));
     } else if (D.secvis != null) s.vis = Object.assign({}, s.vis, { [D.secvis]: !secPub(s, D.secvis) });
     else if (D.school != null) fillSchool(s);
+    else if (D.boxadd || D.boxdel || D.boxpub) editBox(s, D);
     paint();
     markDirty(view, id0);
   }
@@ -1014,6 +1085,12 @@
       tool.textContent = `개당 ${m.toolCost}점 · 닌구 소비 ${m.tools}점`;
     }
   }
+  /* 줄의 칸에 값 적기 — 칸 이름이 「secretsX.0.t」 꼴이면 그 안쪽 칸에 */
+  function setCell(row, name, value) {
+    const steps = name.split('.');
+    const last = steps.pop();
+    steps.reduce((at, step) => at[step], row)[last] = value;
+  }
   function onInput(e, view) {
     const id = U.sel[view];
     const t = e.target;
@@ -1028,7 +1105,7 @@
       refreshMerit(draftOf(view, id));
     } else if (t.dataset.li) {
       const [list, i, f] = t.dataset.li.split('|');
-      draftOf(view, id)[list][+i][f] = t.type === 'number' ? +t.value || 0 : t.value;
+      setCell(draftOf(view, id)[list][+i], f, t.type === 'number' ? +t.value || 0 : t.value);
     } else return;
     const bar = $('.sgbar', ROOT);
     if (bar && !bar.classList.contains('dirty')) {
@@ -1118,6 +1195,12 @@
     const effect = kind === '오의' ? (X().OUGI_INFO.find(row => row[0] === x.fx) || [])[1] || '' : x.fx || '';
     return `<div class="sgbn k-${esc(kind === '오의' ? '오의' : x.type || '')}" ${tint ? `style="--oc:${esc(tint)}"` : ''}><div class="sgbnh">${x.mark ? `<i class="sgbmark">${esc(x.mark)}</i>` : ''}<b>${esc(x.n || '')}</b>${tag ? `<span class="tag sgt-${esc(kind === '오의' ? '오의' : x.type || '')}">${esc(tag)}</span>` : ''}${t ? `<span class="sgbgoal">목표 ${t.value}</span>` : ''}${metas}</div>${effect ? `<p>${esc(effect)}</p>` : ''}${x.desc || x.memo ? `<p class="dim">「${esc(x.desc || x.memo)}」</p>` : ''}</div>`;
   }
+  /* 비밀 · 추가 비밀 글 — 시트의 비밀 칸과 프라이즈 · 에니그마 줄이 같이 쓴다 */
+  const secretLines = (secret, extra) =>
+    [secret, ...(extra || []).filter(x => x.t).map(x => `【${x.n || '추가 비밀'}】\n${x.t}`)]
+      .filter(Boolean)
+      .map(t => `<p class="pre sgbsecret">${esc(t)}</p>`)
+      .join('');
   function briefHtml(s) {
     const tools = TOOLS.map(t => [t, +(s.tools || {})[t] || 0])
       .concat((s.toolsX || []).map(t => [t.n, +t.c || 0]))
@@ -1131,7 +1214,7 @@
       list
         .map(
           x =>
-            `<div class="sgbn"><div class="sgbnh"><b>${esc(x.n || '')}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}</div>${x.fx ? `<p>${esc(x.fx)}</p>` : ''}</div>`
+            `<div class="sgbn"><div class="sgbnh"><b>${esc(x.n || '')}</b>${x.type ? `<span class="tag sgt-${esc(x.type)}">${esc(x.type)}</span>` : ''}</div>${x.fx ? `<p>${esc(x.fx)}</p>` : ''}${secretLines(x.secret, x.secretsX)}</div>`
         )
         .join('');
     const left = [
@@ -1140,19 +1223,14 @@
       briefSec('닌구', tools),
       briefSec('인물 · 감정', persons),
       briefSec('사명', s.mission ? `<p class="pre">${esc(s.mission)}</p>` : ''),
-      briefSec(
-        '비밀',
-        [s.secret, ...(s.secretsX || []).filter(x => x.t).map(x => `【${x.n || '추가 비밀'}】\n${x.t}`)]
-          .filter(Boolean)
-          .map(t => `<p class="pre sgbsecret">${esc(t)}</p>`)
-          .join('')
-      )
+      briefSec('비밀', secretLines(s.secret, s.secretsX))
     ].join('');
     const right = [
       briefSec('인법', (s.ninpo || []).map(x => briefArtHtml(s, x, '인법')).join('')),
       briefSec('오의', (s.ougi || []).map(x => briefArtHtml(s, x, '오의')).join('')),
       briefSec('배경', plain(s.bg || [])),
       briefSec('프라이즈', plain(s.prize || [])),
+      briefSec('에니그마', plain(s.enigma || [])),
       briefSec('페르소나', plain(s.persona || [])),
       briefSec(
         '의식 인법',
@@ -1999,5 +2077,5 @@
   N().MOD.sgnpc = { render: el => renderSheets(el, 'sgnpc') };
   N().MOD.sgdb = { render: renderDb };
   N().guardLeave(() => Object.keys(U.draft).length > 0);
-  window.NT_SG = { pubOf, gapsOf, sheetOf, handout, JUMP_NAV, fillJump, jumpTo };
+  window.NT_SG = { pubOf, gapsOf, sheetOf, handout, takeBox, putBox, eye, JUMP_NAV, fillJump, jumpTo };
 })();

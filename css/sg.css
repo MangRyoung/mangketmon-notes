@@ -265,6 +265,19 @@ input.sgbig{font-size:20px;font-weight:700;font-family:var(--head);padding-top:6
 .sgmeritcalc{margin:8px 0 4px;line-height:1.7}
 .sgmeritmemo{margin-top:6px}
 .sgmeritmemo .lbl{display:flex;flex-direction:column;gap:3px}
+/* 12-23 프라이즈 · 에니그마의 비밀 조각 (sg_ui boxRow · sg_plan · sg_box) */
+.sgboxsec{border-left:3px solid var(--red);padding:2px 0 2px 8px;margin-top:6px;font-size:13px;line-height:1.65}
+.sgboxform,.sgpieces{grid-column:1/-1}
+.sgboxform>.row,.sgpiece{gap:6px;margin:6px 0 4px;flex-wrap:wrap}
+.sgpiece input{flex:1;min-width:120px}
+.sgboxbtns{gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.sgboxpick{display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:13px;line-height:1.6;cursor:pointer}
+.sgboxpick input{margin-top:4px;flex:none}
+.sgboxpick .pre{display:block}
+.sgshowline{border-top:1px solid var(--line);padding:8px 0}
+.sgshowline>.pre{max-height:5em;overflow-y:auto}
+.sgshowto{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sgpill input:disabled+span{opacity:.55;cursor:default}
 /* 12-22 망령 「시트랑 세션노트 쪽 전체적 점검해서 ui, 조작 등 개선」 */
 /* 저장 띠의 묶음 바로가기 · 왼쪽 명단은 굴려도 따라온다 */
 .sgjump{flex:1 0 100%;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}

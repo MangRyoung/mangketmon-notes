@@ -99,6 +99,7 @@ window.NT = (() => {
     ['sgdb', '시노비 DB'],
     ['sgscene', '장면표'],
     ['sgplan', '도안'],
+    ['sgshow', '프라이즈 · 에니그마'],
     ['d4pc', '캐릭터'],
     ['d4pt', '파티 현황'],
     ['d4enc', '조우'],
@@ -129,7 +130,7 @@ window.NT = (() => {
     ['pc', '시트', ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'sgpc', 'sgnpc', 'sgdb', 'sgscene', 'd4pc', 'd4pt', 'd4npc', 'mkpc', 'mkteam', 'mkcustom']],
     ['graph', '관계도', ['graph']],
     ['plan', '일정', ['plan']],
-    ['scen', '시나리오', ['tline', 'd4enc', 'd4loot', 'sgplan', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
+    ['scen', '시나리오', ['tline', 'd4enc', 'd4loot', 'sgplan', 'sgshow', 'mkrec', 'mkscen', 'blue', 'cast', 'dgp', 'scen']],
     ['set', '설정', ['set']]
   ]; /* 10-30 망령 「관계도도 시트 옆에」: 자료에서 꺼내 시트 바로 옆 탭으로 (웹툴처럼) */
   const tabOf = v => TABS.find(t => t[2].includes(v)) || TABS.find(t => t[0] === 'ents');
@@ -159,12 +160,18 @@ window.NT = (() => {
     ['dnd4e', 'D&D 4판']
   ];
   const sysOf = () => (ST.campInfo && ST.campInfo.data && ST.campInfo.data.sys) || '';
-  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene', 'sgplan'];
+  const SG_VIEWS = ['sgpc', 'sgnpc', 'sgdb', 'sgscene', 'sgplan', 'sgshow'];
   const MK_VIEWS = ['pc', 'npc', 'awk', 'awdb', 'dgsh', 'dgp'];
   /* 12-01 망령 「장면표는 GM이 설정해서 제작」: 장면표(sgscene · js/sg_scene.js)는 GM 에게만 보인다 */
   /* 12-01 17:33 망령 「도안은 기본 도안을 푸키먼이 아니라 시노비답게」: 시노비 캠페인의 도안 = sgplan(js/sg_plan.js · GM 만 — 비밀 글이 있다). 망켓몬 도안(blue)은 숨긴다 */
   const SG_GM_VIEWS = ['sgscene', 'sgplan'];
-  const sgOk = v => sysOf() === 'sg' && (SG_GM_VIEWS.includes(v) ? gm() : v !== 'sgnpc' || gm() || list('sgnp').length > 0);
+  /* 12-23 망령 「PC들한테 보여주는 기능」: 보여 준 프라이즈 · 에니그마(sgshow · js/sg_box.js)는 PL 화면 — 보여 준 것이 있을 때만. GM 은 도안에서 본다 */
+  const sgOk = v => {
+    if (sysOf() !== 'sg') return false;
+    if (SG_GM_VIEWS.includes(v)) return gm();
+    if (v === 'sgshow') return !gm() && list('sgshow').length > 0;
+    return v !== 'sgnpc' || gm() || list('sgnp').length > 0;
+  };
   /* 12-09 망령 「DB 는 거기(망캄호러) 두되, 세션 노트 가서 방별로 편하게 제작 · 오리지널 시나리오는 세션 노트의 방 안쪽으로」: 룰 시스템이 아컴호러(mkh)인 방 —
      조사자 시트 · 파티 · 커스텀 조사자와 시나리오 · 진행이 뜬다. 화면은 망캄호러 저장소의 것을 불러 쓴다(js/mkh_link.js)
      12-09 02:33 망령 「이건 다 같이 하는 거니까 GM 이란 개념이 잘 없지」: 시나리오 · 진행(mkscen)은 PL 에게도 뜨고 PL 도 고친다(서버 규칙 patch_2026-12-09_아컴호러.sql) */

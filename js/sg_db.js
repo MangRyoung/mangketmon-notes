@@ -294,6 +294,75 @@ window.NT_SG_DB = (() => {
     await kvSet('db', copy);
   }
 
+  /* ----- 프라이즈 · 에니그마의 조각 (도안 sgplan 의 prizes · enigmas 줄) ----- */
+  /* 12-23 망령 「프라이즈랑 에니그마도 추가비밀 · 공개 비공개(전체 비밀 추가비밀마다) · PC들한테 보여주는 기능」:
+     줄 하나 = 조각 여럿 — 'pub'(이름 · 공개 글 = 줄 전체의 잠금) · 'secret' · 'x0' 'x1' …(추가 비밀 secretsX: {n, t, to}).
+     조각마다 보여 준 사람 목록(to · secretTo · secretsX[].to)에 PC id 나 SEEN_ALL 이 들어간다. 'pub' 을 못 보는 사람은 나머지 조각도 못 본다.
+     PL 은 도안을 못 읽으므로 보여 준 것만 따로 담은 문서(kind sgshow)를 읽는다 — 세션 노트 js/sg_box.js 와 웹툴 sg_room/10_plan.js 가 같이 쓴다 */
+  const SHOW_KIND = 'sgshow';
+  const SEEN_ALL = 'all';
+  const BOX_LISTS = ['prizes', 'enigmas'];
+  const boxPieces = row => [
+    { key: 'pub', name: '이름 · 공개 글', text: row.pub || '', to: row.to || [] },
+    { key: 'secret', name: '비밀', text: row.secret || '', to: row.secretTo || [] },
+    ...(row.secretsX || []).map((x, i) => ({ key: 'x' + i, name: x.n || '추가 비밀', text: x.t || '', to: x.to || [] }))
+  ];
+  const seenBy = (to, who) => to.includes(SEEN_ALL) || to.includes(who);
+  function setPieceTo(row, key, to) {
+    if (key === 'pub') row.to = to;
+    else if (key === 'secret') row.secretTo = to;
+    else row.secretsX[+key.slice(1)].to = to;
+  }
+  /* 보여 주기 · 가리기. 비밀 조각을 보여 주면 이름 · 공개 글도 그 사람에게 같이 보인다 */
+  function showPiece(row, key, who, on) {
+    const { to } = boxPieces(row).find(piece => piece.key === key);
+    setPieceTo(row, key, to.filter(x => x !== who).concat(on ? who : []));
+    if (on && key !== 'pub' && !seenBy(row.to || [], who)) row.to = (row.to || []).concat(who);
+  }
+  function boxViewOf(row, who) {
+    if (!seenBy(row.to || [], who)) return null;
+    const view = { n: row.n || '', pub: row.pub || '' };
+    if (row.secret && seenBy(row.secretTo || [], who)) view.secret = row.secret;
+    const extra = (row.secretsX || []).filter(x => x.t && seenBy(x.to || [], who)).map(x => ({ n: x.n || '', t: x.t }));
+    if (extra.length) view.secretsX = extra;
+    return view;
+  }
+  function shownTo(plan, who) {
+    const data = { made: plan.made || 0 };
+    for (const list of BOX_LISTS) data[list] = (plan[list] || []).map(row => boxViewOf(row, who)).filter(Boolean);
+    return data;
+  }
+  /* 도안 하나 → PL 이 읽을 문서들: 모두에게 보인 것은 「도안 id」(공개), 그보다 더 본 PC 는 「도안 id~PC id」(그 PL 만) */
+  function shownDocs(planId, plan) {
+    const all = shownTo(plan, SEEN_ALL);
+    const docs = BOX_LISTS.some(list => all[list].length) ? [{ id: planId, vis: 'pub', data: all }] : [];
+    const people = new Set(BOX_LISTS.flatMap(list => (plan[list] || []).flatMap(row => boxPieces(row).flatMap(piece => piece.to))));
+    people.delete(SEEN_ALL);
+    for (const who of people) {
+      const own = shownTo(plan, who);
+      if (JSON.stringify(own) !== JSON.stringify(all)) docs.push({ id: `${planId}~${who}`, vis: 'pl:' + who, data: own });
+    }
+    return docs;
+  }
+  /* 이미 올라가 있는 문서(have: [{id, data}])와 견줘 달라진 것만 쓰고, 이제 아무것도 안 보이는 것은 지운다. plan 이 없으면(도안을 지움) 모두 지운다 */
+  async function syncShown({ planId, plan, have, put, del }) {
+    const want = plan ? shownDocs(planId, plan) : [];
+    const mine = have.filter(doc => doc.id === planId || doc.id.startsWith(planId + '~'));
+    for (const old of mine) if (!want.some(doc => doc.id === old.id)) await del(old.id);
+    for (const doc of want) {
+      const old = mine.find(x => x.id === doc.id);
+      if (!old || !sameShown(old.data, doc.data)) await put(doc.id, doc.data, doc.vis);
+    }
+  }
+  /* 서버(jsonb)는 열쇠 차례를 바꿔 돌려주므로 줄의 칸을 정한 차례로 꺼내 견준다 */
+  function sameShown(a, b) {
+    const flat = data =>
+      JSON.stringify(
+        BOX_LISTS.map(list => (data[list] || []).map(row => [row.n, row.pub, row.secret || '', (row.secretsX || []).map(x => [x.n, x.t])]))
+      );
+    return flat(a) === flat(b);
+  }
+
   /* ----- 가져오기: 감우가 만든 JSON(sgdb.json) · 구글 시트 「시노비가미 데이터 모음」 ----- */
   function parseCsv(text) {
     const rows = [];
@@ -854,6 +923,12 @@ window.NT_SG_DB = (() => {
     ninpoAuto,
     ninpoAutoText,
     OUGI_INFO,
-    modsFor
+    modsFor,
+    SHOW_KIND,
+    SEEN_ALL,
+    boxPieces,
+    seenBy,
+    showPiece,
+    syncShown
   };
 })();

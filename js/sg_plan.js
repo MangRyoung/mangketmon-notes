@@ -3,7 +3,8 @@
    프라이즈 · 에니그마 = 이름 · 공개 글 · 비밀 · 지금 가진 사람) ----------
    캠페인 문서 kind 'sgplan' · id 'main'(첫 시나리오) 또는 uid('p') · **vis 'gm' (GM 만 쓰고 읽는다 — 비밀 글이 들어 있다)**:
      {title, cycles, events:{intro:[{n,text}], c1:[…], …, climax:[…], epilogue:[…]},
-      handouts:{[pc id]:{mission, secret}}, climaxScene:{table, row}, prizes:[{n,pub,secret,holder}], enigmas:[{n,pub,secret,holder}]}
+      handouts:{[pc id]:{mission, secret}}, climaxScene:{table, row}, prizes:[{n,pub,secret,holder,secretsX:[{n,t,to}],to,secretTo}], enigmas:[같은 꼴]}
+   프라이즈 · 에니그마의 to · secretTo = 그 조각을 보여 준 PC 들(js/sg_db.js boxPieces). PL 이 읽는 사본은 kind 'sgshow'(js/sg_box.js publish) — 도안을 저장할 때마다 맞춘다
    「시트에 넣기」는 닌자 시트의 사명 · 비밀 칸을 고친다(NT_SG.handout — 온 시트는 그 PL 과 GM 만, 공개 사본은 pubOf 가 거른다).
    웹툴 귓속말 배부는 이어 둔 웹툴 시노비 방(js/sg_room/10_plan.js)이 이 문서를 읽어서 한다.
    12-18 망령 「도안에 시나리오 한개밖에 만들어지지 않아요. +버튼과 지우기 버튼」: 시나리오 하나 = 문서 하나. 위 막대에서 고르고 ＋ 새로 · 지우기.
@@ -44,11 +45,11 @@
     ['climax', '클라이맥스', '마지막 전투'],
     ['epilogue', '에필로그', '사명의 결과 · 뒷이야기']
   ];
-  /* 프라이즈 · 에니그마는 같은 모양의 줄 — 표 하나로 */
-  const BOXES = [
-    ['prizes', '프라이즈', '가진 사람이 바뀌는 물건 · 정보', '효과 · 숨은 진실'],
-    ['enigmas', '에니그마', '풀어야 하는 수수께끼 · 장애', '전력 · 해제 조건']
-  ];
+  /* 프라이즈 · 에니그마는 같은 모양의 줄 — 이름과 시트 목록은 js/sg_box.js BOXES, 여기는 안내 글 [설명, 비밀 칸 안내] */
+  const BOX_HINTS = {
+    prizes: ['가진 사람이 바뀌는 물건 · 정보', '효과 · 숨은 진실'],
+    enigmas: ['풀어야 하는 수수께끼 · 장애', '전력 · 해제 조건']
+  };
   const pcs = () => N().list('pc');
 
   /* ----- 그리기 ----- */
@@ -100,20 +101,42 @@
       area(`data-ho="${esc(pc.id)}|mission"`, hand.mission, 4)
     )}${field('비밀 <i>그 PL 과 GM 만</i>', area(`data-ho="${esc(pc.id)}|secret"`, hand.secret, 4))}</div></div>`;
   }
-  function boxRowHtml(plan, listKey, secretLabel, row, i) {
-    const holders = [''].concat(pcs().map(pc => pc.name || pc.id));
+  /* 12-23 망령 「프라이즈랑 에니그마도 추가비밀 만드는 칸 · 공개 비공개(전체 비밀 추가비밀마다)」: 조각마다 이름표 + 눈 단추(모두에게) + 지금 보는 사람 */
+  function pieceHead(listKey, i, piece, label, extra) {
+    const open = piece.to.includes(window.NT_SG_DB.SEEN_ALL);
+    return `<div class="row sgpiece">${label}${window.NT_SG.eye(open, `data-bxeye="${listKey}|${i}|${piece.key}"`, true)}<span class="small dim">${esc(window.NT_SG_BOX.seenLabel(piece.to))}</span>${extra || ''}</div>`;
+  }
+  function boxSecretsHtml(listKey, secretLabel, i, pieces) {
+    const add = `<span class="sp"></span><button type="button" class="btn xs ghost" data-bxxadd="${listKey}|${i}">＋ 추가 비밀</button>`;
+    const [secret, ...extra] = pieces;
+    const main = `${pieceHead(listKey, i, secret, `<b class="small">비밀</b> <i class="small dim">${secretLabel}</i>`, add)}${area(`data-bx="${listKey}|${i}|secret"`, secret.text, 3)}`;
+    const rows = extra
+      .map((piece, k) => {
+        const name = input(`data-bxs="${listKey}|${i}|${k}|n"`, piece.name, '추가 비밀');
+        const drop = `<button type="button" class="btn xs ghost danger" data-bxxdel="${listKey}|${i}|${k}" aria-label="이 추가 비밀 지우기">×</button>`;
+        return `<div class="sgxsecret">${pieceHead(listKey, i, piece, name, drop)}${area(`data-bxs="${listKey}|${i}|${k}|t"`, piece.text, 2, '추가 비밀 내용')}</div>`;
+      })
+      .join('');
+    return main + rows;
+  }
+  function boxRowHtml(listKey, secretLabel, row, i) {
+    const holders = [''].concat(
+      pcs().map(pc => pc.name || pc.id),
+      N()
+        .list('sgn')
+        .map(npc => npc.name || npc.id)
+    );
     const options = (holders.includes(row.holder || '') ? holders : holders.concat(row.holder))
       .map(name => `<option value="${esc(name)}" ${name === (row.holder || '') ? 'selected' : ''}>${esc(name || '아무도 없음')}</option>`)
       .join('');
-    return `<div class="sgrow sgplrow">${field('이름', input(`data-bx="${listKey}|${i}|n"`, row.n), 'w2')}${field('지금 가진 사람', `<select data-bx="${listKey}|${i}|holder">${options}</select>`)}${field(
-      '공개 글',
-      area(`data-bx="${listKey}|${i}|pub"`, row.pub, 2),
-      'full'
-    )}${field(`비밀 <i>${secretLabel} · GM 만</i>`, area(`data-bx="${listKey}|${i}|secret"`, row.secret, 3), 'full')}<div class="row" style="justify-content:flex-end"><button type="button" class="btn xs ghost" data-bxx="${listKey}|${i}">지우기</button></div></div>`;
+    const [open, ...secrets] = window.NT_SG_DB.boxPieces(row);
+    const at = `${listKey}|${i}`;
+    return `<div class="sgrow sgplrow">${field('이름', input(`data-bx="${at}|n"`, row.n), 'w2')}${field('지금 가진 사람', `<select data-bx="${at}|holder">${options}</select>`)}<div class="sgpieces">${pieceHead(listKey, i, open, '<b class="small">이름 · 공개 글</b>')}${area(`data-bx="${at}|pub"`, row.pub, 2)}${boxSecretsHtml(listKey, secretLabel, i, secrets)}</div><div class="row sgboxbtns"><button type="button" class="btn xs pri" data-bxshow="${at}" title="누구에게 어디까지 보일지 골라요">PC 들한테 보여 주기</button><button type="button" class="btn xs" data-bxgive="${at}" title="고른 닌자 · NPC 시트에 복사해 넣어요">시트에 넣기</button><button type="button" class="btn xs ghost" data-bxx="${at}">지우기</button></div></div>`;
   }
-  function boxHtml(plan, [listKey, name, hint, secretLabel]) {
+  function boxHtml(plan, [listKey, name]) {
     const rows = plan[listKey] || [];
-    return `<div class="sgsec"><b>${name}</b><span class="small dim">${hint} · ${rows.length}개</span><span class="sp"></span><button type="button" class="btn xs" data-bxadd="${listKey}">＋ ${name}</button></div>${rows.map((row, i) => boxRowHtml(plan, listKey, secretLabel, row, i)).join('') || '<div class="sgnone">아직 없어요</div>'}`;
+    const [hint, secretLabel] = BOX_HINTS[listKey];
+    return `<div class="sgsec"><b>${name}</b><span class="small dim">${hint} · ${rows.length}개</span><span class="sp"></span><button type="button" class="btn xs" data-bxadd="${listKey}">＋ ${name}</button></div>${rows.map((row, i) => boxRowHtml(listKey, secretLabel, row, i)).join('') || '<div class="sgnone">아직 없어요</div>'}`;
   }
   const planName = (plan, i) => plan.title || `제목 없는 시나리오 ${i + 1}`;
   /* 시나리오 고르기 · ＋ 새 시나리오 · 지우기 */
@@ -132,7 +155,7 @@
     const hands = pcs()
       .map(pc => handoutHtml(plan, pc))
       .join('');
-    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small sgbarnote">GM 만 보는 화면이에요 — 비밀 글은 PL 에게 안 보여요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button>${window.NT_SG.JUMP_NAV}</div>
+    return `<div class="sgbar ${dirty ? 'dirty' : ''}"><b class="small sgbarnote">GM 만 보는 화면이에요 — PL 은 보여 준 것만 봐요</b><span class="sp"></span><button type="button" class="btn xs ghost" data-revert ${dirty ? '' : 'disabled'}>되돌리기</button><button type="button" class="btn xs pri" data-save ${dirty ? '' : 'disabled'}>저장</button>${window.NT_SG.JUMP_NAV}</div>
     ${pickerHtml()}
     <div class="sgform" style="border-top:0;margin-top:0;padding-top:0">${field('시나리오 제목', `<input type="text" class="sgbig" data-pf="title" value="${esc(plan.title || '')}">`, 'w2')}${field('메인 페이즈 사이클 수', `<select data-pf="cycles">${cycles}</select>`)}</div>
     <div class="sgsec"><b>핸드아웃</b><span class="small dim">PC ${pcs().length}명 · 「시트에 넣기」는 닌자 시트에, 귓속말 배부는 이어 둔 웹툴 방의 「도안」에서</span><span class="sp"></span><button type="button" class="btn xs" data-handall>모두 시트에 넣기</button></div>
@@ -140,7 +163,7 @@
     ${phasesOf(plan)
       .map(phase => phaseHtml(plan, phase))
       .join('')}
-    ${BOXES.map(box => boxHtml(plan, box)).join('')}`;
+    ${window.NT_SG_BOX.BOXES.map(box => boxHtml(plan, box)).join('')}`;
   }
   function paint() {
     const pane = $('.sgplan', ROOT);
@@ -166,7 +189,9 @@
   /* ----- 저장 · 배부 ----- */
   async function save() {
     if (!U.draft) return true;
-    if (!(await N().put(KIND, curId(), U.draft, 'gm'))) return false;
+    const plan = U.draft;
+    if (!(await N().put(KIND, curId(), plan, 'gm'))) return false;
+    if (!(await window.NT_SG_BOX.publish(curId(), plan))) return false;
     U.draft = null;
     N().toast('저장했어요 — 이어 둔 웹툴 방의 「도안」에서도 보여요');
     N().render();
@@ -208,6 +233,7 @@
     const saved = plans().some(plan => plan.id === id);
     const name = planOf().title || '제목 없는 시나리오';
     if (!(await N().confirmBox(`「${name}」 도안을 지울까요? 이 도안을 쓰던 웹툴 방은 남은 도안 중 첫 번째를 보여 줘요.`, '지우기'))) return;
+    if (!(await window.NT_SG_BOX.publish(id, null))) return;
     if (saved && !(await N().del(KIND, id))) return;
     U.cur = null;
     U.draft = null;
@@ -230,6 +256,8 @@
     if (D.handall != null) return handOut(pcs().map(pc => pc.id));
     if (D.plannew != null) return newPlan();
     if (D.plandel != null) return deletePlan();
+    if (D.bxshow) return showBox(D.bxshow);
+    if (D.bxgive) return giveBox(D.bxgive);
     const plan = draftOf();
     if (D.evadd) {
       plan.events[D.evadd] = (plan.events[D.evadd] || []).concat({ n: '', text: '' });
@@ -241,8 +269,34 @@
     } else if (D.bxx) {
       const [listKey, i] = D.bxx.split('|');
       plan[listKey].splice(+i, 1);
+    } else if (D.bxeye || D.bxxadd || D.bxxdel) {
+      editPieces(plan, D);
     } else return;
     paint();
+  }
+  /* 조각 단추: 눈(모두에게 공개 / 거두기) · ＋ 추가 비밀 · 추가 비밀 지우기 */
+  function editPieces(plan, D) {
+    const [listKey, i, which] = (D.bxeye || D.bxxadd || D.bxxdel).split('|');
+    const row = plan[listKey][+i];
+    if (D.bxxadd) row.secretsX = (row.secretsX || []).concat({ n: '추가 비밀', t: '' });
+    else if (D.bxxdel) row.secretsX.splice(+which, 1);
+    else {
+      const { SEEN_ALL, boxPieces, showPiece } = window.NT_SG_DB;
+      const { to } = boxPieces(row).find(piece => piece.key === which);
+      showPiece(row, which, SEEN_ALL, !to.includes(SEEN_ALL));
+    }
+  }
+  /* 보여 주기는 고른 자리에서 바로 저장한다(도안 글도 같이) */
+  function showBox(at) {
+    const [listKey, i] = at.split('|');
+    window.NT_SG_BOX.openShow(planOf()[listKey][+i], row => {
+      draftOf()[listKey][+i] = row;
+      save();
+    });
+  }
+  function giveBox(at) {
+    const [listKey, i] = at.split('|');
+    window.NT_SG_BOX.openGive(listKey, planOf()[listKey][+i]);
   }
   function onChange(e) {
     if (e.target.dataset.pick != null) return pickPlan(e.target.value);
@@ -266,6 +320,9 @@
     } else if (D.bx) {
       const [listKey, i, name] = D.bx.split('|');
       draftOf()[listKey][+i][name] = value;
+    } else if (D.bxs) {
+      const [listKey, i, k, name] = D.bxs.split('|');
+      draftOf()[listKey][+i].secretsX[+k][name] = value;
     } else return;
     if (D.pf === 'cycles') return paint();
     const bar = $('.sgbar', ROOT);

@@ -28,13 +28,19 @@
     mtinbox: '웹툴에서 온 로그',
     dgs: '던전',
     town: '마을',
-    d4loot: '보물'
+    d4loot: '보물',
+    sgshow: 'GM 이 보여 준 것'
   };
   const nameOf = (kind, id, d) => {
     d = d || N().data(kind, id) || {};
     if (kind === 'ents') return d.title;
     if (kind === 'town') return d.name || '마을';
     if (kind === 'd4loot') return d.n || '금화';
+    if (kind === 'sgshow')
+      return [...(d.prizes || []), ...(d.enigmas || [])]
+        .map(row => row.n)
+        .filter(Boolean)
+        .join(' · ');
     if (kind === 'spots' || kind === 'maps' || kind === 'routes' || kind === 'pc' || kind === 'npc') return d.name;
     if (kind === 'rels') {
       const a = N().data('ents', d.a) || {},
@@ -71,7 +77,7 @@
       const d = N().data('plan', id) || {};
       return { kind: d.t === 'sess' ? 'sess' : 'plan', id };
     }
-    if (kind === 'town' || kind === 'd4loot') return { kind: 'tab', id: kind };
+    if (kind === 'town' || kind === 'd4loot' || kind === 'sgshow') return { kind: 'tab', id: kind };
     if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };
     if (kind === 'tl') return { kind: 'tab', id: 'tline' };
@@ -82,6 +88,8 @@
     if (!N().ST.camp) return;
     /* 마을에서 고른 할 일(avail 'town_…' · js/town_ui.js)은 알리지 않는다 — 지도 위 얼굴이 바로 움직인다 */
     if (kind === 'avail' && String(id).startsWith('town_')) return;
+    /* 보여 준 프라이즈 · 에니그마를 GM 이 다시 거둔 것은 알리지 않는다 */
+    if (kind === 'sgshow' && ev === 'del') return;
     const t = { kind, id, ev, at: Date.now(), name: nameOf(kind, id, data) || '', who: (data && data._by) || '' };
     L.unshift(t);
     if (L.length > 50) L.pop();
