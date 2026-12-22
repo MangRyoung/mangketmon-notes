@@ -247,13 +247,15 @@
     if (U.scope === 'camp') return !d.set || !D().campSet() || d.set === D().campSet();
     return true;
   }
-  /* 12-22 분류(공격 · 방어 · 기동 …)는 제작기가 정한다 — 숨겨 둔 제작기가 다 뜨면 채워진다 */
+  /* 12-22 분류(공격성 · 기동 · 비약 …)는 제작기가 정한다 — 숨겨 둔 제작기가 다 뜨면 채워진다 */
   let kindOf = null;
+  let kindOrder = () => []; /* 제작기에서 정한 분류 차례 */
   function readKinds() {
     if (kindOf) return;
     window.NT_D4F.api()
       .then(api => {
         kindOf = api.armaKind;
+        if (api.armaKinds) kindOrder = () => api.armaKinds().map(k => k.n);
         if ($('[data-ardb]')) N().render();
       })
       .catch(() => {});
@@ -267,8 +269,10 @@
     const total = Object.values(seen).reduce((a, b) => a + b, 0);
     const btn = (k, l, n) =>
       `<button type="button" class="d4arw-k${U.kind === k ? ' on' : ''}" data-ar="kind" data-kind="${esc(k)}" aria-pressed="${U.kind === k}">${esc(l)} <small>${n}</small></button>`;
+    const order = kindOrder();
+    const at = k => (order.includes(k) ? order.indexOf(k) : order.length);
     return `<div class="d4arw-flt">${btn('', '전체', total)}${Object.keys(seen)
-      .sort((a, b) => seen[b] - seen[a])
+      .sort((a, b) => at(a) - at(b))
       .map(k => btn(k, k, seen[k]))
       .join('')}</div>`;
   }
@@ -309,7 +313,7 @@
     const list = L.length
       ? `<ul class="d4lts">${L.map(d => rowHtml(d, who)).join('')}</ul>`
       : `<p class="dim small">${M.err ? '읽지 못했어요: ' + esc(M.err) : M.list.length ? '조건에 맞는 아르마가 없어요.' : '아직 아르마가 없어요. 만들면 PL 이 시트의 아르마 칸에서 낄 수 있어요.'}</p>`;
-    return `<section class="d4box d4ar-gm"><h3>아르마 <small>${L.length}${L.length !== M.list.length ? ' / 전체 ' + M.list.length : ''} · <span class="visb gm">🔒 GM</span></small><button type="button" class="btn xs pri" data-ar="new">＋ 아르마</button><button type="button" class="btn xs" data-ar="quick" title="글이나 표를 붙여 넣어 한 번에 여러 개를 만들어요">여러 개 등록</button></h3><div class="d4mf"><input type="text" data-arq value="${esc(U.q)}" placeholder="이름 · 효과 · 조건으로 찾기" aria-label="아르마 찾기"><select data-arf="scope" aria-label="세팅">${SCOPES.map(([v, l]) => opt(v, l, U.scope)).join('')}</select><select data-arf="part" aria-label="부위">${parts.map(([v, l]) => opt(v, l, U.part)).join('')}</select></div>${kindRow()}<p class="small dim">이 목록이 아르마 DB 원본(제작기 하우스룰)이에요. 여기서 고치면 제작기 · 맵툴로 내보내는 시트에도 그대로 가요.</p>${list}</section>`;
+    return `<section class="d4box d4ar-gm"><h3>아르마 <small>${L.length}${L.length !== M.list.length ? ' / 전체 ' + M.list.length : ''} · <span class="visb gm">🔒 GM</span></small><button type="button" class="btn xs pri" data-ar="new">＋ 아르마</button><button type="button" class="btn xs" data-ar="quick" title="글이나 표를 붙여 넣어 한 번에 여러 개를 만들어요">여러 개 등록</button><button type="button" class="btn xs" data-ar="kinds" title="분류의 이름 · 색 · 차례를 고치고, 더하거나 없애요">분류 고치기</button></h3><div class="d4mf"><input type="text" data-arq value="${esc(U.q)}" placeholder="이름 · 효과 · 조건으로 찾기" aria-label="아르마 찾기"><select data-arf="scope" aria-label="세팅">${SCOPES.map(([v, l]) => opt(v, l, U.scope)).join('')}</select><select data-arf="part" aria-label="부위">${parts.map(([v, l]) => opt(v, l, U.part)).join('')}</select></div>${kindRow()}<p class="small dim">이 목록이 아르마 DB 원본(제작기 하우스룰)이에요. 여기서 고치면 제작기 · 맵툴로 내보내는 시트에도 그대로 가요.</p>${list}</section>`;
   }
   function render(el) {
     D().ensure();
@@ -385,6 +389,18 @@
       }
     });
   }
+  /* 12-22 망령 「카테고리 재정렬하고 수정/편집도 가능하게」: 제작기의 분류 창을 노트 안에 띄운다 */
+  function kindsOpen() {
+    window.NT_D4F.open({
+      title: '아르마 분류 고치기',
+      q: '?arma=kinds',
+      saved: () => {
+        U.kind = '';
+        window.NT_D4F.close();
+        N().toast('아르마 분류를 저장했어요');
+      }
+    });
+  }
   /* 아르마 한 장: 제작기 데이터 탭과 같은 카드(제작기가 그린다) + GM 단추 */
   async function viewOpen(id) {
     const d = M.list.find(x => x.id === id);
@@ -425,6 +441,7 @@
       wear: () => wearOpen(b.dataset.pc),
       new: () => editOpen('', false),
       quick: quickOpen,
+      kinds: kindsOpen,
       kind: () => {
         U.kind = b.dataset.kind;
         N().render();

@@ -24,4 +24,4 @@ html.in-notes .pad{background:#272e33;border-bottom-color:#374047;color:#efe9db}
 html.in-notes .pad .padc strong{color:#dcb964}
 html.in-notes .pc .pa{background:color-mix(in srgb,var(--pc) 14%,#1e2428);color:#efe9db}
 html.in-notes .toast{background:#272e33;border:1px solid #56616a}
-html.in-notes .mtin.aq .mtx{display:none}
+html.in-notes :is(.mtin.aq,.mtin.ak) .mtx{display:none}

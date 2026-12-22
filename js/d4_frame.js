@@ -44,7 +44,7 @@
       const doc = fr.contentDocument;
       const link = doc.createElement('link');
       link.rel = 'stylesheet';
-      link.href = new URL('css/d4_maker_skin.css?v=3', location.href).href;
+      link.href = new URL('css/d4_maker_skin.css?v=4', location.href).href;
       doc.head.appendChild(link);
       doc.documentElement.classList.add('in-notes');
     } catch (e) {}
