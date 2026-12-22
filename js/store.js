@@ -108,7 +108,8 @@ window.NT_STORE = (() => {
       rpc('nt_put', { p_camp: camp, p_secret: secret, p_kind: kind, p_id: id, p_data: data, p_vis: vis || null }),
     del: (camp, secret, kind, id) => rpc('nt_del', { p_camp: camp, p_secret: secret, p_kind: kind, p_id: id }),
     putMany: (camp, secret, rows) => rpc('nt_put_many', { p_camp: camp, p_secret: secret, p_rows: rows }),
-    async uploadImage(path, blob) {
+    async uploadImage(path, src) {
+      const blob = await NT_IMG.forUpload(src);
       const ext = (blob.type || '').includes('png')
         ? 'png'
         : (blob.type || '').includes('webp')

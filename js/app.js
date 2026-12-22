@@ -1173,26 +1173,10 @@ window.NT = (() => {
   }
 
   /* ----- 그림 올리기 (줄여서) ----- */
-  async function shrink(f, W, H, q) {
-    try {
-      if (!/^image\/(png|jpe?g|webp|bmp|gif)$/i.test(f.type || '')) return f;
-      if (/gif/i.test(f.type)) return f;
-      const bmp = await createImageBitmap(f);
-      const sc = Math.min(1, W / bmp.width, H / bmp.height);
-      const cv = document.createElement('canvas');
-      cv.width = Math.max(1, Math.round(bmp.width * sc));
-      cv.height = Math.max(1, Math.round(bmp.height * sc));
-      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-      const bl = await new Promise(r => cv.toBlob(r, 'image/webp', q || 0.85));
-      return bl && bl.size < f.size ? bl : f;
-    } catch (e) {
-      return f;
-    }
-  }
   const SIZES = { map: [3200, 3200, 0.86], photo: [1600, 1600, 0.84], face: [512, 512, 0.86], thumb: [900, 900, 0.84] };
   async function upload(f, kind, tag) {
     const [W, H, q] = SIZES[kind] || SIZES.photo;
-    const b = await shrink(f, W, H, q);
+    const b = await NT_IMG.shrink(f, W, H, q);
     toast('올리는 중…');
     const u = await DBS().uploadImage(`notes/${ST.camp}/${tag || kind}`, b);
     toast('올렸다');
@@ -2183,7 +2167,7 @@ window.NT = (() => {
     bulkBtns,
     BULKF,
     upload,
-    shrink,
+    shrink: NT_IMG.shrink,
     bindDrop,
     visSelect,
     visBadge,
