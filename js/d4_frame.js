@@ -44,13 +44,13 @@
       const doc = fr.contentDocument;
       const link = doc.createElement('link');
       link.rel = 'stylesheet';
-      link.href = new URL('css/d4_maker_skin.css?v=2', location.href).href;
+      link.href = new URL('css/d4_maker_skin.css?v=3', location.href).href;
       doc.head.appendChild(link);
       doc.documentElement.classList.add('in-notes');
     } catch (e) {}
   }
 
-  /* o = {title, q 제작기 주소 뒤(?…), saved(id) 저장할 때마다, gone 지우면 닫기} */
+  /* o = {title, q 제작기 주소 뒤(?…), saved(id, 종류, 여러 개를 한 번에 넣었으면 개수) 저장할 때마다, gone 지우면 닫기} */
   function open(o) {
     build();
     win = { o, touched: new Set() };
@@ -120,7 +120,7 @@
       if (win.o.gone && listeners[m.kind]) shut();
       return;
     }
-    if (win.o.saved) win.o.saved(m.id, m.kind);
+    if (win.o.saved) win.o.saved(m.id, m.kind, m.n);
   });
   document.addEventListener(
     'keydown',

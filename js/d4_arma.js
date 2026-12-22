@@ -11,7 +11,7 @@
   const { $, esc } = window.NT;
   const KIND = 'dnd4e_house';
   const M = { list: null, loading: null, err: '' };
-  const U = { q: '', part: '', scope: 'camp' };
+  const U = { q: '', part: '', kind: '', scope: 'camp' };
   const PARTS = ['주 방어구', '보조 방어구', '공격성', '기동', '장식품'];
   const SCOPES = [
     ['camp', '이 캠페인 세팅 + 공통'],
@@ -53,16 +53,26 @@
 
   /* ----- 낀 것 (시트 요약) ----- */
   const wornOf = s => (s && s.arma) || null;
+  /* 이 캠페인 세팅에 아르마가 있는지 — 목록을 아직 안 받았으면 받아 두고 다시 그린다(못 받았으면 묻지 않는다) */
+  function campHas() {
+    if (!M.list) {
+      if (!M.loading) load().then(() => M.list.length && N().render());
+      return false;
+    }
+    return M.list.some(d => !d.set || d.set === D().campSet());
+  }
+  /* 12-22 망령 「웹툴에서 슬롯 조절은 왜 안되고」: 낀 것이 없으면 요약(sum.arma)이 비어 칸 · 단추가 통째로 사라지던 것 — 바꿀 수 있는 사람에게는 빈 칸을 보인다 */
   function wornBox(s, can, id) {
-    const A = wornOf(s);
+    const A = wornOf(s) || (can && campHas() ? { list: [] } : null);
     if (!A) return '';
+    const slots = A.max == null ? '' : ` <small>${A.used} / ${A.max} 슬롯</small>`;
     const rows = A.list
       .map(x => `<li>${pic(x.i, 'd4ar-i')}${part(x.p)}<div><b>${esc(x.n)}</b>${x.t ? `<small>${esc(x.t)}</small>` : ''}</div></li>`)
       .join('');
     const edit = can
-      ? `<button type="button" class="btn xs" data-ar="wear" data-pc="${esc(id)}" title="슬롯 · 낀 것 · 가방을 이 창에서 바꿔요">끼고 빼기</button>`
+      ? `<button type="button" class="btn xs" data-ar="wear" data-pc="${esc(id)}" title="슬롯 · 낀 것 · 가방을 이 창에서 바꿔요">슬롯 · 끼고 빼기</button>`
       : '';
-    return `<section class="d4box"><h3>아르마 <small>${A.used} / ${A.max} 슬롯</small>${edit}</h3>${rows ? `<ul class="d4ars">${rows}</ul>` : '<p class="dim small">낀 아르마가 없어요.</p>'}</section>`;
+    return `<section class="d4box"><h3>아르마${slots}${edit}</h3>${rows ? `<ul class="d4ars">${rows}</ul>` : '<p class="dim small">낀 아르마가 없어요.</p>'}</section>`;
   }
   /* 캐릭터 카드의 한 줄 */
   function chips(s) {
@@ -72,7 +82,9 @@
   }
 
   /* ----- 끼고 빼기 창 ----- */
-  /* model = 제작기 armaModel: {used, max, note, bad[], worn[{id,n,p,t,line,i,picks,pi}], bag[…, why[]], shelf[…, why[]]} */
+  /* model = 제작기 armaModel: {used, max, note, bad[], kinds[{n 분류, c 색}], worn[{id,n,p,c 분류,pw 누르는 파워 있음,t,line,i,picks,pi}], bag[…, why[], swap], shelf[…, why[], swap]} */
+  /* 12-22 망령 「분류별로 필터링도 있어야」: 창의 「낄 수 있는 것」 거르기 — 창을 열 때마다 처음으로 */
+  const FLT = { q: '', kind: '', pw: false, can: false };
   function pips(used, max) {
     let h = '';
     for (let i = 0; i < Math.max(used, max); i++) h += `<i class="${i < used ? 'on' : ''}${i >= max ? ' over' : ''}"></i>`;
@@ -101,19 +113,49 @@
   }
   function bagHtml(m, can) {
     if (!m.bag.length) return '';
-    const L = m.bag.map(x => card(x, can ? btnOf('on', x.id, '끼기', 'pri', x.why.length) + btnOf('drop', x.id, '×', 'ghost') : '', why(x)));
+    const L = m.bag.map(x =>
+      card(x, can ? btnOf('on', x.id, x.swap ? '바꿔 끼기' : '끼기', 'pri', blocked(x)) + btnOf('drop', x.id, '×', 'ghost') : '', why(x))
+    );
     return `<h4>가방 <small>가졌지만 안 낀 것 · 맵툴에서도 세션 중에 낄 수 있어요</small></h4><ul class="d4arw-l">${L.join('')}</ul>`;
+  }
+  const blocked = x => x.why.length > 0 && !x.swap;
+  /* 분류 말고 거르는 것(찾는 글 · 파워 · 낄 수 있는 것) — 분류 단추의 개수도 이것으로 센다 */
+  function shelfFound(m) {
+    const q = FLT.q.trim().toLowerCase();
+    return m.shelf.filter(
+      x => !(FLT.pw && !x.pw) && !(FLT.can && blocked(x)) && (!q || [x.n, x.p, x.c, x.t, x.line].join(' ').toLowerCase().includes(q))
+    );
+  }
+  function filterHtml(m, found) {
+    const kinds = [{ n: '', l: '전체', c: '' }].concat(m.kinds.filter(k => m.shelf.some(x => x.c === k.n)).map(k => ({ n: k.n, l: k.n, c: k.c })));
+    const kind = k => {
+      const count = found.filter(x => !k.n || x.c === k.n).length;
+      return `<button type="button" class="d4arw-k${FLT.kind === k.n ? ' on' : ''}" data-awk="${esc(k.n)}" aria-pressed="${FLT.kind === k.n}">${k.c ? `<i style="background:${esc(k.c)}"></i>` : ''}${esc(k.l)} <small>${count}</small></button>`;
+    };
+    const flag = (k, l, t) =>
+      `<button type="button" class="d4arw-k${FLT[k] ? ' on' : ''}" data-awf="${k}" aria-pressed="${FLT[k]}" title="${t}">${l}</button>`;
+    return `<div class="d4arw-flt">${kinds.map(kind).join('')}<span></span>${flag('pw', '누르는 파워', '세션 중에 단추로 쓰는 파워가 있는 것만')}${flag('can', '낄 수 있는 것', '지금 바로 끼거나 바꿔 낄 수 있는 것만')}</div>`;
+  }
+  function shelfTip(x) {
+    if (x.swap) return `누르면 「${x.swap.n}」와 바꿔 껴요 (뺀 것은 가방으로)`;
+    return x.why.length ? '못 껴요 — ' + x.why.join(' · ') + ' (누르면 가방에 넣어요)' : x.t || x.line;
+  }
+  function shelfBtn(x) {
+    const no = blocked(x);
+    return `<button type="button" class="d4arw-s${no ? ' no' : ''}" data-aw="${no ? 'bag' : 'on'}" data-id="${esc(x.id)}" title="${esc(shelfTip(x))}">${pic(x.i, 'd4ar-ic')}${esc(x.n)}${x.p ? `<small>${esc(x.p)}</small>` : ''}${x.swap ? '<small>⇄</small>' : ''}</button>`;
+  }
+  function shelfBody(m) {
+    const found = shelfFound(m);
+    const groups = m.kinds
+      .filter(k => !FLT.kind || FLT.kind === k.n)
+      .map(k => ({ k, L: found.filter(x => x.c === k.n) }))
+      .filter(g => g.L.length)
+      .map(g => `<div class="d4arw-g"><span>${esc(g.k.n)}</span><div>${g.L.map(shelfBtn).join('')}</div></div>`);
+    return filterHtml(m, found) + (groups.join('') || '<p class="dim small">조건에 맞는 아르마가 없어요.</p>');
   }
   function shelfHtml(m, can) {
     if (!can || !m.shelf.length) return '';
-    const groups = {};
-    m.shelf.forEach(x => (groups[x.p || '부위 없음'] = groups[x.p || '부위 없음'] || []).push(x));
-    const order = PARTS.concat(['부위 없음'])
-      .filter(p => groups[p])
-      .concat(Object.keys(groups).filter(p => !PARTS.includes(p) && p !== '부위 없음'));
-    const row = x =>
-      `<button type="button" class="d4arw-s${x.why.length ? ' no' : ''}" data-aw="${x.why.length ? 'bag' : 'on'}" data-id="${esc(x.id)}" title="${esc(x.why.length ? '못 껴요 — ' + x.why.join(' · ') + ' (누르면 가방에 넣어요)' : x.t || x.line)}">${pic(x.i, 'd4ar-ic')}${esc(x.n)}</button>`;
-    return `<h4>낄 수 있는 것 <small>누르면 끼고, 못 끼는 것(흐린 것)은 가방에 넣어요</small></h4>${order.map(p => `<div class="d4arw-g"><span>${esc(p)}</span><div>${groups[p].map(row).join('')}</div></div>`).join('')}`;
+    return `<h4>더 고르기 <small>누르면 끼고, 못 끼는 것(흐린 것)은 가방에 넣어요</small></h4><input type="text" class="d4arw-q" data-awq value="${esc(FLT.q)}" placeholder="이름 · 효과 · 부위로 찾기" aria-label="아르마 찾기"><div data-aw-shelf>${shelfBody(m)}</div>`;
   }
   function panelHtml(m, can) {
     return `${slotsHtml(m, can)}${wornHtml(m, can)}${bagHtml(m, can)}${shelfHtml(m, can)}${
@@ -130,6 +172,7 @@
       const api = await window.NT_D4F.api();
       const res = await api.arma(chId, x, D().mine(pcId));
       if (x && D().M.chars[chId]) D().M.chars[chId].sum = res.sum;
+      md.armaModel = res.model;
       body.innerHTML = panelHtml(res.model, res.can);
       if (x) N().render();
     } catch (e) {
@@ -144,7 +187,21 @@
       `<div class="mhead"><h2>아르마 끼고 빼기${name ? ' · ' + esc(name) : ''}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="d4arw" data-body><p class="dim">시트를 읽는 중…</p></div>`,
       'd4arm'
     );
+    Object.assign(FLT, { q: '', kind: '', pw: false, can: false });
+    const refilter = () => ($('[data-aw-shelf]', md).innerHTML = shelfBody(md.armaModel));
+    md.addEventListener('input', e => {
+      if (!e.target.matches('[data-awq]')) return;
+      FLT.q = e.target.value;
+      refilter();
+    });
     md.addEventListener('click', e => {
+      const f = e.target.closest('[data-awk],[data-awf]');
+      if (f) {
+        if (f.dataset.awf) FLT[f.dataset.awf] = !FLT[f.dataset.awf];
+        else FLT.kind = f.dataset.awk;
+        refilter();
+        return;
+      }
       const b = e.target.closest('[data-aw]');
       if (!b || b.disabled) return;
       const k = b.dataset.aw;
@@ -190,10 +247,37 @@
     if (U.scope === 'camp') return !d.set || !D().campSet() || d.set === D().campSet();
     return true;
   }
-  function hit(d) {
+  /* 12-22 분류(공격 · 방어 · 기동 …)는 제작기가 정한다 — 숨겨 둔 제작기가 다 뜨면 채워진다 */
+  let kindOf = null;
+  function readKinds() {
+    if (kindOf) return;
+    window.NT_D4F.api()
+      .then(api => {
+        kindOf = api.armaKind;
+        if ($('[data-ardb]')) N().render();
+      })
+      .catch(() => {});
+  }
+  const kindName = d => (kindOf ? kindOf(d.el).n : '');
+  const kindTag = d => (kindOf ? `<span class="d4ar-p" style="background:${esc(kindOf(d.el).c)}">${esc(kindName(d))}</span>` : part(partOf(d.el)));
+  function kindRow() {
+    if (!kindOf) return '';
+    const seen = {};
+    M.list.filter(d => hit(d, true)).forEach(d => (seen[kindName(d)] = (seen[kindName(d)] || 0) + 1));
+    const total = Object.values(seen).reduce((a, b) => a + b, 0);
+    const btn = (k, l, n) =>
+      `<button type="button" class="d4arw-k${U.kind === k ? ' on' : ''}" data-ar="kind" data-kind="${esc(k)}" aria-pressed="${U.kind === k}">${esc(l)} <small>${n}</small></button>`;
+    return `<div class="d4arw-flt">${btn('', '전체', total)}${Object.keys(seen)
+      .sort((a, b) => seen[b] - seen[a])
+      .map(k => btn(k, k, seen[k]))
+      .join('')}</div>`;
+  }
+  /* anyKind = 분류로 거르기 전(분류 단추의 개수) */
+  function hit(d, anyKind) {
     const e = d.el;
     const p = partOf(e);
     if (!inScope(d)) return false;
+    if (!anyKind && U.kind && kindName(d) !== U.kind) return false;
     if (U.part && (U.part === '_none' ? p : p !== U.part)) return false;
     if (!U.q) return true;
     const sp = e.sp || {};
@@ -203,18 +287,19 @@
     const e = d.el;
     const sp = e.sp || {};
     const bits = [
+      kindOf && partOf(e) !== kindName(d) ? partOf(e) : '',
       +sp['슬롯'] === 1 || sp['슬롯'] == null ? '' : '슬롯 ' + sp['슬롯'],
       sp['Level'] ? sp['Level'] + '레벨부터' : '',
       sp['장비 조건'] ? '조건: ' + sp['장비 조건'] : '',
       U.scope === 'camp' && d.set ? '' : setName(d.set)
     ].filter(Boolean);
     const w = who[d.id] || [];
-    return `<li class="d4lt" data-id="${esc(d.id)}">${pic(e.img, 'd4ar-i')}${part(partOf(e))}<div><b class="d4ar-nm" data-ar="view" title="카드로 보기">${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${
+    return `<li class="d4lt" data-id="${esc(d.id)}">${pic(e.img, 'd4ar-i')}${kindTag(d)}<div><b class="d4ar-nm" data-ar="view" title="카드로 보기">${esc(e.n)}</b>${bits.length ? `<small>${esc(bits.join(' · '))}</small>` : ''}${
       effect(e) ? `<p>${esc(effect(e))}</p>` : ''
     }${w.length ? `<small class="d4ar-who">낀 캐릭터: ${esc(w.join(', '))}</small>` : ''}</div><span class="ac"><button type="button" class="btn xs" data-ar="edit">고치기</button><button type="button" class="btn xs ghost" data-ar="copy" title="같은 내용으로 새 아르마(저장해야 생겨요)">복제</button><button type="button" class="btn xs ghost danger" data-ar="del">지우기</button></span></li>`;
   }
   function dbBody() {
-    const L = M.list.filter(hit);
+    const L = M.list.filter(d => hit(d));
     const who = wearers();
     const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
     const parts = [['', '부위 전체']].concat(
@@ -224,11 +309,11 @@
     const list = L.length
       ? `<ul class="d4lts">${L.map(d => rowHtml(d, who)).join('')}</ul>`
       : `<p class="dim small">${M.err ? '읽지 못했어요: ' + esc(M.err) : M.list.length ? '조건에 맞는 아르마가 없어요.' : '아직 아르마가 없어요. 만들면 PL 이 시트의 아르마 칸에서 낄 수 있어요.'}</p>`;
-    return `<section class="d4box d4ar-gm"><h3>아르마 <small>${L.length}${L.length !== M.list.length ? ' / 전체 ' + M.list.length : ''} · <span class="visb gm">🔒 GM</span></small><button type="button" class="btn xs pri" data-ar="new">＋ 아르마</button></h3><div class="d4mf"><input type="text" data-arq value="${esc(U.q)}" placeholder="이름 · 효과 · 조건으로 찾기" aria-label="아르마 찾기"><select data-arf="scope" aria-label="세팅">${SCOPES.map(([v, l]) => opt(v, l, U.scope)).join('')}</select><select data-arf="part" aria-label="부위">${parts.map(([v, l]) => opt(v, l, U.part)).join('')}</select></div><p class="small dim">이 목록이 아르마 DB 원본(제작기 하우스룰)이에요. 여기서 고치면 제작기 · 맵툴로 내보내는 시트에도 그대로 가요.</p>${list}</section>`;
+    return `<section class="d4box d4ar-gm"><h3>아르마 <small>${L.length}${L.length !== M.list.length ? ' / 전체 ' + M.list.length : ''} · <span class="visb gm">🔒 GM</span></small><button type="button" class="btn xs pri" data-ar="new">＋ 아르마</button><button type="button" class="btn xs" data-ar="quick" title="글이나 표를 붙여 넣어 한 번에 여러 개를 만들어요">여러 개 등록</button></h3><div class="d4mf"><input type="text" data-arq value="${esc(U.q)}" placeholder="이름 · 효과 · 조건으로 찾기" aria-label="아르마 찾기"><select data-arf="scope" aria-label="세팅">${SCOPES.map(([v, l]) => opt(v, l, U.scope)).join('')}</select><select data-arf="part" aria-label="부위">${parts.map(([v, l]) => opt(v, l, U.part)).join('')}</select></div>${kindRow()}<p class="small dim">이 목록이 아르마 DB 원본(제작기 하우스룰)이에요. 여기서 고치면 제작기 · 맵툴로 내보내는 시트에도 그대로 가요.</p>${list}</section>`;
   }
   function render(el) {
     D().ensure();
-    window.NT_D4F.warm(); /* 고치는 칸이 바로 뜨게 제작기를 미리 띄워 둔다(js/d4_frame.js) */
+    readKinds(); /* 고치는 칸이 바로 뜨게 제작기를 미리 띄워 두기도 한다(js/d4_frame.js) */
     if (!M.list) {
       /* 세팅 이름: 제작기 기본 세팅(js/presets.js)도 이름으로 보이게 같이 읽는다 */
       Promise.all([load(), D().loadPresets()]).then(() => N().render());
@@ -288,6 +373,18 @@
       $('[data-ed]', md).innerHTML = `<p class="small">열지 못했어요: ${esc(e.message)}</p>`;
     }
   }
+  /* 12-22 망령 「아르마 도구 등록도 GM이 좀 더 편하게」: 글 · 표를 붙여 넣어 한 번에 — 제작기의 등록 창을 노트 안에 띄운다 */
+  function quickOpen() {
+    window.NT_D4F.open({
+      title: '아르마 여러 개 등록',
+      q: '?arma=quick&set=' + encodeURIComponent(D().campSet()),
+      saved: (id, kind, n) => {
+        if (!n) return;
+        window.NT_D4F.close();
+        N().toast(`아르마 ${n}개를 등록했어요`);
+      }
+    });
+  }
   /* 아르마 한 장: 제작기 데이터 탭과 같은 카드(제작기가 그린다) + GM 단추 */
   async function viewOpen(id) {
     const d = M.list.find(x => x.id === id);
@@ -327,6 +424,11 @@
     const run = {
       wear: () => wearOpen(b.dataset.pc),
       new: () => editOpen('', false),
+      quick: quickOpen,
+      kind: () => {
+        U.kind = b.dataset.kind;
+        N().render();
+      },
       view: () => viewOpen(id),
       edit: () => editOpen(id, false),
       copy: () => editOpen(id, true),

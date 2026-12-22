@@ -246,6 +246,13 @@ html[data-lt] :is(.d4bd,.d4win-b iframe,.d4hp,.d4role,.d4pg h4,.df,.d4lt .k,.d4c
 .d4arw-why{color:#e0a060 !important}.d4arw-pick{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12.5px}
 .d4arw-g{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.d4arw-g>span{flex:none;width:76px;font-size:12px;color:var(--mute);padding-top:5px}.d4arw-g>div{display:flex;flex-wrap:wrap;gap:5px}
 .d4arw-s{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--fg);font-size:13px;cursor:pointer}.d4arw-s:hover{border-color:var(--yel)}.d4arw-s.no{opacity:.5}
+/* 12-22 창이 길면 안쪽만 구른다(아르마가 많으면 아래가 잘리던 것) · 가장자리 여백 */
+.modal.d4arm>.mhead{padding:14px 18px 10px;margin:0}.d4arw{flex:1;min-height:0;overflow:auto;padding:12px 18px 16px}
+/* 12-22 거르기 줄: 분류(색 점 · 개수) · 누르는 파워 · 낄 수 있는 것 · 찾기 */
+.d4arw-flt{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}.d4arw-flt>span{width:10px}.d4arw-q{width:min(320px,100%)}
+.d4arw-k{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border:1px solid var(--line2);border-radius:4px;background:transparent;color:var(--fg2);font:inherit;font-size:13px;cursor:pointer}.d4arw-k:hover{border-color:var(--yel)}
+.d4arw-k i{width:9px;height:9px;border-radius:2px}.d4arw-k small{color:var(--mute);font-size:11.5px}.d4arw-k.on{background:var(--panel2);color:var(--fg);border-color:var(--yel)}
+.d4arw-s small{color:var(--mute);font-size:11.5px}
 .d4arw-foot{margin-top:12px}.d4ar-who{color:#d8b06a !important}
 @media (max-width:640px){.d4arw-c{flex-wrap:wrap}.d4arw-c .ac{width:100%;justify-content:flex-end}.d4arw-g{flex-direction:column}.d4arw-g>span{width:auto;padding:0}}
 /* 12-19 아르마 고치기 창 · 카드 — 모양은 제작기 css/arma.css(고치기 창을 열 때 붙는다), 여기는 노트 4판 색으로 바꾸기만 */
