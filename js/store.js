@@ -289,10 +289,12 @@ window.NT_STORE = (() => {
         return rpc('om_set_state', args);
       throw err(r.error);
     },
-    /* 11-03: 웹툴과 같은 채널('om:'+방)에 붙어 문자 줄(om_log)과 웹툴의 신호(broadcast 'ev' — 게시판 새 글 등)를 같이 받고, 거꾸로 신호도 보낸다(omBroadcast) */
+    /* 11-03: 웹툴 방의 문자 줄(om_log)과 신호(broadcast 'ev' — 게시판 새 글 등)를 받고, 거꾸로 신호도 보낸다(omBroadcast)
+       12-22 망령 「목표는 무료로 운용하기」: 웹툴 방 채널('om:'+방)에 같이 붙으면 방의 상태 · 입력 중 · 접속 신호까지 노트 창마다 받아 실시간 건수가 는다 —
+       노트는 제 채널('omn:'+방)에 붙고, 웹툴과 주고받는 신호는 붙지 않고 보내는 길(omSignal)로 건넨다 */
     omSub(room, onLog, onEvent) {
       const ch = sb()
-        .channel('om:' + room, { config: { broadcast: { self: false } } })
+        .channel('omn:' + room, { config: { broadcast: { self: false } } })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'om_log', filter: 'room=eq.' + room }, p => {
           try {
             if (p.new) onLog(p.new);
@@ -313,11 +315,19 @@ window.NT_STORE = (() => {
         } catch (e) {}
       };
     },
+    /* 다른 노트 창에는 제 채널로, 웹툴 방에는 omSignal 로 */
     omBroadcast(room, payload) {
       try {
         const ch = S._om && S._om[room];
         if (ch) ch.send({ type: 'broadcast', event: 'ev', payload });
+        this.omSignal('om:' + room, payload);
       } catch (e) {}
+    },
+    /* 채널에 붙지 않고 신호 한 번 보내기(실시간 서버의 broadcast 주소) — 못 보내도 조용히 넘어간다(받는 쪽은 주기 읽기가 안전망) */
+    omSignal(topic, payload) {
+      const head = { apikey: cfg().supabaseKey, 'Content-Type': 'application/json' };
+      const body = JSON.stringify({ messages: [{ topic, event: 'ev', payload }] });
+      fetch(cfg().supabaseUrl + '/realtime/v1/api/broadcast', { method: 'POST', headers: head, body }).catch(() => {});
     },
     /* 12-16: 4판 제작기 조우 목록 — 이름 · 폴더 · 일행 레벨만(본문은 한 개에 100KB 가까이 돼서 안 받는다) */
     async encIndex() {
