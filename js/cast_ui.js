@@ -1188,7 +1188,9 @@
       { t: '🔍 단서 더하기', on: () => panelOpen({ gid, focus: 'clue' }) },
       '-',
       { t: '📇 인물 카드 한꺼번에 만들기', on: () => grpCards(gid) },
-      isPub(g.ent) ? { t: '🔒 조직 카드 GM만 보게', on: () => pubSet(gid, '', false) } : { t: '👁 조직 카드 공개로', on: () => pubSet(gid, '', true) },
+      isPub(g.ent)
+        ? { t: '🔒 조직 카드 GM만 보게', on: () => pubSet(gid, '', false) }
+        : { t: '👁 조직 카드 공개로', on: () => pubSet(gid, '', true) },
       g.ent && ent(g.ent) ? { t: '📇 조직 카드 열기', on: () => goEnt(g.ent) } : { t: '📇 조직 카드 만들기', on: () => orgCard(gid) },
       { t: '▶ 웹툴 무대로', on: () => toStage(gid) },
       '-',
