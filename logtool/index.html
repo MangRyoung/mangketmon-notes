@@ -3230,6 +3230,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     const el = $('optTone');
     return !el || el.checked;
   }
+  /* 무대 판(stage-addon.html)이 묶음을 끊고 대사창 모양을 바꿀 때 묻는다 */
+  window.MTL_TONE = m => (toneOn() && m && m.type === 'say' ? toneOfTokens(m.tokens || []) : '');
   const tokNoTone = tokHTML;
   tokHTML = function (tk) {
     const html = tokNoTone(tk);
@@ -3239,7 +3241,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
   $('logcss').textContent += `
 .tn-shout{font-weight:800;font-size:1.18em;letter-spacing:.02em}
 .tn-soft{font-size:.88em;opacity:.68}
-.tn-think{display:inline-block;padding:1px 12px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:14px}`;
+.tn-think{display:inline-block;padding:1px 12px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:14px}
+.ooc .tn,.whisper .tn{display:inline;padding:0;border:0;font-size:inherit;font-weight:inherit;letter-spacing:inherit;opacity:1}`;
   (function toneOption() {
     const near = $('optSys');
     if (!near || $('optTone')) return;
@@ -7064,7 +7067,13 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     const u = live() && standOn ? standOf(m) : '';
     return u ? ` data-st="${escA(u)}"` : '';
   };
-  window.MTL_ST_SAME = (a, b) => !live() || !standOn || standOf(a) === standOf(b);
+  /* 12-23 망령 「"( 는 말풍선이 안바뀌어있는데?」: 글자만 바꾸지 않고 대사창 모양도 바꾼다 — 모양(외침 · 속삭임 · 생각)이 다른 줄은 묶음을 끊어 대사창을 따로 준다 */
+  const toneOfMsg = m => (window.MTL_TONE ? window.MTL_TONE(m) : '');
+  window.MTL_ST_SAME = (a, b) => {
+    if (!live()) return true;
+    if (toneOfMsg(a) !== toneOfMsg(b)) return false;
+    return !standOn || standOf(a) === standOf(b);
+  };
 
   $('logcss').textContent += `
 .log.stage{--stw:min(var(--stmax,70px),24vw);--dlg:color-mix(in srgb,var(--fg) 5%,var(--surface))}
@@ -7090,6 +7099,16 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
 .log.stage .grp.emote b.n{display:block;font-size:.72em;font-weight:600;letter-spacing:.08em;opacity:.8;margin-bottom:2px}
 .log.stage .gm .who{justify-content:center}
 @media (max-width:560px){.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper))>div:last-child{padding:18px 12px 10px;margin-left:-6px}}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-shout)>div:last-child{border-width:3px;border-radius:2px;box-shadow:6px 7px 0 color-mix(in srgb,var(--spk) 45%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-shout)>div:last-child::before,.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-shout)>div:last-child::after{content:"";position:absolute;left:4px;right:4px;height:9px;pointer-events:none}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-shout)>div:last-child::before{top:-11px;background:conic-gradient(from 135deg at 50% 0,var(--spk) 90deg,transparent 0) 0 0/14px 100% repeat-x}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-shout)>div:last-child::after{bottom:-11px;background:conic-gradient(from -45deg at 50% 100%,var(--spk) 90deg,transparent 0) 0 0/14px 100% repeat-x}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-soft)>div:last-child{border:1.5px dashed color-mix(in srgb,var(--spk) 65%,transparent);box-shadow:none;background:color-mix(in srgb,var(--dlg) 55%,transparent)}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-think)>div:last-child{border-radius:26px;border-style:dotted;border-width:2.5px;box-shadow:none}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-think)>div:last-child::before,.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-think)>div:last-child::after{content:"";position:absolute;border:2px solid var(--spk);border-radius:50%;background:var(--dlg);pointer-events:none}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-think)>div:last-child::before{width:13px;height:13px;left:-9px;bottom:-9px}
+.log.stage .grp:not(.emote):not(:has(>.ooc,>.whisper)):has(.tn-think)>div:last-child::after{width:7px;height:7px;left:-20px;bottom:-17px}
+.log.stage .tn-think{display:inline;padding:0;border:0;font-style:italic}
 @media print{.log.stage .grp{break-inside:avoid}}`;
 
   /* 묶음의 data-st 주소를 그 묶음의 --st 로 옮긴다 (CSS 가 attr() 를 그림 주소로 못 읽어서) */

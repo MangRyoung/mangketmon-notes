@@ -1970,6 +1970,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     const el = $('optTone');
     return !el || el.checked;
   }
+  /* 무대 판(stage-addon.html)이 묶음을 끊고 대사창 모양을 바꿀 때 묻는다 */
+  window.MTL_TONE = m => (toneOn() && m && m.type === 'say' ? toneOfTokens(m.tokens || []) : '');
   const tokNoTone = tokHTML;
   tokHTML = function (tk) {
     const html = tokNoTone(tk);
@@ -1979,7 +1981,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
   $('logcss').textContent += `
 .tn-shout{font-weight:800;font-size:1.18em;letter-spacing:.02em}
 .tn-soft{font-size:.88em;opacity:.68}
-.tn-think{display:inline-block;padding:1px 12px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:14px}`;
+.tn-think{display:inline-block;padding:1px 12px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:14px}
+.ooc .tn,.whisper .tn{display:inline;padding:0;border:0;font-size:inherit;font-weight:inherit;letter-spacing:inherit;opacity:1}`;
   (function toneOption() {
     const near = $('optSys');
     if (!near || $('optTone')) return;
