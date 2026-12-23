@@ -1163,6 +1163,8 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     const url = /^https?:\/\//i.test(String((b && b.src) || '')) ? b.src : '';
     return url ? { id: uid(), type: 'bgm', url, title: b.title || 'BGM' } : null;
   }
+  /* 12-23: '…' 로 감싼 줄 = 생각 — 오레마스 lineFmt(js/app/05_chat.js THOUGHT)와 같게 */
+  const THOUGHT = /^['‘](?:[^'‘’\n]|(?<=[A-Za-z])['’](?=[A-Za-z]))+['’]$/;
   function convert(r, o, T) {
     const d = r.data || {};
     let kind = r.kind;
@@ -1228,8 +1230,10 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       const t0 = String(d.t || '').trim();
       let narr = /^\*([\s\S]+)\*$/.exec(t0);
       /* 오레마스 새 줄 규칙(data.nf=1, 2026-10-20~): 따옴표로 감싸지 않은 글은 지문 — 오레마스 lineFmt 와 같게. 옛 줄(nf 없음)은 *…* 만 지문 */
-      if (!narr && d.nf && d.ch !== 'ooc' && t0 && !/^["“「『][\s\S]*["”」』]$/.test(t0)) narr = [t0, t0];
+      if (!narr && d.nf && d.ch !== 'ooc' && t0 && !/^["“「『][\s\S]*["”」』]$/.test(t0) && !THOUGHT.test(t0)) narr = [t0, t0];
       const tk = narr ? textToks(narr[1], { i: true }) : textToks(d.t);
+      const firstText = !narr && d.tone ? tk.find(t => t.t === 'text') : null;
+      if (firstText) firstText.tn = String(d.tone);
       if (d.img && SAFE_SRC.test(String(d.img))) {
         if (tk.length) tk.push({ t: 'br' });
         tk.push({ t: 'img', src: String(d.img) });
@@ -1939,6 +1943,56 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
       return origOffer.apply(this, arguments);
     }
   };
+
+  /* ================= 말풍선 모양 (2026-12-23) =================
+    망령 「로그 정리기에 말풍선들은 반영 돼?」: 오레마스 RP 의 외침 · 속삭임 · 생각을 줄 모양으로 보여 준다(저장한 HTML 에도).
+    판정은 오레마스 js/rp_ui/02_tone.js 의 TONE_SIGNS 와 같게 — 다만 따옴표로 감싼 줄만 본다(시스템 줄 · 지문의 「!!」 는 그대로).
+    오레마스에서 단추로 고른 줄(data.tone)은 convert 가 첫 글 토큰에 tn 으로 적어 둔다. 「말풍선 모양」 을 끄면 보통 줄 */
+  const TONE_SIGNS = [
+    ['think', t => THOUGHT.test(t)],
+    ['soft', t => /^["“「『]\s*[(（].+[)）]\s*["”」』]$/s.test(t)],
+    ['shout', t => /^["“「『].*[!！]{2,}.*["”」』]$/s.test(t)]
+  ];
+  const TONE_NAMES = ['shout', 'soft', 'think'];
+  function toneOfTokens(tk) {
+    if (tk.some(t => t.t === 'roll' || t.t === 'card' || (t.t === 'text' && t.i))) return '';
+    const picked = (tk.find(t => t.tn) || {}).tn;
+    if (TONE_NAMES.includes(picked)) return picked;
+    const text = tk
+      .filter(t => t.t === 'text')
+      .map(t => t.v)
+      .join('')
+      .trim();
+    const hit = TONE_SIGNS.find(([, test]) => test(text));
+    return hit ? hit[0] : '';
+  }
+  function toneOn() {
+    const el = $('optTone');
+    return !el || el.checked;
+  }
+  const tokNoTone = tokHTML;
+  tokHTML = function (tk) {
+    const html = tokNoTone(tk);
+    const tone = toneOn() ? toneOfTokens(tk) : '';
+    return tone ? `<span class="tn tn-${tone}">${html}</span>` : html;
+  };
+  $('logcss').textContent += `
+.tn-shout{font-weight:800;font-size:1.18em;letter-spacing:.02em}
+.tn-soft{font-size:.88em;opacity:.68}
+.tn-think{display:inline-block;padding:1px 12px;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent);border-radius:14px}`;
+  (function toneOption() {
+    const near = $('optSys');
+    if (!near || $('optTone')) return;
+    const label = '<label title="오레마스 RP 의 외침 · 속삭임 · 생각 줄을 모양으로"><input type="checkbox" id="optTone" checked> 말풍선 모양</label>';
+    near.closest('label').insertAdjacentHTML('afterend', ' ' + label);
+    const el = $('optTone');
+    const saved = ls.get('mtl-optTone', null);
+    if (saved !== null) el.checked = !!saved;
+    el.onchange = () => {
+      ls.set('mtl-optTone', el.checked);
+      renderLog();
+    };
+  })();
 
   /* ================= 내보내기: 올린 그림을 파일 안에 담는다 =================
     원격 주소 그림은 원본이 지워지면 깨진다. 받을 수 있으면 data 주소로 바꿔 넣는다 */
