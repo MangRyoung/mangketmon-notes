@@ -2,7 +2,7 @@
 :root{
   --bg:#0a0a0a;--bg2:#141414;--panel:#1a1a1a;--panel2:#242424;--line:#333;--line2:#555;
   --fg:#f4f4f4;--fg2:#c9c9c9;--mute:#8a8a8a;--red:#e4002b;--red2:#ff2d55;--ok:#3ddc84;--yel:#ffd12e;--yel2:#f0c84a;--blue:#4aa3ff;--r:4px;
-  --font:'IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif;--head:'Black Han Sans','Do Hyeon',var(--font);--lab:'Do Hyeon',var(--font);--mono:'IBM Plex Mono',ui-monospace,monospace;
+  --font:'Pretendard','IBM Plex Sans KR','Noto Sans KR',system-ui,sans-serif;--head:'OM Head',var(--font);--lab:'OM Lab',var(--font);--mono:'IBM Plex Mono',ui-monospace,monospace;
   --skew:-6deg;
 }
 *{box-sizing:border-box}
