@@ -142,8 +142,31 @@
     return { put: made.length, n, why };
   }
 
+  /* ---------- 노트의 다른 화면이 하는 부탁 (12-23 망령 「각성체 원전 요청도 그 키 써서 보낼 수 있게」 · js/ai_key.js) ----------
+   o: {system, parts: [{text} | {inlineData}], max, temperature, signal} → 답 JSON (배열이면 배열 그대로). 꼴이 깨진 답은 한 번 더 부탁한다 */
+  function jsonOf(text) {
+    try {
+      return JSON.parse(text.trim().replace(/^```(json)?\s*|\s*```$/g, ''));
+    } catch (e) {
+      return A.parseJson(text);
+    }
+  }
+  async function ask(o) {
+    for (let n = 0; ; n++) {
+      const r = await A.gemini(o.system, '', { parts: o.parts, signal: o.signal, json: true, temperature: o.temperature, max: o.max });
+      if (r.finish === 'MAX_TOKENS') throw new Error('답이 너무 길어 중간에 끊겼어요');
+      try {
+        return jsonOf(r.text);
+      } catch (e) {
+        if (n) throw new Error('글 AI 의 답을 읽지 못했어요');
+      }
+    }
+  }
+
   window.MTL_TIDY = {
     readySoon,
+    unlocked: A.autoUnlock,
+    ask,
     state,
     unlock: A.unlock,
     begin: () => (run = new AbortController()),

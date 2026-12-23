@@ -252,7 +252,7 @@ html:not(#_) .awab-e{margin-top:3px;font-size:11.5px;line-height:1.5;color:var(-
 .awres-sum{margin:6px 0;color:var(--fg2);border-left:3px solid var(--line2);padding-left:8px}
 .awres-c{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .awrc{border:1px solid var(--line);padding:5px 7px;background:rgba(0,0,0,.12)}
-.awrc.top{border-color:var(--yel);box-shadow:inset 3px 0 0 var(--yel)}
+.awrc.first{border-color:var(--yel);box-shadow:inset 3px 0 0 var(--yel)}
 .awrc-h{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .awrc-1{font-size:10px;font-weight:700;padding:0 5px;border:1px solid var(--yel);color:var(--yel)}
 .awrc-db{font-size:10px;padding:0 5px;border:1px solid var(--line2);color:var(--mute)}
@@ -375,3 +375,8 @@ html:not(#_) .awspk-calc.over span{color:var(--red,#e4002b)}
 .awswt{display:inline-flex;gap:6px;flex-wrap:wrap;margin-left:8px}
 .awswt .btn[disabled]{opacity:1;cursor:default}
 @media(max-width:600px){.modal .mhead:has(.awswt){flex-wrap:wrap}.awswt{order:3;flex-basis:100%;margin:6px 0 0}}
+/* 12-23 키로 바로 받는 진행 줄 (askHtml — 줄 꼴은 notes.css .lga-*) */
+.awbfoot{flex-wrap:wrap}
+.awbfoot #awBMsg{flex:1 1 100%}
+.awask:not(:empty){margin-top:10px}
+.awask .lga-row{cursor:default}

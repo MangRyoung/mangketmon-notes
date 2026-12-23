@@ -22,6 +22,7 @@ window.NT_AIKEY = (() => {
     });
     const tool = f.contentWindow.MTL_TIDY;
     if (!tool) throw new Error('정리기를 준비하지 못했어요 — 새로 고친 뒤 다시 눌러 주세요');
+    await tool.unlocked;
     return tool;
   }
   function drop() {

@@ -48,7 +48,7 @@
 - `js/map_ui.js` `ents_ui.js` `graph_ui.js` `pc_ui.js` `scen_ui.js`(진행 뷰 포함) `plan_ui.js` `set_ui.js` 탭들 · `js/board.js` `css/board.css` 코르크보드(웹툴과 같은 파일 — 고치면 양쪽에)
 - `js/search_ui.js` 전체 검색 · `js/hist_ui.js` 변경 이력 · 휴지통 (11-03)
 - `js/phone.js` PC 시트 휴대폰 · 웹툴 게시판(웹툴 `js/bbs_ui.js` 를 한 시간 단위 주소로 불러온다) · 시나리오 단계를 웹툴로 보내기(`sendScene`)
-- `js/awaken.js` `css/awaken.css` `data/awaken_db.json` 각성체 추천 (시트 탭 · GM만). 포트 읽기는 `supabase/functions/awaken-read` (올리는법.txt)
+- `js/awaken.js` `css/awaken.css` `data/awaken_db.json` 각성체 추천 (시트 탭 · GM만). 원전 추천은 `js/ai_key.js`(로그 정리기에 넣어 둔 AI 키)로 부른다
 - `supabase/schema.sql` 표 · 함수 · 정책 · `supabase/patch_*.sql` 날짜별 패치 (차례로 돌린다)
 
 ## 같이 저장할 때 (11-03)

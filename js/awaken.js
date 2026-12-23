@@ -1,9 +1,9 @@
 /* ---------- 각성체 추천 (2026-10-29 망령 「포트 올리면 역사 속 인물이나 설화에서 후보 추천」) ----------
    미사그 대학의 각성체 = 은열쇠로 부르는 「간이 영령」. 서번트 · 영령과 비슷하지만 사람에게 주는 부담을 줄이려 마이너하거나 열화된 모습(망령 10-29).
    시트 탭 아래 「각성체」 화면 · GM만. 후보 DB = data/awaken_db.json(감우가 모은 기본 목록) + 문서 awkdb(GM이 더한 것).
-   PC마다 문서 awk/<pc id> (GM만): {tags[], read:{by,at,sum,tags,picks[{id,why}],extra[]}, cands[id], pick:id, made:{pid,id,at}}.
-   포트 읽기 = Supabase Edge Function(NT_CONFIG.awakenFn, 기본 'awaken-read')이 Claude 로 그림을 읽어 태그 · 후보를 돌려준다.
-   함수가 없으면 「감우 결과 넣기」에 대화에서 받은 JSON 을 붙여 넣는다(같은 꼴).
+   PC마다 문서 awk/<pc id> (GM만): {tags[], read:{by:'key'|'chat',at,sum,tags,picks[{id,why}],extra[]}, cands[id], pick:id, made:{pid,id,at}}.
+   추천은 「✨ 바로 추천받기」(로그 정리기에 넣어 둔 AI 키 · askPicks)로 받거나, 대화에서 받은 JSON 을 「감우 결과 넣기」에 붙여 넣는다(같은 꼴).
+   12-23: 서버에 올린 적이 없어 늘 실패하던 「포트 읽기」(Edge Function)는 이것으로 바꿨다.
    10-29 망령 「트레이너별로 그림 · 코멘트를 넣어 두고 한 번에 감우한테 보낼 수 있게」 → 「📦 감우에게 보낼 묶음」(그림 한 장 + 글).
    10-29 망령 「각성체 탭 내용물은 DB 탭으로 빼고, 각성체엔 플레이어가 학생증에서 이어 그림 · 코멘트를 넣게」:
      시트 탭 아래 「각성체」(awk, 모두 — PL 은 제 PC, GM 은 전원 + 묶음) · 「각성체 DB」(awdb, GM 만 — 추천 · 후보 DB).
@@ -69,7 +69,6 @@ window.NT_AWK = (() => {
     type: '',
     cost: '',
     more: 0,
-    busy: false,
     dbq: '',
     dbreg: '',
     open: ''
@@ -99,11 +98,6 @@ window.NT_AWK = (() => {
     COSTS = ['지시', '육성', '통솔', '능력'];
   const tchip = t => `<em class="tch" style="background:${T2C[t] || '#666'}">${esc(t)}</em>`;
   const GW = { '분위기': 1.6, '모습': 1.3, '복장': 1, '소품': 1.1, '모티프': 1.2, '색': 0.6, '풍': 0.8 }; /* 태그 묶음별 무게 — 분위기가 가장 크다 */
-  const fnName = () => (window.NT_CONFIG || {}).awakenFn || 'awaken-read';
-  const fnUrl = () => {
-    const c = window.NT_CONFIG || {};
-    return c.supabaseUrl ? String(c.supabaseUrl).replace(/\/$/, '') + '/functions/v1/' + fnName() : '';
-  };
 
   /* ----- 후보 DB ----- */
   function load() {
@@ -370,7 +364,7 @@ window.NT_AWK = (() => {
     return p.name || (t && t.name) || id;
   };
 
-  /* ----- 점수: 고른 태그 · 포트 읽기의 추천 ----- */
+  /* ----- 점수: 고른 태그 · 받은 추천 ----- */
   function scoreOf(e, tags, picks, band) {
     let s = 0;
     const hit = [];
@@ -459,17 +453,16 @@ window.NT_AWK = (() => {
     const rd = r.read;
     const res = filtered(id);
     const N0 = 12 + U.more * 12;
-    const fn = !!fnUrl();
     return `<div class="awmain">
    <div class="awhead card"><div class="awpor ${img ? '' : 'noimg'}" style="${img ? `background-image:url('${cssu(img)}')` : ''}">${img ? '' : '각성체 그림 없음'}</div>
     <div class="awinfo"><div class="row"><h3>${esc(subName(id))}</h3><span class="sp"></span>
-      <button class="btn sm pri" data-aw="read" ${U.busy || !subImg(id) ? 'disabled' : ''} title="${subImg(id) ? (fn ? '각성체 그림을 Claude 가 읽어 어울리는 원전 인물을 골라요 (한 번에 100~300원쯤, GM만)' : 'Edge Function 주소가 없어요 — 설정 안내를 봐 주세요') : '각성체 그림을 먼저 넣어 주세요 (각성체 탭 · 제작기 각성체 포켓몬 그림)'}">${U.busy ? '읽는 중…' : '🔍 포트 읽기'}</button>
+      <button class="btn sm pri" data-aw="ask" title="이 각성체 그림 · 코멘트를 로그 정리기에 넣어 둔 AI 키로 보내 어울리는 원전 인물을 받아요">✨ 추천받기</button>
       <button class="btn sm" data-aw="paste" title="대화에서 감우가 읽어 준 결과(JSON)를 붙여 넣어요">📋 감우 결과 넣기</button></div>
       <div class="awgrade small">✦ ${esc(gradeLine(id))}</div>
       <div class="awsend"><div class="awsnote"><small class="dim">코멘트</small><div class="pre small">${esc(subNote(id)) || '<span class="dim">— 아직 없어요</span>'}</div></div><button type="button" class="linkbtn small" data-aw="sendedit" data-v="${esc(id)}">그림 · 코멘트 고치기</button></div>
     ${
       rd
-        ? `<div class="awread"><b>${rd.by === 'fn' ? '포트 읽기' : '감우 결과'}</b> <small class="dim">${esc(
+        ? `<div class="awread"><b>${rd.by === 'key' ? '바로 받은 추천' : '감우 결과'}</b> <small class="dim">${esc(
             String(rd.at || '')
               .slice(0, 16)
               .replace('T', ' ')
@@ -514,7 +507,7 @@ window.NT_AWK = (() => {
    <select data-aw="cat"><option value="">분류 전부</option>${cats.map(c => `<option ${U.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
    <select data-aw="type"><option value="">타입 전부</option>${TYPES.map(c => `<option ${U.type === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
    <select data-aw="cost"><option value="">대가 성향 전부</option>${COSTS.map(c => `<option ${U.cost === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-   <label class="small" title="감우 결과 · 포트 읽기가 고른 후보(새 후보 · DB 추천)만 보이고, 나머지 DB 목록은 숨겨요"><input type="checkbox" data-aw="recOnly" ${U.recOnly ? 'checked' : ''}> 감우 추천만 보기 (DB 목록 숨기기)</label>
+   <label class="small" title="추천받은 후보(새 후보 · DB 추천)만 보이고, 나머지 DB 목록은 숨겨요"><input type="checkbox" data-aw="recOnly" ${U.recOnly ? 'checked' : ''}> 감우 추천만 보기 (DB 목록 숨기기)</label>
    <label class="small"><input type="checkbox" data-aw="fate" ${U.fate ? 'checked' : ''}> Fate 서번트로 나온 인물도</label>
    <label class="small"><input type="checkbox" data-aw="taken" ${U.taken ? 'checked' : ''}> 다른 PC 가 고른 후보 숨기기</label>
    <input type="search" data-aw="q" id="awQ" data-live placeholder="이름 · 은열쇠 · 설명 찾기" value="${esc(U.q)}" style="flex:1;min-width:140px">
@@ -555,7 +548,7 @@ window.NT_AWK = (() => {
    ${open ? `<div class="awtags2">${(e.g || []).map(t => `<span class="chip xs static">${esc(t)}</span>`).join('')}</div>` : ''}
    <div class="awbtn2"><div class="awlinks"><button type="button" class="linkbtn small" data-aw="open" data-v="${esc(e.id)}">${open ? '태그 접기' : '태그'}</button><button type="button" class="linkbtn small" data-aw="dbedit" data-v="${esc(e.id)}" title="후보 DB 의 이 인물 고치기 (타입 · 종족치 · 특성 포함)">✎ 고치기</button>${rp ? `<button type="button" class="linkbtn small" data-aw="pdrop" data-v="${esc(e.id)}" title="이 칸의 감우 추천에서만 빼요">✕ 빼기</button>` : ''}<span class="sp"></span><button type="button" class="btn xs ${on ? '' : 'ghost'}" data-aw="cand" data-v="${esc(e.id)}" title="☆ 후보 = 나중에 비교할 목록">${on ? '★ 후보' : '☆ 후보'}</button></div><button type="button" class="btn sm awgo ${cur ? 'pri' : ''}" data-aw="apply" data-v="${esc(e.id)}">${cur ? '✦ 이 칸에 들어가 있어요' : '✦ 이 칸에 넣기'}</button></div></div>`;
   }
-  /* 포트 읽기가 DB 밖에서 찾아온 후보 — 맨 앞에 */
+  /* 추천이 DB 밖에서 찾아온 후보 — 맨 앞에 */
   function extraCards(id, rd) {
     const X = (rd && rd.extra) || [];
     const have = new Set(all().map(e => e.n));
@@ -684,7 +677,7 @@ window.NT_AWK = (() => {
       if (ok === false) return;
       return;
     }
-    if (k === 'read') return readPort(id);
+    if (k === 'ask') return bundle([id]);
     if (k === 'paste') return pasteBox(id);
     if (k === 'xadd') {
       const e = ((rec(id).read || {}).extra || [])[+v];
@@ -764,53 +757,9 @@ window.NT_AWK = (() => {
     }
   }
 
-  /* ----- 포트 읽기 (Edge Function) ----- */
+  /* ----- 추천 결과 넣기 ----- */
   const vocab = () => Object.values(DB.groups || {}).flat();
-  const brief = () =>
-    all()
-      .map(e => [e.id, e.n, e.r, e.c, e.f, (e.g || []).join(',')].join('|'))
-      .join('\n');
-  async function imgPayload(url) {
-    if (!/^data:/.test(url)) return { url };
-    const m = /^data:([^;,]+);base64,(.*)$/.exec(url);
-    return m ? { media_type: m[1], data: m[2] } : { url };
-  }
-  async function readPort(id) {
-    const url = fnUrl();
-    const img = subImg(id);
-    if (!img) return N().toast('각성체 그림이 없어요');
-    if (!url) return N().toast('Edge Function 주소가 없어요 (js/config.js)');
-    U.busy = true;
-    N().render();
-    try {
-      const c = window.NT_CONFIG || {};
-      const bio = subNote(id).slice(0, 1500);
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: c.supabaseKey || '', Authorization: 'Bearer ' + (c.supabaseKey || '') },
-        body: JSON.stringify({
-          camp: N().ST.camp,
-          secret: N().ST.secret,
-          image: await imgPayload(img),
-          name: subName(id),
-          bio,
-          grade: gradeLine(id),
-          vocab: vocab(),
-          db: brief()
-        })
-      });
-      const j = await res.json().catch(() => ({ error: '응답을 읽지 못했어요 (HTTP ' + res.status + ')' }));
-      if (!res.ok || j.error) throw new Error(j.error || 'HTTP ' + res.status);
-      await applyRead(id, j, 'fn');
-      N().toast('각성체 그림을 읽었어요');
-    } catch (e) {
-      N().toast('포트 읽기 실패: ' + (e.message || e));
-    } finally {
-      U.busy = false;
-      N().render();
-    }
-  }
-  /* 읽은 결과(함수 · 붙여 넣기 같은 꼴): {sum, tags[], picks[{id|n, why}], extra[{n,o,r,e,c,f,l,d,k,t,w,g,why}]}
+  /* 추천 결과(키로 바로 받은 것 · 붙여 넣은 것 같은 꼴): {sum, tags[], picks[{id|n, why}], extra[{n,o,r,e,c,f,l,d,k,t,w,g,why}]}
     11-06: 묶음 글이 「자동 · EX」 칸에 「g」 = 격("B" 같은 글자)으로 달라고 해서, g 가 글자면 (e.g||[]).filter 에서 넣기가 통째로 멈췄다 → 글자 g 는 gr(격)로, 배열 g 는 태그로 */
   async function applyRead(id, j, by) {
     if (!id) return;
@@ -926,7 +875,7 @@ window.NT_AWK = (() => {
   }
   /* 10-31 망령 「결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」 */
   function candLine(e, first, extra, g) {
-    return `<div class="awrc ${first ? 'top' : ''}"><div class="awrc-h"><b>${esc(e.n)}</b>${e.o ? ` <small class="dim">${esc(e.o)}</small>` : ''}${first ? ' <span class="awrc-1">1순위</span>' : ''}${extra ? '' : ' <span class="awrc-db">DB</span>'}<span class="sp"></span>${(e.t || []).map(tchip).join('')}</div>
+    return `<div class="awrc ${first ? 'first' : ''}"><div class="awrc-h"><b>${esc(e.n)}</b>${e.o ? ` <small class="dim">${esc(e.o)}</small>` : ''}${first ? ' <span class="awrc-1">1순위</span>' : ''}${extra ? '' : ' <span class="awrc-db">DB</span>'}<span class="sp"></span>${(e.t || []).map(tchip).join('')}</div>
    <div class="awrc-m small">${esc([e.r, e.e, e.c].filter(Boolean).join(' · '))}${e.f ? ` · 지명도 ${e.f}` : ''}${e.cost ? ` · <span class="awcostrec">대가 ${esc(e.cost)}</span>` : ''}</div>
    ${e.l ? `<div class="awrc-l small">${esc(e.l)}</div>` : ''}${specBlock(specOfCand(e), '', g)}
    ${e.why ? `<div class="awrc-w small dim">${esc(e.why)}</div>` : ''}</div>`;
@@ -1034,6 +983,14 @@ window.NT_AWK = (() => {
   ];
   const PICK_SHAPE =
     '{"pc":"<pc id>","slot":<1|2>,"name":"<이름>","sum":"…","tags":[…],"extra":[{"n":"<이름>","o":"<원어 · 한자>","r":"<지역>","e":"<시대>","c":"<분류>","f":<지명도 1~5>,"l":"<누구인지 한 문장>","d":"<각성체로 올 때의 열화된 모습>","k":"<은열쇠 물건>","t":["<포켓몬 타입>"],"base":[<HP>,<공격>,<방어>,<특공>,<특방>,<스피드>],"ab":"<특성>","so":"<특성 TO>","why":"…","cost":"<분류 · 항목>","g":"<격 C|C+|B|B+|A — 칸 프라이드가 자동 · EX 일 때>"} DB 밖 새 후보 3~5명],"picks":[{"id":"<DB id>","n":"<이름>","t":["<타입>"],"base":[…6칸],"ab":"<특성>","why":"…","cost":"<분류 · 항목>"} DB 후보 0~2명]}';
+  /* 못 치르는 대가를 추천하지 않게 트레이너 자질을 같이 적는다 (지시 · 육성이 D 면 뺄 6령 · 분배레벨이 없다) */
+  function rankLine(pc) {
+    const rk = ((MK() && MK().trainer(pc)) || {}).ranks || {};
+    const L = COSTS.filter(q => rk[q]);
+    if (!L.length) return '';
+    const no = ['지시', '육성'].filter(q => /^D/.test(String(rk[q])));
+    return `트레이너 자질: ${L.map(q => q + ' ' + rk[q]).join(' · ')}${no.length ? ` (${no.join(' · ')} 대가는 치를 수 없으니 빼 주세요)` : ''}`;
+  }
   /* 각성체 한 칸을 글로: 번호 · 격 · 코멘트 · 태그 · 제작 조건 */
   function slotLines(p, i) {
     const out = [];
@@ -1041,6 +998,8 @@ window.NT_AWK = (() => {
     const x = slot(p.id);
     out.push(`${i + 1}. ${subName(p.id)} (pc: ${x.pc}, slot: ${x.n})`);
     out.push('   ' + gradeLine(p.id));
+    const rk = rankLine(x.pc);
+    if (rk) out.push('   ' + rk);
     if (x.note) out.push('   코멘트: ' + x.note.replace(/\n/g, ' / '));
     if ((r.tags || []).length) out.push('   고른 태그: ' + r.tags.join(', '));
     const pk = r.pick && byId(r.pick);
@@ -1086,23 +1045,26 @@ window.NT_AWK = (() => {
     );
     return out.join('\n');
   }
-  async function bundle() {
+  /* pre = 처음부터 골라 둘 칸 (각성체 DB 의 「✨ 추천받기」 — 확정한 칸이어도 넣는다) */
+  async function bundle(pre) {
+    pre = pre || [];
     await MK().load();
     const P0 = subs();
     if (!pcs().length) return N().toast('PC 가 없어요');
-    const P = P0.filter(p => !slot(p.id).fixed);
+    const P = P0.filter(p => !slot(p.id).fixed || pre.includes(p.id));
     const nFix = P0.length - P.length;
     const TP = [],
       tsel = new Set();
-    const sel = new Set(P.filter(p => subImg(p.id) && !rec(p.id).pick).map(p => p.id));
+    const sel = new Set(P.filter(p => (pre.length ? pre.includes(p.id) : subImg(p.id) && !rec(p.id).pick)).map(p => p.id));
     if (!sel.size) P.forEach(p => subImg(p.id) && sel.add(p.id));
     const md = N().openModal(
       `<div class="mhead"><h2>📦 원전 추천 묶음</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <p class="small" style="margin-top:0">보낼 각성체를 고르세요. <b>그림 복사</b>(또는 받기)와 <b>글 복사</b>를 해서 대화에 같이 붙여 넣으면, 감우가 그림마다 어울리는 원전 인물을 한 번에 드려요. 받은 답은 이 창 아래 「📋 감우 결과 넣기」에.${nFix ? ` <span class="dim">(확정된 ${nFix}체는 뺐어요)</span>` : ''}</p>
+   <p class="small" style="margin-top:0">보낼 각성체를 고르고 <b>✨ 바로 추천받기</b>를 누르면, 로그 정리기에 넣어 둔 AI 키로 한 칸씩 물어서 받은 후보를 칸에 넣어요. 대화에서 받고 싶으면 <b>그림 복사</b>와 <b>글 복사</b>로 붙여 넣고, 받은 답은 아래 「📋 감우 결과 넣기」에.${nFix ? ` <span class="dim">(확정된 ${nFix}체는 뺐어요)</span>` : ''}</p>
    <div class="awbpcs">${P.map(p => `<label class="chip awbch ${sel.has(p.id) ? 'on' : ''}"><input type="checkbox" data-bsel value="${esc(p.id)}" ${sel.has(p.id) ? 'checked' : ''} hidden>${thumb(subImg(p.id))}${esc(subName(p.id))}${subImg(p.id) ? '' : ' · 그림 없음'}${subNote(p.id) ? ' ✎' : ''}</label>`).join('')}</div>
    <div class="awbprev" id="awBPrev"><div class="empty">그리는 중…</div></div>
    <textarea id="awBText" rows="9" readonly style="width:100%;font-family:var(--mono);font-size:12px;margin-top:8px"></textarea>
-   <div class="mfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn pri" id="awBTxtCp">📝 글 복사</button></div>
+   <div class="mfoot awbfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn" id="awBTxtCp">📝 글 복사</button><button class="btn pri" id="awBAsk">✨ 바로 추천받기</button></div>
+   ${askHost('pick')}
    <details class="awbpaste" ${P.length ? '' : 'open'}><summary>📋 감우 결과 넣기 <small class="dim">감우가 돌려준 JSON 을 그대로 붙여 넣어요</small></summary>
     <textarea id="awPaste" rows="7" placeholder='[{"pc":"…","slot":1,"sum":"…","tags":[…],"picks":[{"n":"아랑","why":"…","cost":"통솔 · B-2"}],"extra":[]}]' style="width:100%;font-family:var(--mono);font-size:12px"></textarea>
     <div class="row"><span class="sp"></span><button class="btn pri" id="awPOk">넣기</button></div></details>`,
@@ -1114,6 +1076,8 @@ window.NT_AWK = (() => {
       }
     };
 
+    bindAsk(md);
+    $('#awBAsk', md).onclick = () => askPicks(P.filter(p => sel.has(p.id)).map(p => p.id));
     let cur = null;
     const draw = async () => {
       const L = P.filter(p => sel.has(p.id));
@@ -1137,7 +1101,7 @@ window.NT_AWK = (() => {
         ? '그림 저장소가 교차 출처를 막아 한 장으로 못 묶었어요 — 그림은 따로 올려 주세요'
         : cur.bad
           ? `그림을 못 읽은 각성체 ${cur.bad}체`
-          : `${L.length}체${T.length ? ' · 트레이너 ' + T.length + '명' : ''}`;
+          : `${L.length}체${T.length ? ' · 트레이너 ' + T.length + '명' : ''}${againNote(L)}`;
     };
     md.addEventListener('change', e => {
       const c = e.target.closest('[data-bsel],[data-btsel]');
@@ -1178,6 +1142,225 @@ window.NT_AWK = (() => {
       }
     };
     draw();
+  }
+
+  /* ----- ✨ 저장된 AI 키로 바로 부탁 (12-23 망령 「각성체 원전 요청도 그 키 써서 보낼 수 있게」) -----
+    로그 정리기에 넣어 둔 키를 js/ai_key.js 로 빌려, 원전 추천은 한 칸씩 · 보구 이름은 여섯 칸씩 차례로 묻고 답을 그대로 칸에 넣는다.
+    창을 닫아도 이어지고, 다시 열면 진행이 보인다. RUN.jobs = [{label, st: ''|'run'|'ok'|'err', msg, ask(tool, signal) → 칸에 넣는 함수}] */
+  const KEY = window.NT_AIKEY;
+  const RUN = { kind: '', jobs: [], busy: false, ctl: null, tool: null, note: '', finish: null };
+  const ASK_ICON = { run: '<span class="lg-spin"></span>', ok: '✓', err: '!' };
+  const askHost = kind => `<div class="awask" data-ask="${kind}" data-nodirty>${RUN.kind === kind && RUN.busy ? askHtml() : ''}</div>`;
+  function askHtml() {
+    if (RUN.note) return RUN.note;
+    const row = j =>
+      `<div class="lga-row"><i class="lga-st ${j.st}">${ASK_ICON[j.st] || '·'}</i><span class="lga-tx"><b>${esc(j.label)}</b><small>${esc(j.msg || (RUN.busy ? '기다리는 중' : '묻지 않았어요'))}</small></span></div>`;
+    const foot = RUN.busy
+      ? '<div class="row"><span class="small dim">창을 닫아도 이어서 해요. 이 탭은 열어 두세요.</span><span class="sp"></span><button type="button" class="btn sm" data-a="askstop">멈추기</button></div>'
+      : '';
+    return `<div class="lga-list">${RUN.jobs.map(row).join('')}</div>${foot}`;
+  }
+  const askEl = () => $(`[data-ask="${RUN.kind}"]`);
+  function askPaint() {
+    const el = askEl();
+    if (!el) return;
+    const list = $('.lga-list', el);
+    const top = list ? list.scrollTop : 0;
+    el.innerHTML = askHtml();
+    if ($('.lga-list', el)) $('.lga-list', el).scrollTop = top;
+  }
+  function bindAsk(md) {
+    md.addEventListener('click', e => {
+      const a = e.target.closest('[data-ask] [data-a]');
+      if (!a) return;
+      if (a.dataset.a === 'tool') KEY.settings('awaken');
+      else if (RUN.ctl) RUN.ctl.abort();
+    });
+    md.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (await KEY.unlock(RUN.tool, e.target)) askStart(RUN.kind, RUN.jobs, RUN.finish);
+    });
+  }
+  /* 키가 잠겼거나 없으면 안내만 띄우고 false */
+  async function askReady() {
+    try {
+      await Promise.all([MK().load(), MK().db(), load()]);
+      RUN.tool = await KEY.open('awaken');
+      RUN.note = KEY.noteHtml(RUN.tool);
+    } catch (e) {
+      KEY.close('awaken');
+      RUN.note = `<p class="lga-note bad">${esc(e.message || e)}</p>`;
+    }
+    return !RUN.note;
+  }
+  async function askJob(j, camp) {
+    const signal = RUN.ctl.signal;
+    j.st = 'run';
+    j.msg = '묻는 중';
+    askPaint();
+    try {
+      const put = await j.ask(RUN.tool, signal);
+      if (signal.aborted || N().ST.camp !== camp) throw new Error('멈췄어요');
+      j.msg = await put();
+      j.st = 'ok';
+    } catch (e) {
+      j.st = 'err';
+      j.msg = signal.aborted ? '멈췄어요' : String(e.message || e);
+    }
+    askPaint();
+  }
+  async function askStart(kind, jobs, finish) {
+    if (RUN.busy) return N().toast('앞의 부탁이 아직 돌고 있어요');
+    Object.assign(RUN, { kind, jobs, finish, busy: true, note: '', ctl: new AbortController() });
+    const camp = N().ST.camp;
+    askPaint();
+    const ok = await askReady();
+    if (ok) for (const j of jobs) if (!RUN.ctl.signal.aborted && N().ST.camp === camp) await askJob(j, camp);
+    RUN.busy = false;
+    askPaint();
+    if (!ok) return;
+    KEY.close('awaken');
+    if (N().ST.camp === camp) askEnd();
+  }
+  /* 다 됐으면 결과 창으로, 못 한 칸이 있으면 까닭이 보이게 창을 그대로 둔다. 창을 닫아 둔 사이 끝났으면 하던 일을 막지 않게 알림만 */
+  function askEnd() {
+    const good = RUN.jobs.filter(j => j.st === 'ok').length;
+    const bad = RUN.jobs.length - good;
+    N().render();
+    if (good && !bad && askEl()) return RUN.finish();
+    N().toast(`${good ? '받은 추천을 칸에 넣었어요' : '받은 추천이 없어요'}${good && bad ? ' · 못 받은 것도 있어요' : ''}`);
+  }
+  const againNote = L => {
+    const n = L.filter(p => ((rec(p.id).read || {}).extra || []).length).length;
+    return n ? ` · 이미 추천이 있는 ${n}칸은 새 추천으로 바뀌어요` : '';
+  };
+
+  /* 각성체 그림 → 보낼 조각 (긴 변 1024 JPEG) */
+  async function imgPart(url) {
+    const im = await loadImg(url);
+    if (!im) return null;
+    const k = Math.min(1, 1024 / Math.max(im.width, im.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(im.width * k);
+    cv.height = Math.round(im.height * k);
+    const c = cv.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, cv.width, cv.height);
+    c.drawImage(im, 0, 0, cv.width, cv.height);
+    try {
+      return { inlineData: { mimeType: 'image/jpeg', data: cv.toDataURL('image/jpeg', 0.88).split(',')[1] } };
+    } catch (e) {
+      return null;
+    }
+  }
+  /* 제작기 특성 이름을 소켓 값별로 (소켓 3 이상은 종족치를 너무 깎아서 뺀다) */
+  function abilNames() {
+    const by = {};
+    for (const r of MK().abilList()) {
+      const to = toOf(r);
+      if (to >= 0.5 && to <= 2.5) (by[to] = by[to] || []).push(r[1]);
+    }
+    return Object.keys(by)
+      .sort((a, b) => a - b)
+      .map(to => `TO ${to}: ${by[to].join(', ')}`)
+      .join('\n');
+  }
+  const pickSystem = () =>
+    [
+      '너는 TRPG 「망켓몬 · 미사그 대학」 캠페인의 GM 을 돕는다. 각성체(은열쇠로 불러내는 간이 영령) 그림 한 장을 보고, 그 모습에 어울리는 역사 · 설화 속 원전 인물(마이너하거나 열화된 모습)을 3~5명 고른다.',
+      ...PICK_RULES,
+      '실제로 있었거나 설화 · 신화 · 문학에 정말 나오는 인물만 골라요. 이름 · 일화를 지어내지 않고, 확실하지 않으면 넣지 않아요. 죽은 지 100년이 안 된 실존 인물은 빼요.',
+      'DB 목록은 같이 보내지 않으니 picks 는 빈 배열로 둬요.',
+      'why 에는 계산 종족치를 적지 않아요 (세션 노트가 다시 계산해요). 모든 글은 한국어로, 담백한 해요체로.',
+      'tags 는 이 목록에 있는 낱말만 6~12개: ' + vocab().join(', '),
+      '특성(ab)은 아래 목록에 있는 이름 그대로, 효과를 아는 것으로 골라요.\n' + abilNames(),
+      '답은 JSON 객체 하나만: ' + PICK_SHAPE
+    ].join('\n\n');
+  /* 다른 칸에서 이미 쓴 원전 — 제작기 각성체 시트 이름까지 */
+  function usedNames(sid) {
+    const mine = slot(sid).pid;
+    const made = MK()
+      .M.pokemon.filter(m => (m.awaken === 'free' || m.awaken === 'c') && m.id !== mine)
+      .map(m => m.name);
+    const here = subs()
+      .filter(p => p.id !== sid)
+      .map(p => curName(p.id));
+    return [...new Set(made.concat(here).filter(Boolean))];
+  }
+  /* 앞 칸에서 나온 이름 · 타입을 넘겨 묶음 전체가 겹치지 않게 한다. seen = {names[], types: {타입: 횟수}} */
+  function pickUser(sid, seen) {
+    const types = Object.entries(seen.types).map(([t, n]) => `${t} ${n}`);
+    return [
+      ...slotLines({ id: sid }, 0),
+      '이미 쓴 원전 (겹치지 않게): ' + (usedNames(sid).concat(seen.names).join(', ') || '없음'),
+      types.length ? `이번 묶음의 앞 칸 후보에 나온 타입: ${types.join(' · ')} (적게 나온 타입을 먼저)` : ''
+    ].join('\n');
+  }
+  /* 글 AI 는 셈이 서툴러서, 계단을 넘긴 종족치는 생김새를 지킨 채 같은 비율로 줄여 맞춘다 (GM 이 종족치를 정해 둔 칸 · EX 는 그대로) */
+  function fitCand(e, sid) {
+    const to = toOf(MK().abil(e.ab), e.so);
+    const g = slotGrade(sid) === 'EX' ? '' : stepOf(sid) || String(e.g || '');
+    const b = baseFix(e.base);
+    const out = Object.assign({}, e, to == null ? {} : { so: String(to) });
+    if (!b || !PSTEP[g] || baseFix((rec(sid).spec || {}).base)) return out;
+    let fit = b;
+    for (let k = 0.995; k > 0.2 && !pCalc(fit, to, g).ok; k -= 0.005) fit = b.map(v => Math.round(v * k));
+    return Object.assign(out, { base: fit });
+  }
+  async function askPick(sid, seen, tool, signal) {
+    const url = subImg(sid);
+    if (!url && !subNote(sid)) throw new Error('그림도 코멘트도 없어요');
+    const im = url ? await imgPart(url) : null;
+    if (url && !im) throw new Error('그림을 읽지 못했어요');
+    const parts = [{ text: pickUser(sid, seen) + (im ? '' : '\n그림 없음 — 코멘트로 골라 주세요.') }];
+    if (im) parts.push(im);
+    const got = await tool.ask({ system: pickSystem(), parts, signal, temperature: 0.8, max: 16000 });
+    const j = Array.isArray(got) ? got[0] : got;
+    const extra = ((j && j.extra) || []).filter(e => e && e.n).map(e => fitCand(e, sid));
+    if (!extra.length) throw new Error('글 AI 가 후보를 비워 보냈어요');
+    for (const e of extra) {
+      seen.names.push(e.n);
+      for (const t of e.t || []) seen.types[t] = (seen.types[t] || 0) + 1;
+    }
+    return async () => {
+      await applyRead(sid, Object.assign({}, j, { extra, picks: [] }), 'key');
+      return `후보 ${extra.length}명 · ${extra.map(e => e.n).join(' · ')}`;
+    };
+  }
+  function askPicks(sids) {
+    if (!sids.length) return N().toast('각성체를 하나 이상 골라 주세요');
+    const seen = { names: [], types: {} };
+    const jobs = sids.map(sid => ({ label: subName(sid), st: '', msg: '', ask: (tool, signal) => askPick(sid, seen, tool, signal) }));
+    return askStart('pick', jobs, () => resultBox(sids, []));
+  }
+  /* 보구 이름은 글만 보내니 여섯 칸씩 묶는다 */
+  function askNames(sids, onDone) {
+    const got = [];
+    const askPart = async (part, tool, signal) => {
+      const j = await tool.ask({
+        system: 'TRPG 캠페인 GM 을 도와 포텐셜 이름을 짓는다. 부탁한 꼴의 JSON 배열만 돌려준다.',
+        parts: [{ text: npAskText(part) }],
+        signal,
+        temperature: 0.9,
+        max: 12000
+      });
+      return async () => {
+        const { done } = await npPut(Array.isArray(j) ? j : [j]);
+        if (!done.length) throw new Error('글 AI 가 이름을 비워 보냈어요');
+        got.push(...done);
+        return `새 이름 ${done.reduce((a, d) => a + d.names.length, 0)}개`;
+      };
+    };
+    const jobs = [];
+    for (let i = 0; i < sids.length; i += 6) {
+      const part = sids.slice(i, i + 6);
+      jobs.push({ label: part.map(subName).join(', '), st: '', msg: '', ask: (tool, signal) => askPart(part, tool, signal) });
+    }
+    return askStart('np', jobs, () => {
+      N().closeModal();
+      if (onDone) onDone();
+      npResult(got, []);
+    });
   }
 
   /* ----- 🎨 그림 뽑기 묶음: 트레이너 · 각성체 그림(포트 · 스탠딩)을 NAI 로 — 감우가 job.json 을 쓰고 PC 에서 돌린다 ----- */
@@ -1246,7 +1429,7 @@ window.NT_AWK = (() => {
     <small class="dim">스탠딩은 뽑을 때 투명 배경 설정으로 (Anlas 드는 배경 지우기는 안 써요)</small></div>
    <div class="awbprev" id="awBPrev"><div class="empty">그리는 중…</div></div>
    <textarea id="awBText" rows="9" readonly style="width:100%;font-family:var(--mono);font-size:12px;margin-top:8px"></textarea>
-   <div class="mfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn pri" id="awBTxtCp">📝 글 복사</button></div>`,
+   <div class="mfoot awbfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn pri" id="awBTxtCp">📝 글 복사</button></div>`,
       'wide'
     );
     let cur = null;
@@ -2518,11 +2701,12 @@ window.NT_AWK = (() => {
     };
     const md = N().openModal(
       `<div class="mhead"><h2>📋 보구 이름 · 감우에게</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <p class="small" style="margin-top:0">물어볼 각성체를 눌러 고르세요 (다시 누르면 빠져요). 아래 글을 대화에 붙여 넣으면 감우가 JSON 으로 드려요. 받은 JSON 을 맨 아래에 넣으면 칸마다 추천 카드로 들어가요.</p>
+   <p class="small" style="margin-top:0">물어볼 각성체를 눌러 고르세요 (다시 누르면 빠져요). <b>✨ 바로 받기</b>는 로그 정리기에 넣어 둔 AI 키로 물어서 칸마다 추천 카드로 넣어요. 대화에서 받으려면 글을 복사해 붙여 넣고, 받은 JSON 을 맨 아래에.</p>
    <div class="npselbar"><b id="npN"></b><span class="sp"></span><button type="button" class="btn xs" data-npa="all">전부</button><button type="button" class="btn xs" data-npa="new">추천 없는 칸만</button><button type="button" class="btn xs" data-npa="none">비우기</button></div>
    <div class="npsgrid" id="npG">${L.map(card).join('')}</div>
    <details class="npqd"><summary class="small">보낼 글 보기</summary><textarea id="npQ" rows="8" readonly style="width:100%;font-family:var(--mono);font-size:12px"></textarea></details>
-   <div class="row" style="margin:6px 0 12px"><span class="small dim" id="npM"></span><span class="sp"></span><button class="btn sm pri" id="npCp">📝 글 복사</button></div>
+   <div class="row" style="margin:6px 0 12px"><span class="small dim" id="npM"></span><span class="sp"></span><button class="btn sm" id="npCp">📝 글 복사</button><button class="btn sm pri" id="npAskGo">✨ 바로 받기</button></div>
+   ${askHost('np')}
    <textarea id="npA" rows="6" placeholder='[{"pc":"…~1","np":[{"n":"『…』","why":"…","eff":"…"}]}]' style="width:100%;font-family:var(--mono);font-size:12px"></textarea>
    <div class="mfoot"><span class="sp"></span><button class="btn pri" id="npOk">결과 넣기</button></div>`,
       'wide',
@@ -2532,7 +2716,7 @@ window.NT_AWK = (() => {
       const S = L.filter(s => sel.has(s));
       $('#npQ', md).value = S.length ? npAskText(S) : '';
       $('#npN', md).textContent = `${S.length} / ${L.length}칸 고름`;
-      $('#npCp', md).disabled = !S.length;
+      $('#npCp', md).disabled = $('#npAskGo', md).disabled = !S.length;
       $('#npM', md).textContent = S.length ? '' : '한 칸 이상 골라 주세요';
       $$('[data-nps]', md).forEach(b => {
         const on = sel.has(b.dataset.nps);
@@ -2557,6 +2741,12 @@ window.NT_AWK = (() => {
       }
     });
     draw();
+    bindAsk(md);
+    $('#npAskGo', md).onclick = () =>
+      askNames(
+        L.filter(s => sel.has(s)),
+        onDone
+      );
     $('#npCp', md).onclick = async () => {
       const t = $('#npQ', md).value;
       if (!t) return;
