@@ -3218,6 +3218,7 @@ ${c.how || c.tot || (c.dice || []).length ? `<span class="bc-calc">${c.how ? `<s
     if (tk.some(t => t.t === 'roll' || t.t === 'card' || (t.t === 'text' && t.i))) return '';
     const picked = (tk.find(t => t.tn) || {}).tn;
     if (TONE_NAMES.includes(picked)) return picked;
+    if (picked === 'none') return ''; /* 오레마스에서 「보통」 으로 보낸 줄 — 기호를 안 본다 */
     const text = tk
       .filter(t => t.t === 'text')
       .map(t => t.v)
