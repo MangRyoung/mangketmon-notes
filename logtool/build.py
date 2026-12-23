@@ -29,6 +29,11 @@ _dc = root / 'discord-addon.html'
 if _dc.exists():
     addon = addon + '\n' + _dc.read_text(encoding='utf-8')
 
+# 새 로그 한 번에 정리 — 세션 노트 로그 탭이 숨은 창으로 부른다 (2026-12-23)
+_td = root / 'tidy-addon.html'
+if _td.exists():
+    addon = addon + '\n' + _td.read_text(encoding='utf-8')
+
 # 0) 바깥 CDN 스크립트(jszip)는 저장소 안 사본으로 바꾼다 — 배포처가 바뀌어도 키를 다루는 쪽에 남의 코드가 들어오지 않게 (2026-11-25)
 _cdn = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 assert _cdn in base, 'jszip CDN 주소가 원본에서 바뀜'

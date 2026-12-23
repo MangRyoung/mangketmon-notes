@@ -549,16 +549,16 @@
       .filter(Boolean)
       .join('\n\n');
   }
+  /* 글 AI 가 준 글에서 JSON 하나를 꺼낸다 (앞뒤 말 · ``` 울타리는 버린다) */
+  function parseJson(text) {
+    const t = String(text);
+    const a = t.indexOf('{');
+    const b = t.lastIndexOf('}');
+    if (a < 0 || b < a) throw new Error('글 AI 의 답을 읽지 못했어요.');
+    return JSON.parse(t.slice(a, b + 1));
+  }
   function parseOrder(text) {
-    let t = String(text)
-      .trim()
-      .replace(/^```(?:json)?/i, '')
-      .replace(/```$/, '')
-      .trim();
-    const a = t.indexOf('{'),
-      b = t.lastIndexOf('}');
-    if (a < 0 || b < a) throw new Error('주문서를 읽지 못했어요.');
-    const o = JSON.parse(t.slice(a, b + 1));
+    const o = parseJson(text);
     return {
       after: Number(o.after) || 0,
       caption: String(o.caption || '').slice(0, 80),
@@ -728,9 +728,9 @@
       'Return JSON only: {"characters":[{"name":"<name exactly as listed>","tags":"<tags>"}]}'
     ].join('\n');
   }
-  async function autoLooks(l, rawNames, signal, onStep) {
+  async function autoLooks(l, rawNames, signal, onStep, lines) {
     const out = {};
-    const items = logItems(l)
+    const items = (lines || logItems(l))
       .map(x => x.text)
       .join('\n')
       .slice(0, 9000);
@@ -746,14 +746,7 @@
         if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
       }
       const r = await gemini(looksSystem(), '', { parts, signal, json: true, temperature: 0.3, max: 4000 });
-      let t = String(r.text)
-        .trim()
-        .replace(/^```(?:json)?/i, '')
-        .replace(/```$/, '')
-        .trim();
-      const a = t.indexOf('{'),
-        b = t.lastIndexOf('}');
-      const o = JSON.parse(t.slice(a, b + 1));
+      const o = parseJson(r.text);
       for (const c of o.characters || []) {
         const nm = String(c.name || '').trim(),
           tg = String(c.tags || '').trim();
@@ -763,6 +756,33 @@
       }
     }
     return out;
+  }
+
+  /* 숨기지 않은 화자: {보이는 이름: 로그의 원래 이름} */
+  function speakersOf(l) {
+    const rawOf = {};
+    for (const m of l ? l.messages : []) {
+      if (!m.name || cfg(m.name).hide) continue;
+      const n = cfg(m.name).name;
+      if (!rawOf[n]) rawOf[n] = m.name;
+    }
+    return rawOf;
+  }
+  /* 외모 칸이 비었거나 그림이 바뀐 인물 중 토큰 그림이 있는 사람 */
+  const looksTodo = (l, rawOf) => Object.keys(rawOf).filter(n => (!art.looks[n] || lookStale(l, n, rawOf[n])) && portraitOf(l, rawOf[n]));
+  /* autoLooks 가 준 태그를 그림 지문과 같이 적는다 (저장은 부르는 쪽에서) */
+  function storeLook(got, n) {
+    art.looks[n] = got[n];
+    if (got['\u0000' + n]) art.lookSrc[n] = got['\u0000' + n];
+  }
+  /* 줄 묶음(seg — 전체에서 from 번째부터)에서 삽화 장면 하나를 고른다. 어느 줄 뒤에 둘지(afterId)까지 */
+  async function pickScene(l, seg, from, signal) {
+    const r = await gemini(illustSystem(), illustUser(l.title, seg, from, art.looks, ''), { signal, json: true, temperature: 0.7, max: 4000 });
+    const o = parseOrder(r.text);
+    const at = Math.max(0, Math.min(seg.length - 1, (o.after || from + 1) - 1 - from));
+    o.afterId = seg[at].id;
+    o.afterText = seg[at].text;
+    return o;
   }
 
   /* ---------- 화면 ---------- */
@@ -1103,13 +1123,7 @@
     let illReady = Promise.resolve();
     /* 삽화 */
     (function () {
-      const rawOf = {};
-      (l ? l.messages : []).forEach(m => {
-        if (m.name && !cfg(m.name).hide) {
-          const d = cfg(m.name).name;
-          if (!rawOf[d]) rawOf[d] = m.name;
-        }
-      });
+      const rawOf = speakersOf(l);
       const names = Object.keys(rawOf);
       q('aiAutoLook').checked = art.autoLook !== false;
       q('aiN').value = String(art.count);
@@ -1154,8 +1168,7 @@
           const n = names[Number(el.dataset.look)];
           if (!got[n] || (only ? !only.includes(n) : el.value.trim())) return;
           el.value = got[n];
-          art.looks[n] = got[n];
-          if (got['\u0000' + n]) art.lookSrc[n] = got['\u0000' + n];
+          storeLook(got, n);
           c++;
         });
         saveArt();
@@ -1335,7 +1348,7 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
         try {
           /* 외모 칸이 비어 있고 토큰 그림이 있는 인물은 먼저 그림을 보고 채운다(같은 얼굴로 나오게) */
           if (art.autoLook) {
-            const todo = names.filter(n => (!art.looks[n] || lookStale(l, n, rawOf[n])) && portraitOf(l, rawOf[n]));
+            const todo = looksTodo(l, rawOf);
             if (todo.length) {
               ist('토큰 그림에서 외모를 읽는 중… (' + todo.length + '명)');
               try {
@@ -1356,16 +1369,7 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
             const from = k * per,
               seg = items.slice(from, from + per);
             if (!seg.length) break;
-            const r = await gemini(illustSystem(), illustUser(l.title, seg, from, art.looks, ''), {
-              signal: irun.signal,
-              json: true,
-              temperature: 0.7,
-              max: 4000
-            });
-            const o = parseOrder(r.text);
-            const at = Math.max(from, Math.min(from + seg.length - 1, (o.after || from + 1) - 1));
-            o.afterId = items[at].id;
-            o.afterText = items[at].text;
+            const o = await pickScene(l, seg, from, irun.signal);
             o.k = ++IL.seq;
             IL.orders.push(o);
             keepIll();
@@ -1683,6 +1687,17 @@ ${o.characters.map((c, k) => `<div class="ai-row"><label>${esc(c.name || '인물
     art,
     autoLooks,
     portraitOf,
+    speakersOf,
+    looksTodo,
+    storeLook,
+    saveArt,
+    pickScene,
+    insertIllust,
+    parseJson,
+    ready,
+    isLocked: () => !!locked,
+    unlock,
+    autoUnlock,
     novelGuide,
     novelCfg,
     open,

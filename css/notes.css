@@ -829,3 +829,17 @@ body.plview::after{content:'👁 PL 눈으로 보는 중 — 저장하지 않아
 .tl-now{font-family:var(--body,inherit);font-size:11px;padding:0 7px;border-radius:999px;background:var(--yel);color:#1a1408;font-weight:600;white-space:nowrap}
 .tlx-ax.now i,.tl-day.now .tl-date i{background:var(--yel);box-shadow:0 0 0 2px var(--yel)}
 .tlx-lab{flex-wrap:wrap;justify-content:center}
+/* 12-23 로그 탭 「새 로그 정리」 창 (js/logs_auto.js) */
+.lga-list{display:flex;flex-direction:column;gap:6px;max-height:min(46vh,420px);overflow:auto;margin:8px 0 12px}
+.lga-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.lga-row>input{flex:none;width:18px;height:18px;margin:0}
+.lga-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lga-tx b,.lga-tx small{overflow-wrap:anywhere}
+.lga-tx small{opacity:.75}
+.lga-st{flex:none;width:18px;text-align:center;font-style:normal;font-weight:700;color:var(--ac,var(--red))}
+.lga-st .lg-spin{margin:0}
+.lga-st.err,.lga-note.bad{color:var(--red2)}
+.lga-opt,.lga-lock{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.lga-opt select{width:auto}
+.lga-lock input{flex:1;min-width:140px}
+.lga-note{margin:0 0 10px}

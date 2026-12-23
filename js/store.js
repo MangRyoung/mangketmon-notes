@@ -430,6 +430,17 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return ((r.data || [])[0] || {}).msgs || [];
     },
+    /* 12-23 로그 한 번에 정리: 준 로그 중 삽화가 하나라도 들어 있는 것의 id (본문은 받지 않는다) */
+    async mtlogIll(ids) {
+      const r = await sb()
+        .from(cfg().makerTable || 'docs')
+        .select('id')
+        .eq('kind', 'mtlog')
+        .in('id', ids)
+        .contains('data->messages', JSON.stringify([{ ill: 1 }]));
+      if (r.error) throw err(r.error);
+      return (r.data || []).map(x => x.id);
+    },
     async mtlogMeta() {
       const r = await sb()
         .from(cfg().makerTable || 'docs')
@@ -815,6 +826,9 @@ window.NT_STORE = (() => {
       return true;
     },
     async mtlogMsgs() {
+      return [];
+    },
+    async mtlogIll() {
       return [];
     },
     async mtlogDel() {
