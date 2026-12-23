@@ -26,7 +26,7 @@
    10-30 망령 「각성체도 스탠딩 뽑을 일이 많을 것 · 원전 추천과 이미지 생성 요청을 따로 · 확정 안 된 각성체도 기본 대상 · 목록에 그림을 작게」:
      「📦 원전 추천 묶음」(bundle) 과 「🎨 그림 뽑기 묶음」(imgBundle) 을 나눴다. 그림 뽑기 대상 = 트레이너 포트 확정 안 한 PC + 원전 확정 안 한 각성체(그림이나 코멘트가 있는 칸).
      저장 = 07_이미지\미사그\<트레이너>\(포트 · 스탠딩) · <트레이너>\각성체 n\(포트 · 스탠딩). NAI 「배경 지우기」(augment bg-removal)는 Anlas 를 써서 쓰지 않는다 — 스탠딩은 뽑을 때 V5 투명 배경 설정(10-30 Anlas 소모 일).
-   10-31 망령 「감우 결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」: 넣은 뒤 resultBox — 칸마다 그림 · 요약 · 1순위 · 후보(타입 · 대가 · 종족치 · 특성) · 「✦ 고치기 창」.
+   10-31 망령 「감우 결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」: 넣은 뒤 결과 창(12-23 부터 pickBox 원전 고르기 창) — 칸마다 그림 · 요약 · 1순위 · 후보(타입 · 대가 · 종족치 · 특성) · 「✦ 고치기 창」.
    10-31 망령 「시트 각성체 칸에서 포트 · 조건 설정해서 곧바로 트레이너 쪽에 각성체로 추가하고 그쪽으로 이동」「타입 · 종족치 · 특성은 GM 이 정해 두거나 감우가 추천에 포함」:
      고치기 창(sendBox, GM)에 칸마다 「제작」 줄 — 타입 2 · 종족치 6 · 특성(제작기 특성 DB 목록). 저장 = awk/<sid>.spec {t[],base[6],ab}. 원전을 고르면 그 후보의 추천(t · base · ab)으로 채운다.
      「⇪ 시트에 각성체로」= 저장 → 제작기 트레이너에 각성체 포켓몬 시트를 만들거나(그 칸 시트가 있으면 덮어쓰기 확인) (11-01 부터 그 시트로 옮겨 가지 않음).
@@ -426,7 +426,7 @@ window.NT_AWK = (() => {
     const L = U.hideFix ? L0.filter(x => !slot(x.id).fixed) : L0;
     if (!U.sel || !L.some(x => x.id === U.sel)) U.sel = (L[0] || {}).id || '';
     const hf = `<label class="small awhf" title="원전을 확정한 각성체 칸과, 후보 DB 에서 이미 확정에 쓴 인물을 숨겨요"><input type="checkbox" data-aw="hidefix" ${U.hideFix ? 'checked' : ''}> 확정된 각성체 숨기기 <b>${nFix}</b></label>`;
-    el.innerHTML = `<div class="toolbar"><h2>각성체 DB</h2><div class="seg"><button data-aw="mode" data-v="pc" class="${U.mode === 'pc' ? 'on' : ''}">각성체 별 추천</button><button data-aw="mode" data-v="db" class="${U.mode === 'db' ? 'on' : ''}">후보 DB ${all().length}명</button></div><span class="note">은열쇠로 부르는 간이 영령 · 마이너하거나 열화된 모습이 기본</span><span class="sp"></span><button class="btn sm pri" data-aw="bundle" title="각성체 칸마다 넣어 둔 그림 · 코멘트를 그림 한 장 + 글 하나로 묶어요 — 대화에 그대로 붙여 넣으면 감우가 한 번에 읽어요">📦 감우에게 보낼 묶음</button><button class="btn sm" data-aw="pasteall" title="감우가 여러 PC 결과를 한 번에 준 것을 붙여 넣어요">📋 묶음 결과 넣기</button>${DB.err ? `<span class="small" style="color:var(--red)">기본 목록을 못 읽었어요: ${esc(DB.err)}</span>` : ''}</div>
+    el.innerHTML = `<div class="toolbar"><h2>각성체 DB</h2><div class="seg"><button data-aw="mode" data-v="pc" class="${U.mode === 'pc' ? 'on' : ''}">각성체 별 추천</button><button data-aw="mode" data-v="db" class="${U.mode === 'db' ? 'on' : ''}">후보 DB ${all().length}명</button></div><span class="note">은열쇠로 부르는 간이 영령 · 마이너하거나 열화된 모습이 기본</span><span class="sp"></span><button class="btn sm pri" data-aw="bundle" title="각성체를 골라 어울리는 원전 인물을 한 번에 받아요">✨ 원전 추천받기</button>${DB.err ? `<span class="small" style="color:var(--red)">기본 목록을 못 읽었어요: ${esc(DB.err)}</span>` : ''}</div>
    <div class="awhfbar">${hf}</div>
    ${U.mode === 'db' ? dbView() : L.length ? `<div class="awk"><div class="awpcs">${L.map(pcChip).join('')}</div>${U.sel ? pcView(U.sel) : ''}</div>` : L0.length ? '<div class="empty">모든 각성체가 확정됐어요. 「확정된 각성체 숨기기」를 끄면 다시 보여요.</div>' : '<div class="empty">PC 시트가 없어요. 시트 탭에서 PC 를 먼저 넣어 주세요.</div>'}`;
     el.addEventListener('click', onClick);
@@ -481,7 +481,7 @@ window.NT_AWK = (() => {
      (U.recOnly
        ? extraCards(id, rd)
          ? ''
-         : '<div class="empty">아직 감우 추천이 없어요. 「📦 원전 추천 묶음」으로 받아 오거나 「감우 추천만 보기」를 꺼 주세요.</div>'
+         : '<div class="empty">아직 감우 추천이 없어요. 「✨ 추천받기」로 받아 오거나 「감우 추천만 보기」를 꺼 주세요.</div>'
        : '<div class="empty">조건에 맞는 후보가 없어요. 지명도 · 지역 조건을 넓혀 보세요.</div>')
    }</div>
    ${res.length > N0 ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm ghost" data-aw="more">더 보기 (${res.length - N0}명 더)</button></div>` : ''}
@@ -521,7 +521,7 @@ window.NT_AWK = (() => {
     const C = (r.cands || []).map(byId).filter(Boolean);
     const sp = r.spec || (e ? specOfCand(e) : null);
     return `<div class="awpick card ${fx ? 'fixed' : ''}"><div class="row"><b>각성체 ${x.n} 칸</b>${fx ? `<span class="awfix">✦ 확정</span>` : ''}<span class="sp"></span>
-    ${nm ? `<button class="btn sm ${fx ? '' : 'pri'}" data-aw="fix" data-v="${esc(id)}" title="확정하면 「보낼 묶음」에서 빠지고 칸 테두리가 바뀌어요 (플레이어에게도 보여요)">${fx ? '확정 풀기' : '✦ 확정'}</button><button class="btn sm pri" data-aw="mkmon" data-v="${esc(id)}" title="제작기 트레이너에 이 칸 각성체 시트를 만들거나 고친 뒤 그 시트로 가요">⇪ 시트에 각성체로</button>` : ''}<button class="btn sm" data-aw="sendedit" data-v="${esc(id)}" title="그림 · 코멘트 · 메인/프라이드 · 제작 설정(타입 · 종족치 · 특성)">✎ 고치기 창</button>${nm && !fx ? `<button class="btn sm ghost" data-aw="clr" data-v="${esc(id)}">비우기</button>` : ''}</div>
+    ${nm ? `<button class="btn sm ${fx ? '' : 'pri'}" data-aw="fix" data-v="${esc(id)}" title="확정하면 추천받기 목록에서 빠지고 칸 테두리가 바뀌어요 (플레이어에게도 보여요)">${fx ? '확정 풀기' : '✦ 확정'}</button><button class="btn sm pri" data-aw="mkmon" data-v="${esc(id)}" title="제작기 트레이너에 이 칸 각성체 시트를 만들거나 고친 뒤 그 시트로 가요">⇪ 시트에 각성체로</button>` : ''}<button class="btn sm" data-aw="sendedit" data-v="${esc(id)}" title="그림 · 코멘트 · 메인/프라이드 · 제작 설정(타입 · 종족치 · 특성)">✎ 고치기 창</button>${nm && !fx ? `<button class="btn sm ghost" data-aw="clr" data-v="${esc(id)}">비우기</button>` : ''}</div>
    ${nm ? `<div class="awpk"><b>${esc(nm)}</b> ${e && e.o ? `<small class="dim">${esc(e.o)}</small>` : ''} ${e && e.k ? `<small>은열쇠 · ${esc(e.k)}</small>` : ''}${e && e.cost ? ` <small class="awcostrec">대가 추천 · ${esc(e.cost)}</small>` : ''}${r.made ? ` <span class="visb">제작기에 만듦 ${esc(String(r.made.at || '').slice(5, 10))}</span>` : ''}</div>${specBlock(sp, 'big') || '<div class="small dim" style="margin-top:6px">타입 · 종족치 · 특성은 「✎ 고치기 창」에서 정해요</div>'}` : '<div class="small dim">아래 카드를 누르면 이 칸에 들어가요 — 타입 · 종족치 · 특성 추천도 같이.</div>'}
    ${C.length ? `<div class="awcands"><small class="dim">☆ 후보</small>${C.map(c => `<span class="chip static ${c.n === nm ? 'on' : ''}">${esc(c.n)} <button type="button" class="linkbtn" data-aw="apply" data-v="${esc(c.id)}" title="이 칸에 넣기">✦</button><button type="button" class="linkbtn" data-aw="cand" data-v="${esc(c.id)}" title="후보에서 빼기">✕</button></span>`).join('')}</div>` : ''}</div>`;
   }
@@ -677,7 +677,8 @@ window.NT_AWK = (() => {
       if (ok === false) return;
       return;
     }
-    if (k === 'ask') return bundle([id]);
+    if (k === 'ask') return bundle([v || id]);
+    if (k === 'pick') return pickBox([v]);
     if (k === 'paste') return pasteBox(id);
     if (k === 'xadd') {
       const e = ((rec(id).read || {}).extra || [])[+v];
@@ -687,7 +688,6 @@ window.NT_AWK = (() => {
     if (k === 'tomk') return toMaker(id);
     if (k === 'bundle') return bundle();
     if (k === 'imgb') return imgBundle();
-    if (k === 'pasteall') return pasteBox('');
     if (k === 'sendedit') return sendBox(v || id);
     if (k === 'npb')
       return npAsk(
@@ -698,11 +698,6 @@ window.NT_AWK = (() => {
     if (k === 'note') return noteBox(v);
     if (k === 'tfix') return toggleTFix(v);
     if (k === 'timg') return;
-    if (k === 'godb') {
-      U.sel = v;
-      U.mode = 'pc';
-      return N().go('awdb');
-    }
     if (k === 'dbreg') {
       U.dbreg = v;
       return N().render();
@@ -847,7 +842,7 @@ window.NT_AWK = (() => {
         return false;
       }
       await applyRead(id, j, 'chat');
-      resultBox([id], []);
+      pickBox([id], []);
       return true;
     }
     const P = pcs();
@@ -869,50 +864,10 @@ window.NT_AWK = (() => {
       done.push(sidOf(p.id, k));
       n++;
     }
-    if (done.length) resultBox(done, miss);
+    if (done.length) pickBox(done, miss);
     else N().toast('넣은 칸이 없어요' + (miss.length ? ` · 못 찾은 PC: ${miss.join(', ')}` : ''));
     return n > 0 || !miss.length;
   }
-  /* 10-31 망령 「결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」 */
-  function candLine(e, first, extra, g) {
-    return `<div class="awrc ${first ? 'first' : ''}"><div class="awrc-h"><b>${esc(e.n)}</b>${e.o ? ` <small class="dim">${esc(e.o)}</small>` : ''}${first ? ' <span class="awrc-1">1순위</span>' : ''}${extra ? '' : ' <span class="awrc-db">DB</span>'}<span class="sp"></span>${(e.t || []).map(tchip).join('')}</div>
-   <div class="awrc-m small">${esc([e.r, e.e, e.c].filter(Boolean).join(' · '))}${e.f ? ` · 지명도 ${e.f}` : ''}${e.cost ? ` · <span class="awcostrec">대가 ${esc(e.cost)}</span>` : ''}</div>
-   ${e.l ? `<div class="awrc-l small">${esc(e.l)}</div>` : ''}${specBlock(specOfCand(e), '', g)}
-   ${e.why ? `<div class="awrc-w small dim">${esc(e.why)}</div>` : ''}</div>`;
-  }
-  function resultBox(sids, miss) {
-    const L = sids.filter((v, i, a) => a.indexOf(v) === i);
-    const nX = L.reduce((a, sid) => a + ((rec(sid).read || {}).extra || []).length, 0),
-      nP = L.reduce((a, sid) => a + ((rec(sid).read || {}).picks || []).length, 0);
-    const md = N().openModal(
-      `<div class="mhead"><h2>✅ 감우 결과를 넣었어요</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <p class="small" style="margin-top:0">${L.length}칸 · DB 밖 새 후보 ${nX}명 · DB 후보 ${nP}명${miss && miss.length ? ` · <b style="color:var(--red)">못 찾은 PC: ${esc(miss.join(', '))}</b>` : ''}. 칸의 「✦ 고치기 창」에서 원전을 고르고 「⇪ 시트에 각성체로」를 누르면 바로 제작기 시트가 생겨요.</p>
-   <div class="awrb">${L.map(sid => {
-     const r = rec(sid);
-     const rd = r.read || {};
-     const X = rd.extra || [];
-     const PK = (rd.picks || []).map(p =>
-       Object.assign(
-         {},
-         byId(p.id) || { n: p.n || '?' },
-         { why: p.why, cost: p.cost },
-         p.t && p.t.length ? { t: p.t } : {},
-         p.base ? { base: p.base } : {},
-         p.ab ? { ab: p.ab } : {}
-       )
-     );
-     return `<section class="awres-s"><div class="awres-h">${thumb(subImg(sid))}<div style="flex:1;min-width:0"><b>${esc(subName(sid))}</b><div class="small dim">${esc(gradeLine(sid))}</div></div><button type="button" class="btn xs" data-rs="${esc(sid)}">✦ 고치기 창</button></div>
-     ${rd.sum ? `<p class="awres-sum small">${esc(rd.sum)}</p>` : ''}<div class="awres-c">${X.map((e, i) => candLine(e, i === 0, true, stepOf(sid))).join('')}${PK.map(e => candLine(e, false, false, stepOf(sid))).join('')}</div></section>`;
-   }).join('')}</div>`,
-      'wide'
-    );
-    md.addEventListener('click', e => {
-      const b = e.target.closest('[data-rs]');
-      if (b) sendBox(b.dataset.rs);
-    });
-    N().render();
-  }
-
   /* ----- 📦 감우에게 보낼 묶음: 그림 한 장(번호 · 이름) + 글(코멘트 · 고른 태그 · 돌려받을 꼴) ----- */
   function loadImg(src) {
     return new Promise(res => {
@@ -1041,86 +996,109 @@ window.NT_AWK = (() => {
     out.push(`돌려받을 꼴: JSON 배열 하나. [${PICK_SHAPE}]`);
     /* 12-04 망령 「앞으론 원전 추천은 결과도 알아서 넣어주게」: 감우가 세션 노트(내장 브라우저 · GM)에서 NT_AWK.pasteApply(JSON 글) 로 직접 넣는다 */
     out.push(
-      '(결과 넣기: 감우가 JSON 을 대화에 주는 것과 함께, 세션 노트 미사그 캠페인을 GM 으로 연 내장 브라우저에서 NT_AWK.pasteApply(JSON 글) 로 직접 넣고 「넣은 결과」 창까지 확인해 주세요 — 손으로 넣을 땐 「📦 원전 추천 묶음」 창 아래 「📋 감우 결과 넣기」)'
+      '(결과 넣기: 감우가 JSON 을 대화에 주는 것과 함께, 세션 노트 미사그 캠페인을 GM 으로 연 내장 브라우저에서 NT_AWK.pasteApply(JSON 글) 로 직접 넣고 「넣은 결과」 창까지 확인해 주세요 — 손으로 넣을 땐 「✨ 원전 추천받기」 창의 「대화에 붙여 넣어 받기」)'
     );
     return out.join('\n');
   }
-  /* pre = 처음부터 골라 둘 칸 (각성체 DB 의 「✨ 추천받기」 — 확정한 칸이어도 넣는다) */
+  /* 고르는 카드 (원전 추천받기 · 보구 이름 창이 같이 쓴다) */
+  const selCard = (sid, on, line, sub) => {
+    const im = subImg(sid);
+    return `<button type="button" class="npsel ${on ? 'on' : ''}" data-nps="${esc(sid)}" aria-pressed="${on}"><span class="npsel-i ${im ? '' : 'no'}" style="${im ? `background-image:url('${cssu(im)}')` : ''}">${im ? '' : '그림 없음'}</span><span class="npsel-t"><b>${esc(subName(sid))}</b><small>${esc(line)}</small><em>${esc(sub)}</em></span></button>`;
+  };
+  function selPaint(md, sel) {
+    $$('[data-nps]', md).forEach(b => {
+      const on = sel.has(b.dataset.nps);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      b.title = '누르면 ' + (on ? '빼요' : '넣어요');
+    });
+  }
+  /* ----- ✨ 원전 추천받기 창: 칸을 골라 저장된 AI 키로 바로 받는다. 대화에 붙여 넣어 받는 옛 길(그림 한 장 + 글 · 결과 넣기)은 접어 둔다 -----
+    12-23 망령 「구조가 불편 — 기능 · 조작 · UI 모두 개선」: 칩 줄 + 큰 그림 + 긴 글이 먼저 나오던 것을, 그림 카드로 고르고 단추 하나로 받게.
+    pre = 처음부터 골라 둘 칸 (칸의 「✨ 추천받기」 — 확정한 칸이어도 넣는다). 없으면 아직 추천도 원전도 없는 칸 */
   async function bundle(pre) {
     pre = pre || [];
     await MK().load();
-    const P0 = subs();
     if (!pcs().length) return N().toast('PC 가 없어요');
-    const P = P0.filter(p => !slot(p.id).fixed || pre.includes(p.id));
-    const nFix = P0.length - P.length;
-    const TP = [],
-      tsel = new Set();
-    const sel = new Set(P.filter(p => (pre.length ? pre.includes(p.id) : subImg(p.id) && !rec(p.id).pick)).map(p => p.id));
-    if (!sel.size) P.forEach(p => subImg(p.id) && sel.add(p.id));
+    const P = subs()
+      .map(p => p.id)
+      .filter(s => !slot(s).fixed || pre.includes(s));
+    const fresh = P.filter(s => (subImg(s) || subNote(s)) && !srcList(s).length && !curName(s));
+    const sel = new Set(pre.length ? pre : fresh);
+    const state = s =>
+      curName(s)
+        ? '원전 ' + curName(s)
+        : srcList(s).length
+          ? `후보 ${srcList(s).length}명 받음`
+          : subImg(s) || subNote(s)
+            ? '추천 아직'
+            : '그림 · 코멘트 없음';
     const md = N().openModal(
-      `<div class="mhead"><h2>📦 원전 추천 묶음</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <p class="small" style="margin-top:0">보낼 각성체를 고르고 <b>✨ 바로 추천받기</b>를 누르면, 로그 정리기에 넣어 둔 AI 키로 한 칸씩 물어서 받은 후보를 칸에 넣어요. 대화에서 받고 싶으면 <b>그림 복사</b>와 <b>글 복사</b>로 붙여 넣고, 받은 답은 아래 「📋 감우 결과 넣기」에.${nFix ? ` <span class="dim">(확정된 ${nFix}체는 뺐어요)</span>` : ''}</p>
-   <div class="awbpcs">${P.map(p => `<label class="chip awbch ${sel.has(p.id) ? 'on' : ''}"><input type="checkbox" data-bsel value="${esc(p.id)}" ${sel.has(p.id) ? 'checked' : ''} hidden>${thumb(subImg(p.id))}${esc(subName(p.id))}${subImg(p.id) ? '' : ' · 그림 없음'}${subNote(p.id) ? ' ✎' : ''}</label>`).join('')}</div>
-   <div class="awbprev" id="awBPrev"><div class="empty">그리는 중…</div></div>
-   <textarea id="awBText" rows="9" readonly style="width:100%;font-family:var(--mono);font-size:12px;margin-top:8px"></textarea>
-   <div class="mfoot awbfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn" id="awBTxtCp">📝 글 복사</button><button class="btn pri" id="awBAsk">✨ 바로 추천받기</button></div>
+      `<div class="mhead"><h2>✨ 원전 추천받기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
+   <p class="small" style="margin-top:0">추천받을 각성체를 눌러 고르세요. 로그 정리기에 넣어 둔 AI 키로 한 칸씩 물어서, 받은 후보를 칸에 넣고 고르는 창을 띄워요.</p>
+   <div class="npselbar"><b id="awBN"></b><span class="sp"></span><button type="button" class="btn xs" data-bsel="new">추천 없는 칸만</button><button type="button" class="btn xs" data-bsel="all">전부</button><button type="button" class="btn xs" data-bsel="none">비우기</button></div>
+   <div class="npsgrid" id="awBG">${P.map(s => selCard(s, sel.has(s), state(s), subNote(s) || gradeOf(slot(s).pride) || '')).join('') || '<div class="empty">확정하지 않은 각성체 칸이 없어요</div>'}</div>
    ${askHost('pick')}
-   <details class="awbpaste" ${P.length ? '' : 'open'}><summary>📋 감우 결과 넣기 <small class="dim">감우가 돌려준 JSON 을 그대로 붙여 넣어요</small></summary>
-    <textarea id="awPaste" rows="7" placeholder='[{"pc":"…","slot":1,"sum":"…","tags":[…],"picks":[{"n":"아랑","why":"…","cost":"통솔 · B-2"}],"extra":[]}]' style="width:100%;font-family:var(--mono);font-size:12px"></textarea>
-    <div class="row"><span class="sp"></span><button class="btn pri" id="awPOk">넣기</button></div></details>`,
+   <details class="awbpaste" id="awBHand"><summary>대화에 붙여 넣어 받기 <small class="dim">그림 한 장 + 부탁 글을 복사해 감우에게 묻고, 받은 JSON 을 넣어요</small></summary>
+    <div class="awbprev" id="awBPrev"></div>
+    <textarea id="awBText" rows="6" readonly style="width:100%;font-family:var(--mono);font-size:12px;margin-top:8px"></textarea>
+    <div class="row awbhand"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn sm" id="awBImgDl">⬇ 그림 받기</button><button class="btn sm" id="awBImgCp">🖼 그림 복사</button><button class="btn sm" id="awBTxtCp">📝 글 복사</button></div>
+    <textarea id="awPaste" rows="5" placeholder='받은 JSON 을 여기에 — [{"pc":"…","slot":1,"sum":"…","extra":[…]}]' style="width:100%;font-family:var(--mono);font-size:12px"></textarea>
+    <div class="row"><span class="sp"></span><button class="btn sm pri" id="awPOk">결과 넣기</button></div></details>
+   <div class="mfoot"><span class="small dim" id="awBNote"></span><span class="sp"></span><button class="btn pri" id="awBAsk"></button></div>`,
       'wide'
     );
-    $('#awPOk', md).onclick = async () => {
-      if (await pasteApply($('#awPaste', md).value, '')) {
-        $('#awPaste', md).value = '';
-      }
-    };
-
-    bindAsk(md);
-    $('#awBAsk', md).onclick = () => askPicks(P.filter(p => sel.has(p.id)).map(p => p.id));
+    const picked = () => P.filter(s => sel.has(s));
     let cur = null;
-    const draw = async () => {
-      const L = P.filter(p => sel.has(p.id));
-      const T = TP.filter(pc => tsel.has(pc));
-      $('#awBText', md).value = L.length || T.length ? bundleText(L) : '';
+    const drawHand = async () => {
+      const L = picked().map(id => ({ id }));
+      $('#awBText', md).value = L.length ? bundleText(L) : '';
       const pv = $('#awBPrev', md);
-      if (!L.length && !T.length) {
-        pv.innerHTML = '<div class="empty">각성체나 트레이너를 하나 이상 골라 주세요</div>';
-        cur = null;
-        return;
-      }
-      const SL = L.map((p, i) => ({ id: p.id, k: i + 1 })).concat(
-        T.filter(pc => portrait(pc)).map(pc => ({ id: pc, t: true, k: T.indexOf(pc) + 1 }))
-      );
-      cur = await sheet(SL);
+      cur = L.length ? await sheet(L.map((p, i) => ({ id: p.id, k: i + 1 }))) : null;
       pv.innerHTML = '';
+      if (!cur) return;
       cur.cv.style.maxWidth = '100%';
-      cur.cv.style.maxHeight = '46vh';
+      cur.cv.style.maxHeight = '40vh';
       pv.appendChild(cur.cv);
       $('#awBMsg', md).textContent = !cur.url
         ? '그림 저장소가 교차 출처를 막아 한 장으로 못 묶었어요 — 그림은 따로 올려 주세요'
         : cur.bad
           ? `그림을 못 읽은 각성체 ${cur.bad}체`
-          : `${L.length}체${T.length ? ' · 트레이너 ' + T.length + '명' : ''}${againNote(L)}`;
+          : '';
     };
-    md.addEventListener('change', e => {
-      const c = e.target.closest('[data-bsel],[data-btsel]');
-      if (!c) return;
-      const S = c.matches('[data-btsel]') ? tsel : sel;
-      c.checked ? S.add(c.value) : S.delete(c.value);
-      c.parentElement.classList.toggle('on', c.checked);
+    const draw = () => {
+      const L = picked();
+      selPaint(md, sel);
+      $('#awBN', md).textContent = `${L.length} / ${P.length}칸 고름`;
+      $('#awBAsk', md).textContent = L.length ? `✨ ${L.length}칸 추천받기` : '✨ 추천받기';
+      $('#awBAsk', md).disabled = !L.length;
+      $('#awBNote', md).textContent = againNote(L);
+      if ($('#awBHand', md).open) drawHand();
+    };
+    md.addEventListener('click', e => {
+      const c = e.target.closest('#awBG [data-nps]');
+      const a = e.target.closest('[data-bsel]');
+      if (!c && !a) return;
+      if (c) sel.has(c.dataset.nps) ? sel.delete(c.dataset.nps) : sel.add(c.dataset.nps);
+      else {
+        sel.clear();
+        (a.dataset.bsel === 'all' ? P : a.dataset.bsel === 'new' ? fresh : []).forEach(s => sel.add(s));
+      }
       draw();
     });
+    $('#awBHand', md).addEventListener('toggle', draw);
+    bindAsk(md);
+    $('#awBAsk', md).onclick = () => askPicks(picked());
+    $('#awPOk', md).onclick = () => pasteApply($('#awPaste', md).value, '');
     $('#awBTxtCp', md).onclick = async () => {
       const t = $('#awBText', md).value;
       try {
         await navigator.clipboard.writeText(t);
-        N().toast('글을 복사했어요');
       } catch (e) {
         $('#awBText', md).select();
         document.execCommand('copy');
-        N().toast('글을 복사했어요');
       }
+      N().toast('글을 복사했어요');
     };
     $('#awBImgDl', md).onclick = () => {
       if (!cur || !cur.url) return N().toast('묶은 그림이 없어요');
@@ -1231,8 +1209,8 @@ window.NT_AWK = (() => {
     N().toast(`${good ? '받은 추천을 칸에 넣었어요' : '받은 추천이 없어요'}${good && bad ? ' · 못 받은 것도 있어요' : ''}`);
   }
   const againNote = L => {
-    const n = L.filter(p => ((rec(p.id).read || {}).extra || []).length).length;
-    return n ? ` · 이미 추천이 있는 ${n}칸은 새 추천으로 바뀌어요` : '';
+    const n = L.filter(s => ((rec(s).read || {}).extra || []).length).length;
+    return n ? `이미 추천이 있는 ${n}칸은 새 추천으로 바뀌어요` : '';
   };
 
   /* 각성체 그림 → 보낼 조각 (긴 변 1024 JPEG) */
@@ -1331,7 +1309,7 @@ window.NT_AWK = (() => {
     if (!sids.length) return N().toast('각성체를 하나 이상 골라 주세요');
     const seen = { names: [], types: {} };
     const jobs = sids.map(sid => ({ label: subName(sid), st: '', msg: '', ask: (tool, signal) => askPick(sid, seen, tool, signal) }));
-    return askStart('pick', jobs, () => resultBox(sids, []));
+    return askStart('pick', jobs, () => pickBox(sids, []));
   }
   /* 보구 이름은 글만 보내니 여섯 칸씩 묶는다 */
   function askNames(sids, onDone) {
@@ -1361,6 +1339,114 @@ window.NT_AWK = (() => {
       if (onDone) onDone();
       npResult(got, []);
     });
+  }
+
+  /* ----- 원전 고르기 창 (12-23 망령 「은근 구조가 불편 — 기능 · 조작 · UI 모두 개선」) -----
+    추천을 받은 뒤 · 각성체 칸의 「후보 고르기」 · 붙여 넣은 결과가 모두 이 창 하나로 온다(옛 「결과를 넣었어요」 창과 「추천 보기 →」 를 합침).
+    칸을 바꿔 가며 후보를 눌러 바로 넣고(저장 단추 없음), 확정 · 시트 만들기까지 여기서 끝낸다 */
+  /* 칸이 어디까지 왔는지: 그림 → 추천 → 원전 → 확정 → 시트 */
+  function stepsOf(sid) {
+    const x = slot(sid);
+    return [
+      ['그림', !!x.img],
+      ['추천', !!rec(sid).read],
+      ['원전', !!curName(sid)],
+      ['확정', !!x.fixed],
+      ['시트', !!x.pid]
+    ];
+  }
+  const stepsHtml = sid =>
+    `<span class="awsteps" title="${stepsOf(sid)
+      .map(([k, on]) => k + (on ? ' ✓' : ' —'))
+      .join(' · ')}">${stepsOf(sid)
+      .map(([k, on]) => `<i class="${on ? 'on' : ''}">${k}</i>`)
+      .join('')}</span>`;
+  /* 이 칸에서 다음에 할 일 하나 — {k: 단추 종류(data-aw), label, tip} */
+  function nextStep(sid) {
+    const x = slot(sid);
+    const n = srcList(sid).length;
+    if (x.fixed) return x.pid ? null : { k: 'mkmon', label: '⇪ 시트 만들기', tip: '제작기 트레이너에 이 칸 각성체 시트를 만들어요' };
+    if (curName(sid)) return { k: 'fix', label: '✦ 확정', tip: '이 원전으로 정해요 — 플레이어에게도 보여요' };
+    if (n) return { k: 'pick', label: `후보 ${n}명 고르기`, tip: '받은 추천에서 원전을 골라요' };
+    if (x.img || x.note) return { k: 'ask', label: '✨ 추천받기', tip: '그림 · 코멘트에 어울리는 원전 인물을 받아요' };
+    return null;
+  }
+  /* 후보 한 줄 — 원전 고르기 창과 고치기 창이 같이 쓴다. 누르면 펼쳐지고, 넣기 단추(o.btn = 단추 속성)만 넣는다.
+    o: {tags[], on, g 계단, btn} */
+  function candRow(c, o) {
+    const b = baseFix(c.base);
+    const calc = b && o.g ? pCalc(b, toOf(MK() && MK().dbReady() ? MK().abil(c.ab) : null, c.so), o.g) : null;
+    const tag = t => `<span class="awbdg ${t === '1순위' || t === '감우 추천' ? 'rec' : t === 'DB 밖' ? '' : 'own'}">${esc(t)}</span>`;
+    const meta = [c.r, c.e, c.c].filter(Boolean).join(' · ');
+    return `<details class="awcr ${o.on ? 'on' : ''}"><summary>
+    <span class="awcr-h"><b>${esc(c.n)}</b>${c.o ? `<small class="dim">${esc(c.o)}</small>` : ''}${(o.tags || []).map(tag).join('')}<span class="sp"></span>${(c.t || []).map(tchip).join('')}</span>
+    ${meta || c.f ? `<span class="awcr-m">${esc(meta)}${c.f ? ` <span class="awfm" title="지명도 ${c.f}/5">${stars(c.f)}</span>` : ''}${c.cost ? ` · <span class="awcostrec">대가 ${esc(c.cost)}</span>` : ''}</span>` : ''}
+    ${c.l ? `<span class="awcr-l">${esc(c.l)}</span>` : ''}
+    <span class="awcr-f">${b ? `<span class="awcr-b">${b.join(' · ')}</span>` : ''}${calc ? `<em class="${calc.ok ? 'ok' : 'over'}">${calc.ct} / ${calc.cap}</em>` : ''}${c.ab ? `<span class="awcr-ab">${esc(c.ab)}</span>` : ''}<span class="sp"></span><button type="button" class="btn xs awgo ${o.on ? 'pri' : ''}" ${o.btn}>${o.on ? '✦ 지금 원전' : '✦ 이 칸에'}</button></span>
+   </summary><div class="awcr-d">${specBlock(specOfCand(c), '', o.g)}${c.why ? `<p class="awwhy">🔍 ${esc(c.why)}</p>` : ''}${kvRows([
+     ['열화', c.d],
+     ['은열쇠', c.k]
+   ])}</div></details>`;
+  }
+  function pickHtml(sid) {
+    const x = slot(sid);
+    const rd = rec(sid).read || {};
+    const cur = curName(sid);
+    const L = srcList(sid);
+    const g = stepOf(sid);
+    const acts = cur
+      ? `<button type="button" class="btn sm ${x.fixed ? '' : 'pri'}" data-pk="fix">${x.fixed ? '확정 풀기' : '✦ 확정'}</button><button type="button" class="btn sm ${x.fixed && !x.pid ? 'pri' : ''}" data-pk="mk" title="제작기 트레이너에 이 칸 각성체 시트를 만들거나 고쳐요">⇪ 시트${x.pid ? ' 고치기' : ' 만들기'}</button>`
+      : '';
+    return `<div class="awpk-h">${thumb(x.img)}<div class="awpk-t"><b>${esc(subName(sid))}</b>${stepsHtml(sid)}<small class="dim">${esc(gradeLine(sid))}</small></div></div>
+   <div class="awpk-cur ${x.fixed ? 'fixed' : ''}"><span>${cur ? `원전 <b>${esc(cur)}</b>${x.fixed ? ' <span class="awfix">✦ 확정</span>' : ''}` : '<span class="dim">아직 원전을 고르지 않았어요 — 아래 후보의 「✦ 이 칸에」를 눌러 주세요</span>'}</span><span class="sp"></span>${acts}</div>
+   ${rd.sum ? `<p class="awres-sum small">${esc(rd.sum)}</p>` : ''}
+   <div class="awcrs">${L.map((c, i) => candRow(c.c, { tags: c.tags, on: cur === c.n, g, btn: `data-pk="use" data-v="${i}"` })).join('') || '<div class="empty">아직 후보가 없어요. 「✨ 추천받기」로 받아 오거나 후보 DB 에서 찾아 주세요.</div>'}</div>
+   <div class="awpk-more"><button type="button" class="btn xs" data-pk="ask">✨ ${L.length ? '다시 추천받기' : '추천받기'}</button><button type="button" class="btn xs" data-pk="db" title="후보 DB 402명에서 태그 · 지역으로 찾아요">🔎 후보 DB 에서 찾기</button><button type="button" class="btn xs" data-pk="edit" title="그림 · 코멘트 · 프라이드 · 대가 · 타입 · 종족치 · 특성 · 보구 이름">✎ 그림 · 제작 설정</button></div>`;
+  }
+  const PICK_DO = {
+    use: (sid, v) => {
+      const c = srcList(sid)[+v];
+      return c && c.n === curName(sid) ? clearCand(sid) : c && applyCand(sid, c.c);
+    },
+    fix: sid => toggleFix(sid),
+    mk: async sid => {
+      await MK().load();
+      await makeMon(sid);
+    },
+    ask: sid => bundle([sid]),
+    edit: sid => sendBox(sid),
+    db: sid => {
+      U.sel = sid;
+      U.mode = 'pc';
+      N().closeModal();
+      return N().go('awdb');
+    }
+  };
+  function pickBox(sids, miss) {
+    const L = sids.filter((v, i, a) => a.indexOf(v) === i);
+    let cur = L[0];
+    const tab = sid =>
+      `<button type="button" class="awpk-tab ${sid === cur ? 'on' : ''} ${slot(sid).fixed ? 'fixed' : ''}" data-pk="tab" data-v="${esc(sid)}">${thumb(subImg(sid))}<span><b>${esc(pcName(sidPc(sid)))} ${sidN(sid)}</b><small>${esc(curName(sid) || `후보 ${srcList(sid).length}`)}</small></span></button>`;
+    const body = () =>
+      `${miss && miss.length ? `<p class="small" style="margin-top:0;color:var(--red2)">못 찾은 PC: ${esc(miss.join(', '))}</p>` : ''}${L.length > 1 ? `<div class="awpk-tabs">${L.map(tab).join('')}</div>` : ''}<div class="awpkw">${pickHtml(cur)}</div>`;
+    const md = N().openModal(
+      `<div class="mhead"><h2>✦ 원전 고르기</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div><div class="awpk-body" data-nodirty>${body()}</div>`,
+      'wide'
+    );
+    const paint = () => {
+      const open = new Set($$('.awcr[open] summary b', md).map(b => b.textContent));
+      $('.awpk-body', md).innerHTML = body();
+      $$('.awcr', md).forEach(d => (d.open = open.has($('summary b', d).textContent)));
+    };
+    md.addEventListener('click', async e => {
+      const b = e.target.closest('[data-pk]');
+      if (!b) return;
+      e.preventDefault();
+      if (b.dataset.pk === 'tab') cur = b.dataset.v;
+      else await PICK_DO[b.dataset.pk](cur, b.dataset.v);
+      if (md.isConnected) paint();
+    });
+    N().render();
   }
 
   /* ----- 🎨 그림 뽑기 묶음: 트레이너 · 각성체 그림(포트 · 스탠딩)을 NAI 로 — 감우가 job.json 을 쓰고 PC 에서 돌린다 ----- */
@@ -1829,16 +1915,27 @@ window.NT_AWK = (() => {
       .join('\n');
 
   /* ----- 「각성체」 화면 (모두): PL = 제 PC 의 각성체 그림 · 코멘트, GM = 전원 + 묶음 ----- */
+  /* 12-23: 칸마다 어디까지 왔는지(단계)와 다음에 할 일 단추 하나. 「후보 n」 은 원전 고르기 창 */
+  function slotActs(x) {
+    const nx = nextStep(x.sid);
+    const n = DB.base ? srcList(x.sid).length : 0;
+    const cur = (DB.base && curName(x.sid)) || x.src;
+    const view =
+      n && !(nx && nx.k === 'pick')
+        ? `<button class="btn xs" data-aw="pick" data-v="${esc(x.sid)}" title="받은 후보를 보고 원전을 바꿔요">후보 ${n}</button>`
+        : '';
+    const undo = x.fixed ? `<button class="btn xs ghost" data-aw="fix" data-v="${esc(x.sid)}" title="확정을 풀어요">풀기</button>` : '';
+    return `<div class="awsl-st">${stepsHtml(x.sid)}${cur && !x.fixed ? `<span class="small awsl-src">원전 · ${esc(cur)}</span>` : ''}</div>
+    <div class="row awsl-act">${nx ? `<button class="btn xs pri" data-aw="${nx.k}" data-v="${esc(x.sid)}" title="${esc(nx.tip)}">${esc(nx.label)}</button>` : ''}${view}<span class="sp"></span>${undo}</div>`;
+  }
   function slotHtml(x, G) {
-    const r = G ? rec(x.sid) : {};
-    const pk = r.pick && DB.base && byId(r.pick);
     const E = canSend(x.pc);
     const fx = x.fixed;
     return `<div class="aweslot ${fx ? 'fixed' : ''}" ${E ? `data-sedit="${esc(x.sid)}" title="눌러서 각성체 고치기"` : ''}><div class="awepor ${E ? 'edit' : ''}" ${E ? `data-aimg="${esc(x.sid)}" title="눌러서 (또는 끌어다 놓아) 각성체 ${x.n} 그림 바꾸기"` : ''} style="${x.img ? `background-image:url('${cssu(x.img)}')` : ''}">${x.img ? '' : E ? '그림 넣기' : '그림 없음'}</div>
    <div class="awes"><div class="row" style="gap:6px"><b>각성체 ${x.n}</b>${fx ? `<span class="awfix">✦ 확정 · ${esc(fx.n)}</span>` : ''}</div>
     <small>${x.mname ? `제작기 「${esc(x.mname)}」${x.own ? ' · 올린 그림' : ''} · ` : x.own ? '올린 그림 · ' : ''}${x.kind === 'c' ? '보조' : x.kind === 'free' ? '대가' : ''}${x.pride ? ' · 프라이드 ' + esc(x.pride) : ''}${x.kind !== 'c' && x.cost ? ' · 대가 ' + esc(x.cost) : ''}</small>
     <div class="pre small awenote clamp" ${x.note ? `title="${esc(x.note)}"` : ''}>${x.note ? esc(x.note) : ''}</div>
-    ${G ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="small dim">${fx ? '' : pk ? '✓ 원전 · ' + esc(pk.n) : x.src ? '✓ 원전 · ' + esc(x.src) : (r.cands || []).length ? '후보 ' + r.cands.length + '명' : r.read ? '추천 받음' : '아직'}</span><span class="sp"></span><button class="btn xs ${fx || !pk ? '' : 'pri'}" data-aw="fix" data-v="${esc(x.sid)}" title="${fx ? '확정을 풀고 다시 보내기 목록에 넣어요' : '원전을 직접 정해 확정해요 (고른 후보가 있으면 그 이름이 먼저 들어가요)'}">${fx ? '확정 풀기' : '✦ 확정'}</button><button class="btn xs" data-aw="godb" data-v="${esc(x.sid)}">추천 보기 →</button></div>` : ''}</div>${prefHtml(x)}</div>`;
+    ${G ? slotActs(x) : ''}</div>${prefHtml(x)}</div>`;
   }
   /* 10-30 망령 「대가를 요구하는 메인 각성체 지정 · 프라이드 몇으로 할지」:
     칸마다 「메인 (대가)」 하나 + 프라이드. 노트 사본 = pcp/<pc>.awk[n-1].main · .pride (PL 본인 · GM).
@@ -2083,7 +2180,7 @@ window.NT_AWK = (() => {
     const L0 = pcs();
     const nDone = G ? L0.filter(p => allDone(p.id)).length : 0;
     const L = G && U.hideDone ? L0.filter(p => !allDone(p.id)) : L0;
-    const head = `<div class="toolbar"><h2>각성체</h2><span class="note">${G ? '각성체 그림(제작기 각성체 포켓몬 그림 · 또는 올린 그림)과 코멘트를 모아 감우에게 보내요 — 그림에 어울리는 원전 인물을 찾아 드려요' : '내 각성체 그림과 바라는 점을 넣어 두세요 — 그 모습에 어울리는 역사 · 설화 속 원전 인물을 골라 드려요'}</span><span class="sp"></span>${G ? `<label class="small awhide" title="트레이너 포트 · 각성체 1 · 2 를 모두 확정한 학생을 목록에서 숨겨요"><input type="checkbox" data-awhide ${U.hideDone ? 'checked' : ''}> 다 확정한 학생 숨기기${nDone ? ` (${nDone}명)` : ''}</label><button class="btn sm pri" data-aw="bundle">📦 원전 추천 묶음 · 결과 넣기</button><button class="btn sm" data-aw="imgb">🎨 그림 뽑기 묶음</button><button class="btn sm" data-aw="npb" title="원전이 정해진 각성체 모두의 보구 · 전용 이름을 감우에게 묻는 글 · 결과 넣기">🗡 보구 이름 묶음</button>` : ''}</div>`;
+    const head = `<div class="toolbar"><h2>각성체</h2><span class="note">${G ? '칸마다 그림 → 추천 → 원전 → 확정 → 시트 순서로 가요. 칸의 단추가 다음 할 일이에요' : '내 각성체 그림과 바라는 점을 넣어 두세요 — 그 모습에 어울리는 역사 · 설화 속 원전 인물을 골라 드려요'}</span><span class="sp"></span>${G ? `<label class="small awhide" title="트레이너 포트 · 각성체 1 · 2 를 모두 확정한 학생을 목록에서 숨겨요"><input type="checkbox" data-awhide ${U.hideDone ? 'checked' : ''}> 다 확정한 학생 숨기기${nDone ? ` (${nDone}명)` : ''}</label><button class="btn sm pri" data-aw="bundle" title="각성체를 골라 어울리는 원전 인물을 한 번에 받아요">✨ 원전 추천받기</button><button class="btn sm" data-aw="imgb">🎨 그림 뽑기 묶음</button><button class="btn sm" data-aw="npb" title="원전이 정해진 각성체 모두의 보구 · 전용 이름을 감우에게 묻는 글 · 결과 넣기">🗡 보구 이름</button>` : ''}</div>`;
     let body;
     if (G)
       body = L.length
@@ -2169,28 +2266,26 @@ window.NT_AWK = (() => {
     });
     return out;
   }
-  function srcCard(i, x, cur) {
-    const c = x.c;
-    const on = !!cur && cur === x.n;
-    const tg = t => `<span class="awbdg ${t === '1순위' || t === '감우 추천' ? 'rec' : t === 'DB 밖' ? '' : 'own'}">${esc(t)}</span>`;
-    return `<div class="awc card awmc awc-click ${on ? 'pk' : ''}" data-scn="${esc(x.n)}" data-scs="${i}" title="누르면 이 칸 원전 · 제작 설정을 이 후보로 채워요 (저장을 눌러야 남아요)"><div class="awch"><b>${esc(x.n)}</b>${c.o ? `<small class="dim">${esc(c.o)}</small>` : ''}<span class="sp"></span>${x.tags.map(tg).join('')}</div>
-   ${c.r || c.e || c.c ? `<div class="awmeta"><span>${esc(c.r || '')}${c.e ? ' · ' + esc(c.e) : ''}</span><span>${esc(c.c || '')}</span>${c.f ? `<span class="awfm" title="지명도 ${c.f}/5">${stars(c.f)}</span>` : ''}</div>` : ''}${c.l ? `<p class="awl">${esc(c.l)}</p>` : ''}
-   ${specBlock(specOfCand(c)) || ((c.t || []).length ? `<div class="awspk"><div class="awspk-t">${(c.t || []).map(tchip).join('')}</div></div>` : '')}${c.why ? `<p class="awwhy">🔍 ${esc(c.why)}</p>` : ''}${kvRows([['대가 추천', c.cost, 'awcostrec']])}
-   <button type="button" class="btn sm awgo ${on ? 'pri' : ''}" data-scn="${esc(x.n)}" data-scs="${i}">${on ? '✦ 지금 이 칸 원전 · 누르면 비움' : '✦ 이 칸에 넣기'}</button></div>`;
-  }
+  const srcCard = (i, x, cur, g) =>
+    candRow(x.c, {
+      tags: x.tags,
+      on: !!cur && cur === x.n,
+      g,
+      btn: `data-scn="${esc(x.n)}" data-scs="${i}" title="이 칸 원전 · 제작 설정을 이 후보로 채워요 (저장을 눌러야 남아요)"`
+    });
   function srcGrid(i, sid, cur) {
     const L = srcList(sid);
     return L.length
-      ? L.map(x => srcCard(i, x, cur)).join('')
-      : `<p class="small dim" style="margin:0">아직 추천이 없어요 — 「📦 감우에게 보낼 묶음」으로 보내거나 아래에 직접 적어 주세요</p>`;
+      ? L.map(x => srcCard(i, x, cur, stepOf(sid))).join('')
+      : `<p class="small dim" style="margin:0">아직 추천이 없어요 — 「✨ 추천받기」로 받거나 아래에 직접 적어 주세요</p>`;
   }
   function srcRow(x, i) {
     const fx = x.fixed;
     const pk = rec(x.sid).pick && byId(rec(x.sid).pick);
     const cur = fx ? fx.n : (pk && pk.n) || x.src || '';
     const n = srcList(x.sid).length;
-    return `<details class="awmcs" open><summary><b>원전 고르기</b><small class="dim">감우 추천 · 고른 후보 ${n}명 — 카드를 누르면 아래 원전 · 제작 설정이 채워져요 (저장해야 남아요)</small></summary><div class="awmcg" data-scl="${i}">${srcGrid(i, x.sid, cur)}</div></details>
-   <div class="awssrc"><span class="awssrc-l">원전</span><input data-sw="${i}" value="${esc(cur)}" placeholder="카드에서 고르거나 직접 적기 (예: 잔 다르크)"><label class="awemain ${fx ? 'on' : ''}" title="확정하면 「보낼 묶음」에서 빠지고 칸 테두리가 바뀌어요"><input type="checkbox" data-sf="${i}" ${fx ? 'checked' : ''}> ✦ 확정</label><button type="button" class="btn xs ghost awsclr" data-sclr="${i}" title="이 칸 원전을 비워요 — 확정도 풀려요 (저장해야 남아요 · 제작 설정은 그대로)">✕ 비우기</button></div>`;
+    return `<details class="awmcs" open><summary><b>원전 고르기</b><small class="dim">감우 추천 · 고른 후보 ${n}명 — 줄을 누르면 펼쳐지고, 「✦ 이 칸에」를 누르면 아래 원전 · 제작 설정이 채워져요 (저장해야 남아요)</small></summary><div class="awmcg" data-scl="${i}">${srcGrid(i, x.sid, cur)}</div></details>
+   <div class="awssrc"><span class="awssrc-l">원전</span><input data-sw="${i}" value="${esc(cur)}" placeholder="카드에서 고르거나 직접 적기 (예: 잔 다르크)"><label class="awemain ${fx ? 'on' : ''}" title="확정하면 추천받기 목록에서 빠지고 칸 테두리가 바뀌어요"><input type="checkbox" data-sf="${i}" ${fx ? 'checked' : ''}> ✦ 확정</label><button type="button" class="btn xs ghost awsclr" data-sclr="${i}" title="이 칸 원전을 비워요 — 확정도 풀려요 (저장해야 남아요 · 제작 설정은 그대로)">✕ 비우기</button></div>`;
   }
   /* 10-31 망령 「타입 · 종족치 · 특성은 GM 이 정해 두거나 감우가 추천에 포함」: 칸마다 제작 줄 (GM). 저장 = awk/<sid>.spec */
   /* 10-31: 특성 DB 고르기 창 (고치기 창 · 후보 고치기 창이 같이 쓴다) */
@@ -2696,8 +2791,7 @@ window.NT_AWK = (() => {
     const card = s => {
       const I = npInfo(s);
       const n = (rec(s).nps || []).length;
-      const im = subImg(s);
-      return `<button type="button" class="npsel ${sel.has(s) ? 'on' : ''}" data-nps="${esc(s)}" aria-pressed="${sel.has(s)}" title="누르면 ${sel.has(s) ? '빼요' : '넣어요'}"><span class="npsel-i ${im ? '' : 'no'}" style="${im ? `background-image:url('${cssu(im)}')` : ''}">${im ? '' : '그림 없음'}</span><span class="npsel-t"><b>${esc(subName(s))}</b><small>${esc(I.nm)}</small><em>${I.cur ? '전용 『' + esc(npClean(I.cur.n)) + '』' : '전용 아직'}${n ? ' · 추천 ' + n : ''}</em></span></button>`;
+      return selCard(s, sel.has(s), I.nm, `${I.cur ? '전용 『' + npClean(I.cur.n) + '』' : '전용 아직'}${n ? ' · 추천 ' + n : ''}`);
     };
     const md = N().openModal(
       `<div class="mhead"><h2>📋 보구 이름 · 감우에게</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
@@ -2718,12 +2812,7 @@ window.NT_AWK = (() => {
       $('#npN', md).textContent = `${S.length} / ${L.length}칸 고름`;
       $('#npCp', md).disabled = $('#npAskGo', md).disabled = !S.length;
       $('#npM', md).textContent = S.length ? '' : '한 칸 이상 골라 주세요';
-      $$('[data-nps]', md).forEach(b => {
-        const on = sel.has(b.dataset.nps);
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', on);
-        b.title = '누르면 ' + (on ? '빼요' : '넣어요');
-      });
+      selPaint(md, sel);
     };
     md.addEventListener('click', e => {
       const b = e.target.closest('[data-nps]');
@@ -3173,7 +3262,7 @@ window.NT_AWK = (() => {
       e.preventDefault();
       const i = +b.dataset.scs;
       const w = $(`[data-sw="${i}"]`, md);
-      if (w && w.value.trim() === b.dataset.scn && e.target.closest('.awgo')) return clearSrc(i);
+      if (w && w.value.trim() === b.dataset.scn) return clearSrc(i);
       fillFrom(i, b.dataset.scn);
     });
     md.addEventListener('input', e => {

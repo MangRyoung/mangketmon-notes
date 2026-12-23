@@ -376,7 +376,60 @@ html:not(#_) .awspk-calc.over span{color:var(--red,#e4002b)}
 .awswt .btn[disabled]{opacity:1;cursor:default}
 @media(max-width:600px){.modal .mhead:has(.awswt){flex-wrap:wrap}.awswt{order:3;flex-basis:100%;margin:6px 0 0}}
 /* 12-23 키로 바로 받는 진행 줄 (askHtml — 줄 꼴은 notes.css .lga-*) */
-.awbfoot{flex-wrap:wrap}
-.awbfoot #awBMsg{flex:1 1 100%}
 .awask:not(:empty){margin-top:10px}
 .awask .lga-row{cursor:default}
+/* 12-23 망령 「구조가 불편 — 기능 · 조작 · UI 모두 개선」: 칸의 단계 줄 · 후보 한 줄(candRow) · 원전 고르기 창(pickBox) · 추천받기 창 */
+.awsteps{display:inline-flex;gap:2px;flex-wrap:wrap}
+.awsteps i{font-style:normal;font-size:10px;line-height:1;padding:3px 5px;border:1px solid var(--line);color:var(--mute);border-radius:2px}
+.awsteps i.on{border-color:var(--yel);color:var(--yel);background:rgba(255,215,0,.08)}
+.awsl-st{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.awsl-src{color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.awsl-act{gap:6px;flex-wrap:wrap;min-height:24px}
+.awcrs{display:flex;flex-direction:column;gap:6px}
+html:not(#_) .awmcg{display:flex;flex-direction:column;gap:6px}
+.awcr{border:1px solid var(--line);background:rgba(0,0,0,.14);border-radius:4px}
+.awcr.on{border-color:var(--yel);box-shadow:inset 3px 0 0 var(--yel)}
+.awcr>summary{display:flex;flex-direction:column;gap:3px;padding:7px 9px;cursor:pointer;list-style:none}
+.awcr>summary::-webkit-details-marker{display:none}
+.awcr-h,.awcr-f{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.awcr-h b{font-size:14px}
+.awcr-h b::before{content:'▸';color:var(--mute);font-size:11px;margin-right:5px}
+.awcr[open] .awcr-h b::before{content:'▾'}
+.awcr .sp{flex:1}
+.awcr-m{font-size:11.5px;color:var(--mute)}
+.awcr-l{font-size:12.5px;line-height:1.5;color:var(--fg2)}
+.awcr-f{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.awcr-f em{font-style:normal;padding:0 5px;border:1px solid var(--line2);border-radius:2px}
+.awcr-f em.over{color:var(--red2);border-color:var(--red2)}
+.awcr-ab{color:var(--fg2)}
+.awcr-d{padding:0 9px 9px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.awcr-d .awwhy{margin:0}
+.awpk-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.awpk-tab{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:6px;flex:none;max-width:190px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:4px;opacity:.7}
+.awpk-tab.on{border-color:var(--yel);opacity:1;background:rgba(255,215,0,.08)}
+.awpk-tab .awbth{width:30px;height:38px;flex:none}
+.awpk-tab span{display:flex;flex-direction:column;min-width:0}
+.awpk-tab b,.awpk-tab small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.awpk-tab small{font-size:11px;color:var(--mute)}
+.awpk-tab.fixed small{color:var(--yel)}
+.awpk-h{display:flex;gap:10px;align-items:flex-start}
+.awpk-h .awbth{width:60px;height:76px;flex:none}
+.awpk-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.awpk-cur{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0;padding:7px 9px;border:1px solid var(--line2);background:rgba(128,128,128,.06)}
+.awpk-cur.fixed{border-color:var(--yel)}
+.awpk-cur b{font-size:15px}
+.awpk-more{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line2)}
+.awbhand{gap:6px;flex-wrap:wrap;margin:6px 0}
+.awbprev:empty{display:none}
+html:not(#_) .awsp-h{flex-wrap:wrap}
+html:not(#_) .awsp-h small{flex:1 1 140px}
+@media (max-width:640px){
+ .awsp-ft{flex-wrap:wrap}
+ .awsp-ft small{flex:1 1 100%}
+ .awsend.awslot{flex-wrap:wrap}
+}
+html:not(#_) .awcr .awgo{width:auto;flex:none;margin:0}
+.awcr-d .awspk{max-width:560px}
+.awsteps{flex-wrap:nowrap}
+.aweslot .awsteps i{font-size:9.5px;padding:2px 3px}
+html:not(#_) .awsp-sl .awsp-l{white-space:nowrap}
