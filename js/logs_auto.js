@@ -1,7 +1,7 @@
 /* ---------- 로그 탭 「✨ 새 로그 정리」 (GM) ----------
    12-23 망령 「올려둔 새 로그 분류랑 제목 내용 채워놓고, 이거 매번 말하기 귀찮으니 버튼으로 요청 보낼거 한번에 하는거 넣어줘. 본편은 삽화도 넣고」:
    요약이 빈 로그를 골라 폴더 · 회차 · 제목 · 참가자 · 태그 · 요약을 채우고, 본편에는 삽화까지 그려 넣는다.
-   AI 는 정리기를 숨은 창으로 열어 부른다(logtool/tidy-addon.html 의 MTL_TIDY) — 키는 정리기 「AI → 설정」에 넣어 둔 것.
+   AI 는 정리기를 숨은 창으로 열어 부른다(js/ai_key.js → logtool/tidy-addon.html 의 MTL_TIDY) — 키는 정리기 「AI → 설정」에 넣어 둔 것.
    채운 글은 손질 문서(nt_docs logs/mt_<로그 id>)에만 적고 원본 제목은 그대로 둔다. 창을 닫아도 정리는 이어진다. */
 'use strict';
 (() => {
@@ -11,7 +11,7 @@
   const COUNTS = [0, 3, 4, 6, 8, 10];
   const MAIN_RE = /본편|정규/;
   /* rows: 로그 id → {r, need: 'read' | 'ill', on, st, msg} */
-  const J = { rows: new Map(), busy: false, stop: false, frame: null, tool: null, note: '' };
+  const J = { rows: new Map(), busy: false, stop: false, tool: null, note: '' };
 
   const logs = () => N().MOD.logs;
   const candidates = () => {
@@ -80,25 +80,15 @@
     };
   }
 
-  /* ---------- 숨은 정리기 ---------- */
+  /* ---------- 숨은 정리기 (js/ai_key.js) ---------- */
+  const KEY = window.NT_AIKEY;
   function dropTool() {
-    if (J.frame) J.frame.remove();
-    J.frame = J.tool = null;
+    KEY.close('logs');
+    J.tool = null;
   }
   async function openToolHidden() {
     if (J.tool) return J.tool;
-    const f = document.createElement('iframe');
-    f.title = '로그 정리 도우미';
-    f.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;height:600px;border:0;opacity:0;pointer-events:none';
-    f.src = logs().toolUrl('');
-    J.frame = f;
-    await new Promise((res, rej) => {
-      f.onload = res;
-      setTimeout(() => rej(new Error('정리기가 열리지 않았어요')), 60000);
-      document.body.appendChild(f);
-    });
-    const tool = f.contentWindow.MTL_TIDY;
-    if (!tool) throw new Error('정리기를 준비하지 못했어요 — 새로 고친 뒤 다시 눌러 주세요');
+    const tool = await KEY.open('logs');
     await tool.readySoon();
     J.tool = tool;
     return tool;
@@ -205,14 +195,8 @@
     return `<label class="lga-row">${lead}<span class="lga-tx"><b>${esc(x.r.title)}</b><small>${esc(x.msg || `${logs().dateOf(x.r)} · ${x.r.count}줄${what}`)}</small></span>${fix}</label>`;
   }
   function noteHtml() {
-    const st = J.tool && J.tool.state();
     if (J.note) return `<p class="lga-note bad">${esc(J.note)}</p>`;
-    if (!st) return '';
-    if (st.locked)
-      return '<form class="lga-lock"><span>기억해 둔 AI 키가 잠겨 있어요</span><input type="password" autocomplete="off" placeholder="잠금 암호"><button class="btn sm pri">풀고 시작</button></form>';
-    if (!st.text)
-      return '<p class="lga-note bad">글 AI 키가 없어요. 정리기의 「AI → 설정」에 키를 넣고 「기억하기」를 켜 주세요. <button type="button" class="btn xs" data-a="tool">정리기 열기</button></p>';
-    return '';
+    return J.tool ? KEY.noteHtml(J.tool) : '';
   }
   function bodyHtml() {
     const all = [...J.rows.values()];
@@ -238,15 +222,7 @@
     if ($('.lga-list', md)) $('.lga-list', md).scrollTop = top;
   }
   async function unlockAndGo(form) {
-    const pw = $('input', form).value;
-    if (!pw) return;
-    try {
-      await J.tool.unlock(pw);
-    } catch (e) {
-      N().toast('암호가 맞지 않아요');
-      return;
-    }
-    runAll();
+    if (await KEY.unlock(J.tool, form)) runAll();
   }
   function onClick(e) {
     const fix = e.target.closest('[data-fix]');
@@ -258,9 +234,8 @@
     if (!a) return;
     if (a.dataset.a === 'go') runAll();
     else if (a.dataset.a === 'tool') {
-      dropTool();
-      N().closeModal();
-      logs().openTool('');
+      J.tool = null;
+      KEY.settings('logs');
     } else if (a.dataset.a === 'stop') {
       J.stop = true;
       if (J.tool) J.tool.stop();
