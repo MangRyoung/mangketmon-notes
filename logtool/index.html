@@ -3685,7 +3685,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     } catch (e) {}
   }
   /* 12-05: 다른 덧붙임(discord-addon 의 「웹툴에서 온 로그」)이 같은 DB 길을 쓰게 */
-  window.MTL_DB = { api, put, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
+  window.MTL_DB = { api, put, base: OM.url, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
   const UP = () => !!ls.get('mtl-cloud-up', false);
   /* 12-06 캠페인 범위(scope-addon): ?camp= 이면 보관소도 그 캠페인 것만 · 폴더 · 순서는 'tree:<camp>' */
   const SC = window.MTL_SCOPE || { camp: '', name: '' };
@@ -3819,6 +3819,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       CL.idx.set(id, { u: data.updated, title: data.title });
       setSt(id, 'ok');
       pingNotes(data.camp, { t: 'mtlog', id, title: data.title, isNew });
+      if (isNew && window.MTL_LOGROOM) await window.MTL_LOGROOM.send(id, data.title);
     } catch (err) {
       CL.err = /57014/.test(err.message)
         ? '보관소가 이 로그를 시간 안에 받지 못했어요 (한 건이 너무 큼, 약 ' + Math.round(JSON.stringify(data).length / 1024) + 'KB). ' + err.message
@@ -7202,7 +7203,8 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
 <!-- ── discord-addon.html — 바깥에서 오는 로그: 디스코드 링크로 불러오기 · 웹툴에서 온 로그 목록 (2026-12-05) ──
   12-05 망령 「디코에 올라오는 플레이 로그를 … 불러오기 버튼을 로그 정리기에」 · 「봇은 못 부를거 같은데」:
   봇 없이, 디코 첨부 파일의 「링크 복사」 주소를 붙여 넣거나(여러 줄 가능) 디코 창에서 파일을 끌어다 놓으면 받아서 로그 목록에 넣는다.
-  디코 CDN(cdn.discordapp.com)은 브라우저에서 바로 받아진다. 링크는 서명이 붙어 하루쯤 지나면 바뀌므로, 안 되면 디코에서 다시 복사. -->
+  디코 CDN(cdn.discordapp.com)은 브라우저에서 바로 받아진다. 링크는 서명이 붙어 하루쯤 지나면 바뀌므로, 안 되면 디코에서 다시 복사.
+  12-25 망령 「로그 등록할 때 로그방에도 파일 같이 올라가게」: 거꾸로 가는 길 — 방금 넣은 로그가 보관소에 처음 올라가면 원본 파일을 디코 로그방에도 올린다(roomSend). -->
 <style>
 .dcbox{margin-top:8px;padding:10px;border:1px dashed var(--line,#8886);border-radius:10px}
 .dcbox textarea{width:100%;min-height:64px;font-size:12.5px;font-family:ui-monospace,Consolas,monospace;box-sizing:border-box}
@@ -7263,6 +7265,7 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
         var raw = await res.text();
         var name = fileNameOf(url);
         var log = await addLog(raw, name.replace(/\.(html?|txt|log)$/i, ''));
+        roomSkip(log);
         if (log) added.push(log);
         else bad.push(name + ' — 대화를 찾지 못했어요');
       } catch (e) {
@@ -7291,6 +7294,7 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     var tt = /<title>([^<]+)<\/title>/i.exec(text);
     var name = ((h1 && h1[1]) || (tt && tt[1]) || '디코에서 붙여 넣은 로그').trim();
     var log = await addLog(text, name);
+    roomSkip(log);
     if (!log) {
       setStatus('붙여 넣은 글에서 대화를 찾지 못했어요. 글이 끝까지 복사됐는지 확인해 주세요.', true);
       return 0;
@@ -7546,6 +7550,49 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
       inboxRender(box, false);
     });
   }
+
+  /* 12-25 망령 「로그 등록할 때 로그방에도 파일 같이 올라가게」: 이 창에서 방금 넣은 로그의 원본을 쥐고 있다가,
+     보관소에 처음 올라가면(oremas-addon upload → MTL_LOGROOM.send) Edge Function log-room 으로 보낸다 — 서버가 그 캠페인의 로그방 웹후크로 파일을 붙여 올린다.
+     디코에서 받아 온 로그는 이미 로그방에 있으니 보내지 않는다(roomSkip). 옛 로그를 뒤늦게 올릴 때도 보내지 않는다(쥐고 있는 원본이 없다).
+     한 로그는 한 번만 가게 하는 것 · 로그방이 꺼진 캠페인을 거르는 것은 서버가 한다 */
+  var ROOM_KEEP = 30;
+  var roomRaw = new Map();
+  var addLogPlain = addLog;
+  addLog = async function (raw) {
+    var log = await addLogPlain.apply(this, arguments);
+    if (log && typeof raw === 'string') {
+      roomRaw.set(log.id, raw);
+      if (roomRaw.size > ROOM_KEEP) roomRaw.delete(roomRaw.keys().next().value);
+    }
+    return log;
+  };
+  function roomSkip(log) {
+    if (log) roomRaw.delete(log.id);
+  }
+  function roomFile(raw, title) {
+    var isHtml = /<!doctype html|<html[\s>]|<body[\s>]|<table[\s>]|<div[\s>]/i.test(raw.slice(0, 20000));
+    var name = String(title || '세션 로그').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) + (isHtml ? '.html' : '.txt');
+    return { name: name, blob: new Blob([raw], { type: isHtml ? 'text/html' : 'text/plain' }) };
+  }
+  async function roomSend(id, title) {
+    var raw = roomRaw.get(id);
+    if (raw == null || !window.MTL_DB) return;
+    roomRaw.delete(id);
+    var file = roomFile(raw, title);
+    var form = new FormData();
+    form.set('id', id);
+    form.set('name', file.name);
+    form.set('file', file.blob, file.name);
+    try {
+      var res = await fetch(window.MTL_DB.base + '/functions/v1/log-room', { method: 'POST', body: form });
+      var got = await res.json();
+      if (got.ok) toast(got.file ? '디스코드 로그방에도 파일을 올렸어요' : '디스코드 로그방에 알렸어요 (파일이 커서 글만)');
+      else if (got.why === 'fail' || got.why === 'error') toast('디스코드 로그방에 올리지 못했어요: ' + (got.message || ''));
+    } catch (e) {
+      console.warn('로그방 보내기', e);
+    }
+  }
+  window.MTL_LOGROOM = { send: roomSend };
 
   window.MTL_DISCORD = { links: discordLinks, load: loadDiscordLinks, host: DC_HOST };
   function buildAll() {

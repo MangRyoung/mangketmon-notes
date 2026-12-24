@@ -2425,7 +2425,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
     } catch (e) {}
   }
   /* 12-05: 다른 덧붙임(discord-addon 의 「웹툴에서 온 로그」)이 같은 DB 길을 쓰게 */
-  window.MTL_DB = { api, put, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
+  window.MTL_DB = { api, put, base: OM.url, upload: id => upload(id), stOf: id => CL.st.get(id), errOf: () => CL.err, ready: () => CL.ready };
   const UP = () => !!ls.get('mtl-cloud-up', false);
   /* 12-06 캠페인 범위(scope-addon): ?camp= 이면 보관소도 그 캠페인 것만 · 폴더 · 순서는 'tree:<camp>' */
   const SC = window.MTL_SCOPE || { camp: '', name: '' };
@@ -2559,6 +2559,7 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
       CL.idx.set(id, { u: data.updated, title: data.title });
       setSt(id, 'ok');
       pingNotes(data.camp, { t: 'mtlog', id, title: data.title, isNew });
+      if (isNew && window.MTL_LOGROOM) await window.MTL_LOGROOM.send(id, data.title);
     } catch (err) {
       CL.err = /57014/.test(err.message)
         ? '보관소가 이 로그를 시간 안에 받지 못했어요 (한 건이 너무 큼, 약 ' + Math.round(JSON.stringify(data).length / 1024) + 'KB). ' + err.message

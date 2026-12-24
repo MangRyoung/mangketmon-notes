@@ -472,6 +472,18 @@ window.NT_STORE = (() => {
       }
       return true;
     },
+    /* 12-25: 디스코드 로그방 설정 (patch_2026-12-25_로그방.sql) · 시험 보내기는 Edge Function log-room */
+    logHookGet: (camp, secret) => rpc('nt_log_hook_get', { p_camp: camp, p_secret: secret }),
+    logHookPut: (camp, secret, url, thread, on, all) =>
+      rpc('nt_log_hook_put', { p_camp: camp, p_secret: secret, p_url: url, p_thread: thread || '', p_on: !!on, p_all: !!all }),
+    async logHookTest(camp, secret) {
+      const res = await fetch(cfg().supabaseUrl + '/functions/v1/log-room', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ test: 1, camp, secret })
+      });
+      return res.json();
+    },
     /* 12-07: 웹툴 「정리기에도 올리기」 받은편지함 — 본문(html) 없이 이름표만 */
     async mtlogInbox() {
       const r = await sb()
@@ -836,6 +848,15 @@ window.NT_STORE = (() => {
     },
     async mtlogInbox() {
       return [];
+    },
+    async logHookGet() {
+      return { set: false, tail: '', thread: '', on: false, own: false };
+    },
+    async logHookPut() {
+      throw new Error('로그방은 Supabase 에 이어진 노트에서만 쓸 수 있어요');
+    },
+    async logHookTest() {
+      return { ok: false, why: 'nohook' };
     },
     async mtlogMeta() {
       return [
