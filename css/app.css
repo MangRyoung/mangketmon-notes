@@ -412,3 +412,8 @@ table.t th{background:#000;font-family:var(--lab);font-weight:400;letter-spacing
 .ntcut:focus-visible {
   opacity: 1;
 }
+
+/* 12-25 업로더 탭(js/up_ui.js): 본문의 빈 자리 위에 겹쳐 놓는 액자 */
+.upslot{min-height:520px}
+.upwin{position:fixed;z-index:3}
+.upwin iframe{display:block;width:100%;height:100%;border:0;border-radius:12px;background:transparent}
