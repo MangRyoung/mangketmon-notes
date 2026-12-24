@@ -144,7 +144,7 @@
     return ymd(r.created);
   }
   /* 정리기 주소: 이 저장소의 logtool/ — 이 캠페인 범위(?camp=) · 캠페인 이름(cn) · 열 로그(view) */
-  const LOGV = '20261223e'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
+  const LOGV = '20261225a'; /* 로그 정리기 판 (logtool/ 을 고치면 올린다 — 캐시 깨기) */
   const toolUrl = id => {
     const q = new URLSearchParams({ camp: N().ST.camp || '', cn: (N().ST.campInfo || {}).name || '', v: LOGV });
     if (id) q.set('view', id);
@@ -676,7 +676,7 @@
       .join('');
     const loose = C.rows.some(r => !r.camp);
     const gmBtns = G
-      ? `<button class="btn sm" data-lg="new" title="보관소와 상관없이 여기서 직접 기록을 쓴다">＋ 기록</button>${(d.logDel || []).length ? `<button class="btn sm ghost" data-lg="undel" title="목록에서 뺀 보관소 로그 되살리기">🗑 뺀 것 ${(d.logDel || []).length}</button>` : ''}${loose ? `<button class="btn sm ghost" data-lg="folders" title="캠페인이 정해지지 않은 옛 로그 중 이 캠페인 폴더 고르기">📁 옛 폴더</button>` : ''}${N().MOD.logsAuto.button()}<button class="btn sm pri" data-lg="tool" title="로그 넣기 · 정리 · 보관소 올리기 (정리기 전체 화면)">📝 로그 정리기</button>`
+      ? `<button class="btn sm" data-lg="new" title="보관소와 상관없이 여기서 직접 기록을 쓴다">＋ 기록</button>${(d.logDel || []).length ? `<button class="btn sm ghost" data-lg="undel" title="목록에서 뺀 보관소 로그 되살리기">🗑 뺀 것 ${(d.logDel || []).length}</button>` : ''}${loose ? `<button class="btn sm ghost" data-lg="folders" title="캠페인이 정해지지 않은 옛 로그 중 이 캠페인 폴더 고르기">📁 옛 폴더</button>` : ''}${N().MOD.logsAuto.button()}${N().MOD.logsRoom.button()}<button class="btn sm pri" data-lg="tool" title="로그 넣기 · 정리 · 보관소 올리기 (정리기 전체 화면)">📝 로그 정리기</button>`
       : '';
     el.innerHTML = `<div class="toolbar lg-tb"><h2>로그</h2><span class="note">${all.length}개${C.err ? ` · <span style="color:var(--red2)">${esc(C.err)}</span>` : ''}</span>
    <input type="search" id="lgQ" placeholder="제목 · 등장인물 · 태그 찾기" value="${esc(U.q)}"><select id="lgSort" title="늘어놓는 차례">${SORTS.map(([v, l]) => `<option value="${v}" ${sortGet() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm ghost" data-lgfx="new" title="새 폴더 — 카드를 끌어다 놓아 넣어요">＋ 폴더</button><button class="btn sm ghost" data-lgfx="view" title="카드 크기 · 요약 · 등장인물 얼굴 · 로그 창 꾸미기">⚙ 보기 설정</button>${!G && layRead() && camp().logLay ? '<button class="btn sm ghost" data-lgfx="follow" title="이 브라우저에서 바꾼 정리를 버리고 GM 의 폴더 · 순서로 돌아간다">↺ GM 정리 따르기</button>' : ''}<span class="sp"></span>${gmBtns}<button class="btn xs ghost" data-lg="reload" title="보관소 다시 읽기">↻</button></div>
@@ -1159,6 +1159,7 @@
     if (!N().gm()) return;
     if (k === 'inbox') return inboxImport(b);
     if (k === 'tidy') return N().MOD.logsAuto.open();
+    if (k === 'room') return N().MOD.logsRoom.open();
     if (k === 'new' || k === 'edit') return edit(k === 'new' ? '' : id);
     if (k === 'del') {
       const own = !!N().doc('logs', id) && !String(id).startsWith('mt_');
