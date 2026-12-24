@@ -281,7 +281,11 @@ table.t th{background:#000;font-family:var(--lab);font-weight:400;letter-spacing
   flex-basis: 100%;
   font-size: 13px;
 }
-.ntinpop > button {
+.ntinpop > span {
+  position: relative;
+  display: block;
+}
+.ntinpop > span > button:first-child {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -294,8 +298,28 @@ table.t th{background:#000;font-family:var(--lab);font-weight:400;letter-spacing
   color: inherit;
   cursor: pointer;
 }
-.ntinpop > button:hover {
+.ntinpop > span.fit > button:first-child {
+  border-color: var(--red, #e4002b);
+  font-weight: 700;
+}
+.ntinpop > span > button:first-child:hover,
+.ntinpop > span > button:first-child:focus-visible {
   border-color: var(--fg);
+}
+.ntinpop .drop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 11px;
+  line-height: 20px;
+  cursor: pointer;
 }
 .ntinpop img {
   width: 86px;
@@ -307,6 +331,58 @@ table.t th{background:#000;font-family:var(--lab);font-weight:400;letter-spacing
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 11px;
+}
+.ntinrow {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+.ntinrow img {
+  height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: repeating-conic-gradient(#8882 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+}
+.ntinlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
+}
+.ntinwho {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.ntinwho:hover,
+.ntinwho:focus-visible {
+  border-color: var(--fg);
+}
+.ntinwho .face {
+  grid-row: 1 / 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--panel2, #242424) center / cover;
+}
+.ntinwho b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntinwho small {
+  color: var(--mute);
   font-size: 11px;
 }
 .sgsong {
