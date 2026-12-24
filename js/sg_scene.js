@@ -89,6 +89,25 @@
         }
       })
     );
+    paintSongs(pane);
+  }
+  /* 12-25 망령 「4판 제작기, 세션 노트에 업로더에 있는 기능들 이식하자」: 드롭박스 업로더가 보내 둔 곡(받은 곡)을 BGM 칸에 — 고르면 주소와 곡 이름이 채워진다 */
+  async function paintSongs(pane) {
+    const list = window.NT_PICIN ? await window.NT_PICIN.songs() : [];
+    if (!list.length || !pane.isConnected) return;
+    pane.querySelectorAll('[data-scrow]').forEach(rowEl => {
+      const pick = document.createElement('select');
+      pick.className = 'sgsong';
+      pick.title = '드롭박스 업로더에서 「웹툴로」 보낸 곡';
+      pick.append(new Option(`받은 곡 ${list.length} — 골라 넣기`, ''), ...list.map((x, k) => new Option(x.title, String(k))));
+      pick.onchange = () => {
+        const song = list[+pick.value];
+        if (!song) return;
+        Object.assign(draftOf(U.sel).rows[+rowEl.dataset.scrow], { bgm: song.url, bgmTitle: song.title });
+        paint();
+      };
+      rowEl.querySelector('[data-rf$="|bgm"]').after(pick);
+    });
   }
   function render(el) {
     if (!N().gm()) {

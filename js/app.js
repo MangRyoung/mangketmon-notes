@@ -1260,7 +1260,10 @@ window.NT = (() => {
         give(fs);
       }
     });
-    if (!accept || accept === 'image/*') cutButton(el, give, multi);
+    if (!accept || accept === 'image/*') {
+      cutButton(el, give, multi);
+      if (window.NT_PICIN) window.NT_PICIN.badge(el, give);
+    }
   }
 
   /* ----- 주소 · 비밀구 ----- */
