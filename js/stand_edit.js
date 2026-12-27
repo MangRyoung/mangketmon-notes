@@ -4,134 +4,114 @@
 'use strict';
 window.NT_STAND = (() => {
   const N = () => window.NT;
+  const SO = () => window.OM_STANDS; /* 순서 · 복장 — 제작기 저장소의 js/stands.js 를 그대로 */
   const { esc } = window.NT;
   const html = () =>
-    '<div class="updz idstdz" data-stdz><b>＋ 스탠딩 · 표정 그림 올리기</b><span>여러 장 한 번에 끌어 놓기 · 누르기 — 예: 기본.png · 웃음.png · 화남.png</span></div><div class="idst" data-stbox></div>';
+    '<div class="updz idstdz" data-stdz><b>＋ 스탠딩 · 표정 그림 올리기</b><span>여러 장 한 번에 끌어 놓기 · 누르기 — 예: 기본.png · 웃음.png · 화남.png</span></div><div data-stbox></div>';
+  const KINDS = [
+    ['', '모양 자동'],
+    ['stand', '스탠딩'],
+    ['portrait', '초상 틀']
+  ];
+  const kindOptions = kind => KINDS.map(([v, n]) => `<option value="${v}" ${(kind || '') === v ? 'selected' : ''}>${n}</option>`).join('');
+  function cardHtml(key, state, s, i) {
+    const on = i === state.active;
+    return `<div class="idsc ${on ? 'on' : ''}" ${SO().cardAttr(key, state, i)}><button type="button" class="idscp" data-ofpic data-sdef="${i}" title="눌러서 기본 표정으로"><img src="${esc(s.src)}" alt="" loading="lazy">${on ? '<span class="idscb">★ 기본</span>' : ''}</button>
+   ${SO().tools(key, state, i)}
+   <input type="text" data-slab="${i}" value="${esc(s.label || '')}" placeholder="표정 이름" aria-label="표정 이름">
+   <div class="idscf"><select data-skind="${i}" title="웹툴 무대에 서는 모양">${kindOptions(s.kind)}</select><input type="number" data-spt="${i}" value="${+s.point || 0}" title="보정 — 위로 올릴 px (음수면 내림)" aria-label="보정"><button type="button" class="btn xs ghost danger" data-sdel="${i}" aria-label="지우기">×</button></div></div>`;
+  }
+  /* 저장할 모양으로: 그림 주소가 있는 칸만, 아는 값만 */
+  const clean = stands =>
+    stands
+      .filter(x => x && /^https?:\/\//.test(String(x.src || '')))
+      .map(x => {
+        const label = String(x.label || '기본')
+          .trim()
+          .slice(0, 40);
+        return Object.assign({ label: label || '기본', src: x.src, point: +x.point || 0 }, x.kind ? { kind: x.kind } : {}, SO().extra(x));
+      });
+  /* 여러 장 올리기 — 보고 있는 복장으로 들어간다. 올린 뒤의 {stands, active} 를 돌려준다 */
+  async function uploadAll(files, id, key, getState) {
+    let add = 0;
+    let rep = 0;
+    let bad = 0;
+    let state = getState();
+    for (const f of files) {
+      if (f.size > 5 * 1024 * 1024) {
+        bad++;
+        continue;
+      }
+      try {
+        N().toast('올리는 중… ' + f.name);
+        const src = await N().DBS().uploadImage(`stands/${id}`, f);
+        const label = (f.name || '').replace(/\.[^.]+$/, '').trim() || '기본';
+        state = SO().put(state, { label: label.slice(0, 40), src, point: 0 }, SO().uploadTo(key, state));
+        if (state.rep) rep++;
+        else add++;
+      } catch (x) {
+        bad++;
+      }
+    }
+    N().toast(`스탠딩 ${add}장 추가${rep ? ` · ${rep}장 교체` : ''}${bad ? ` · ${bad}장 실패(5MB 넘거나 오류)` : ''} — 저장을 눌러야 들어가요`);
+    return state;
+  }
   function mount(o) {
     const id = o.id;
+    const key = 'nt:' + id;
     const stands = JSON.parse(JSON.stringify(Array.isArray(o.stands) ? o.stands : []));
-    let sAct = Math.max(0, Math.min(stands.length - 1, +o.active || 0));
-    let stCh = false;
-    const stBox = o.box;
-    const stDraw = () => {
-      if (!stBox) return;
-      if (o.count) o.count.textContent = stands.length || '';
-      stBox.innerHTML = stands.length
-        ? stands
-            .map(
-              (
-                s2,
-                i
-              ) => `<div class="idsc ${i === sAct ? 'on' : ''}" data-si="${i}"><button type="button" class="idscp" data-sdef="${i}" title="눌러서 기본 표정으로"><img src="${esc(s2.src)}" alt="" loading="lazy">${i === sAct ? '<span class="idscb">★ 기본</span>' : ''}</button>
-   <input type="text" data-slab="${i}" value="${esc(s2.label || '')}" placeholder="표정 이름" aria-label="표정 이름">
-   <div class="idscf"><select data-skind="${i}" title="웹툴 무대에 서는 모양">${[
-     ['', '모양 자동'],
-     ['stand', '스탠딩'],
-     ['portrait', '초상 틀']
-   ]
-     .map(([v, n]) => `<option value="${v}" ${(s2.kind || '') === v ? 'selected' : ''}>${n}</option>`)
-     .join(
-       ''
-     )}</select><input type="number" data-spt="${i}" value="${+s2.point || 0}" title="보정 — 위로 올릴 px (음수면 내림)" aria-label="보정"><button type="button" class="btn xs ghost danger" data-sdel="${i}" aria-label="지우기">×</button></div></div>`
-            )
-            .join('')
+    let state = { stands, active: Math.max(0, Math.min(stands.length - 1, +o.active || 0)) };
+    let touched = false;
+    const box = o.box;
+    const draw = () => {
+      if (o.count) o.count.textContent = state.stands.length || '';
+      box.innerHTML = state.stands.length
+        ? `${SO().bar(key, state)}<div class="idst">${SO().grid(key, state, (s, i) => cardHtml(key, state, s, i))}</div>`
         : '<div class="small dim" style="padding:8px 2px">아직 없어요 — 없으면 웹툴은 사진(초상)으로 세워요.</div>';
     };
-    if (stBox) {
-      stDraw();
-      N().bindDrop(
-        o.dz,
-        async fs => {
-          let add = 0,
-            rep = 0,
-            bad = 0;
-          for (const f of fs) {
-            if (f.size > 5 * 1024 * 1024) {
-              bad++;
-              continue;
-            }
-            try {
-              N().toast('올리는 중… ' + f.name);
-              const u = await N().DBS().uploadImage(`stands/${id}`, f);
-              const label = (f.name || '').replace(/\.[^.]+$/, '').trim() || '기본';
-              const e = stands.find(x => (x.label || '') === label);
-              if (e) {
-                e.src = u;
-                rep++;
-              } else {
-                stands.push({ label: label.slice(0, 40), src: u, point: 0 });
-                add++;
-              }
-            } catch (x) {
-              bad++;
-            }
-          }
-          stCh = true;
-          stDraw();
-          N().toast(`스탠딩 ${add}장 추가${rep ? ` · ${rep}장 교체` : ''}${bad ? ` · ${bad}장 실패(5MB 넘거나 오류)` : ''} — 저장을 눌러야 들어가요`);
-        },
-        true,
-        'image/png,image/webp,image/gif,image/jpeg'
-      );
-      stBox.addEventListener('click', e => {
-        const d = e.target.closest('[data-sdef]');
-        if (d) {
-          sAct = +d.dataset.sdef;
-          stCh = true;
-          stDraw();
-          return;
-        }
-        const x = e.target.closest('[data-sdel]');
-        if (x) {
-          const i = +x.dataset.sdel;
-          stands.splice(i, 1);
-          if (sAct > i || sAct >= stands.length) sAct = Math.max(0, sAct - 1);
-          stCh = true;
-          stDraw();
-        }
+    /* 다시 그려도 보던 자리가 그대로이게 */
+    const redraw = () => {
+      const top = (box.querySelector('.idst') || {}).scrollTop || 0;
+      draw();
+      const grid = box.querySelector('.idst');
+      if (grid) grid.scrollTop = top;
+    };
+    const change = next => {
+      state = { stands: next.stands, active: next.active };
+      touched = true;
+      redraw();
+    };
+    const setValue = (i, value) => {
+      Object.assign(state.stands[i], value);
+      touched = true;
+    };
+    if (box) {
+      SO().forget(key);
+      draw();
+      N().bindDrop(o.dz, async files => change(await uploadAll(files, id, key, () => state)), true, 'image/png,image/webp,image/gif,image/jpeg');
+      SO().bind(box, { key, get: () => state, set: change, redraw, toast: t => N().toast(t) });
+      box.addEventListener('click', e => {
+        const pic = e.target.closest('[data-sdef]');
+        if (pic) return change({ stands: state.stands, active: +pic.dataset.sdef });
+        const del = e.target.closest('[data-sdel]');
+        if (del) change(SO().remove(state, +del.dataset.sdel));
       });
-      stBox.addEventListener('input', e => {
-        const t2 = e.target;
-        if (t2.dataset.slab != null) {
-          stands[+t2.dataset.slab].label = t2.value.slice(0, 40);
-          stCh = true;
-        } else if (t2.dataset.spt != null) {
-          stands[+t2.dataset.spt].point = +t2.value || 0;
-          stCh = true;
-        }
+      box.addEventListener('input', e => {
+        const { slab, spt } = e.target.dataset;
+        if (slab != null) setValue(+slab, { label: e.target.value.slice(0, 40) });
+        else if (spt != null) setValue(+spt, { point: +e.target.value || 0 });
       });
-      stBox.addEventListener('change', e => {
-        const t2 = e.target;
-        if (t2.dataset.skind != null) {
-          const s2 = stands[+t2.dataset.skind];
-          if (t2.value) s2.kind = t2.value;
-          else delete s2.kind;
-          stCh = true;
-        }
+      box.addEventListener('change', e => {
+        const { skind } = e.target.dataset;
+        if (skind != null) setValue(+skind, { kind: e.target.value });
       });
     }
-    const cleanSt = () =>
-      stands
-        .filter(x => x && /^https?:\/\//.test(String(x.src || '')))
-        .map(x =>
-          Object.assign(
-            {
-              label:
-                String(x.label || '기본')
-                  .trim()
-                  .slice(0, 40) || '기본',
-              src: x.src,
-              point: +x.point || 0
-            },
-            x.kind ? { kind: x.kind } : {}
-          )
-        );
     return {
       get: () => {
-        const list = cleanSt();
-        return { stands: list, active: Math.max(0, Math.min(list.length - 1, sAct)) };
+        const list = clean(state.stands);
+        return { stands: list, active: Math.max(0, Math.min(list.length - 1, state.active)) };
       },
-      changed: () => stCh
+      changed: () => touched
     };
   }
   return { html, mount };

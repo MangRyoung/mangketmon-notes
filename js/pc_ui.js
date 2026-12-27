@@ -2309,7 +2309,7 @@
      ${tk ? '<p class="small dim" style="margin:6px 0 0">이름 · 사진 · 자질은 제작기 트레이너에도 같이 저장돼요.</p>' : ''}
     </div>
     <div class="idpane" data-pane="stand" hidden>${`<p class="small dim" style="margin:0 0 8px">웹툴(오레마스) 무대에 서는 그림이에요 — ${tk ? '제작기 「스탠딩」과 같은 칸이라 웹툴 명단의 「제작기 동기화」 때 넘어가요.' : '제작기에 없는 노트 전용 시트라 이 시트에 저장돼요. 웹툴 「인물 관리 → 📓 노트에서」로 가져가요.'} <b>파일 이름이 표정 이름</b>이 되고, 같은 이름이면 그림만 바뀌어요. ★ = 기본 표정. 투명 PNG 그대로 올라가요 (5MB 까지).</p>
-     <div class="updz idstdz" id="idStDz"><b>＋ 스탠딩 · 표정 그림 올리기</b><span>여러 장 한 번에 끌어 놓기 · 누르기 — 예: 기본.png · 웃음.png · 화남.png</span></div><div class="idst" id="idSt"></div>`}</div>
+     <div class="updz idstdz" id="idStDz"><b>＋ 스탠딩 · 표정 그림 올리기</b><span>여러 장 한 번에 끌어 놓기 · 누르기 — 예: 기본.png · 웃음.png · 화남.png</span></div><div id="idSt"></div>`}</div>
     <div class="row" style="margin-top:12px"><span class="small dim" id="idMsg"></span><span class="sp"></span><button class="btn pri" id="idOk">저장</button></div>`,
         'idedm'
       );
