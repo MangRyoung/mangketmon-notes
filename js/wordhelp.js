@@ -26,7 +26,7 @@ window.NT_WORD = (() => {
     const one = src =>
       new Promise(res => {
         const s = document.createElement('script');
-        s.src = base() + src + '?v=202612280740ws';
+        s.src = base() + src + '?v=202612280904id';
         s.onload = () => res(true);
         s.onerror = () => res(false);
         document.head.appendChild(s);
