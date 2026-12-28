@@ -5,7 +5,7 @@
 'use strict';
 (() => {
   const N = () => window.NT;
-  const PAGE = '/oremas/cutter/index.html?tool=notes&v=202612281650mk';
+  const PAGE = '/oremas/cutter/index.html?tool=notes&v=202612281720rt';
   let box = null;
   const light = () => document.documentElement.hasAttribute('data-lt');
 
