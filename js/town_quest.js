@@ -183,11 +183,15 @@
       if (opened.length) lines.push(`새 빈터가 열렸다: ${opened.join(', ')}`);
       T().addLog(d, d.day || 1, d.ph || 0, lines);
     });
-    if (ok)
-      N().toast(paid ? '대가를 치르고 끝냈어요' : '퀘스트를 끝냈어요', {
-        undo: () => N().put('town', t.id, before, null, { force: true }),
-        ms: 8000
-      });
+    if (!ok) return;
+    const arma = await T().armaSync();
+    N().toast((paid ? '대가를 치르고 끝냈어요' : '퀘스트를 끝냈어요') + arma.say, {
+      undo: () => {
+        arma.back();
+        N().put('town', t.id, before, null, { force: true });
+      },
+      ms: 8000
+    });
   }
   const ACT = {
     who: (t, id, v) => {

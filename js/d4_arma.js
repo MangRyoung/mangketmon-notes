@@ -261,7 +261,10 @@
       .catch(() => {});
   }
   const kindName = d => (kindOf ? kindOf(d.el).n : '');
-  const kindTag = d => (kindOf ? `<span class="d4ar-p" style="background:${esc(kindOf(d.el).c)}">${esc(kindName(d))}</span>` : part(partOf(d.el)));
+  const kindTag = d =>
+    kindOf
+      ? `<span class="d4ar-p" style="background:${esc(kindOf(d.el).c)}">${esc(kindName(d))}</span>`
+      : part((d.el.sp || {})['분류'] || partOf(d.el));
   function kindRow() {
     if (!kindOf) return '';
     const seen = {};
@@ -295,6 +298,7 @@
       +sp['슬롯'] === 1 || sp['슬롯'] == null ? '' : '슬롯 ' + sp['슬롯'],
       sp['Level'] ? sp['Level'] + '레벨부터' : '',
       sp['장비 조건'] ? '조건: ' + sp['장비 조건'] : '',
+      sp['얻는 길'] === '보상' ? '보상 전용' : '',
       U.scope === 'camp' && d.set ? '' : setName(d.set)
     ].filter(Boolean);
     const w = who[d.id] || [];
@@ -350,27 +354,35 @@
     el.addEventListener('click', e => click(e));
   }
   /* 고치는 칸은 제작기 js/arma.js 의 것 하나(D4ENotes.armaEdit) — 노트 창 안에 그리고, 저장 · 검사 · 그림 올리기도 제작기가 한다 */
-  async function editOpen(id, copy) {
+  function editOpen(id, copy) {
     const d = id ? M.list.find(x => x.id === id) : null;
-    const el = d ? JSON.parse(JSON.stringify(d.el)) : null;
+    const el = d ? clone(d.el) : null;
     if (el && copy) {
       el.id = '';
       el.n += ' (복제)';
     }
+    return editBox(el, d ? d.set : null, async out => {
+      N().toast(out ? `「${out.n}」를 저장했어요` : '지웠어요');
+      N().render();
+    });
+  }
+  const clone = x => JSON.parse(JSON.stringify(x));
+  /* el = 고칠 것(없으면 빈 칸), set = 이미 있는 것의 세팅(새것이면 null), saved(저장한 것 | null 지움) — 목록을 다시 받은 뒤 부른다 */
+  async function editBox(el, set, saved) {
+    const isNew = set == null;
     /* 12-19 망령 「아르마 고치기는 UI 꼬라지가 이것 밖에 안돼?」: 머리(제목 · 공통 · 닫기) · 미리 보기 카드 · 칸 묶음은 제작기의 고치기 창 그대로 */
     const md = N().openModal(`<div class="d4ared" data-ed><p class="dim">고치는 칸을 여는 중…</p></div>`, 'd4arm');
     try {
       const api = await window.NT_D4F.api();
       const box = $('[data-ed]', md);
       api.armaEdit(box, el, {
-        set: d ? d.set : U.scope === 'common' ? '' : D().campSet(),
-        common: d ? !d.set : U.scope === 'common',
+        set: isNew ? (U.scope === 'common' ? '' : D().campSet()) : set,
+        common: isNew ? U.scope === 'common' : !set,
         trusted: N().gm(),
         close: () => N().closeModal(true),
         saved: async out => {
-          N().toast(out ? `「${out.n}」를 저장했어요` : '지웠어요');
           await load(true);
-          N().render();
+          saved(out);
         }
       });
     } catch (e) {
@@ -431,6 +443,39 @@
       N().toast('지우지 못했어요: ' + e.message);
     }
   }
+  /* ----- 대장간(js/d4_craft.js)이 쓰는 것 ----- */
+  /* 보상 전용 = 제작기 D4EArma.isReward: PL 의 고르기 목록에 안 나오고, 받은 사람의 가방에만 있다 */
+  const rewardBlank = () => ({
+    id: '',
+    n: '',
+    t: 'Magic Item',
+    src: ['아르마'],
+    sp: { 'Magic Item Type': 'Arma', '부위': '', '슬롯': '1', '얻는 길': '보상' },
+    r: [],
+    pick: [],
+    fl: ''
+  });
+  /* 강화판의 바탕: 베껴서 이름만 「이름 +1」(이미 +N 이면 +N+1) */
+  function upgradeOf(el) {
+    const out = clone(el);
+    const m = /^(.*?)\s*\+(\d+)$/.exec(out.n);
+    out.id = '';
+    out.n = m ? `${m[1]} +${+m[2] + 1}` : out.n + ' +1';
+    out.sp['얻는 길'] = '보상';
+    return out;
+  }
+  const craftApi = {
+    ready: () => !!M.list,
+    load,
+    find: id => (M.list || []).find(x => x.id === id),
+    camp: () => (M.list || []).filter(d => !d.set || d.set === D().campSet()),
+    make: (el, saved) => editBox(el, null, saved),
+    effect,
+    pic,
+    kindTag,
+    rewardBlank,
+    upgradeOf
+  };
   /* 시트 · 자료 탭 화면이 부른다: 눌린 것이 아르마 단추면 true */
   function click(e) {
     const b = e.target.closest('[data-ar]');
@@ -460,5 +505,5 @@
     N().render();
   });
   N().MOD.d4arma = { render };
-  window.NT_D4ARMA = { wornBox, chips, click };
+  window.NT_D4ARMA = Object.assign({ wornBox, chips, click }, craftApi);
 })();

@@ -29,6 +29,8 @@
     dgs: '던전',
     town: '마을',
     d4loot: '보물',
+    d4mats: '재료',
+    d4recipe: '아르마 도안',
     sgshow: 'GM 이 보여 준 것'
   };
   const nameOf = (kind, id, d) => {
@@ -36,6 +38,8 @@
     if (kind === 'ents') return d.title;
     if (kind === 'town') return d.name || '마을';
     if (kind === 'd4loot') return d.n || '금화';
+    if (kind === 'd4mats') return '재료 주머니';
+    if (kind === 'd4recipe') return d.resN || '아르마 도안';
     if (kind === 'sgshow')
       return [...(d.prizes || []), ...(d.enigmas || [])]
         .map(row => row.n)
@@ -77,6 +81,7 @@
       const d = N().data('plan', id) || {};
       return { kind: d.t === 'sess' ? 'sess' : 'plan', id };
     }
+    if (kind === 'd4mats' || kind === 'd4recipe') return { kind: 'tab', id: 'd4loot' };
     if (kind === 'town' || kind === 'd4loot' || kind === 'sgshow') return { kind: 'tab', id: kind };
     if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };

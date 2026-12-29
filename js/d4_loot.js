@@ -1,13 +1,15 @@
 /* ---------- D&D 4판 보물 (12-16 망령 「디자인이랑 기능은 전체적으로 4판에 맞춰 손보도록」) ----------
    화면 d4loot: GM 이 놓아둘 보물을 미리 적어 두고, 파티가 얻으면 「얻음」으로 넘긴다.
-   kind 'd4loot' {n 이름, t 'item'|'gold'|'etc', lv 물품 레벨, gp 금화, d 설명, where 있는 곳, to 가진 사람(pc id), got 얻은 때, order}
+   kind 'd4loot' {n 이름, t 'item'|'arma'|'gold'|'etc', lv 물품 레벨, gp 금화, d 설명, where 있는 곳, to 가진 사람(pc id), got 얻은 때, order}
    아직 안 얻은 것은 공개 설정 「GM만」, 얻은 것은 「모두」 — PL 에게는 얻은 것만 간다. */
 'use strict';
 (() => {
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
+  const CRAFT = () => window.NT_D4CRAFT; /* 재료 · 대장간 두 칸(js/d4_craft.js) */
   const KINDS = [
     ['item', '마법 물품'],
+    ['arma', '아르마'],
     ['gold', '금화'],
     ['etc', '그 밖']
   ];
@@ -36,8 +38,10 @@
     const rest = L.filter(x => !x.got);
     const G = N().gm();
     el.innerHTML = `<div class="toolbar"><h2>보물</h2><span class="note">얻은 금화 ${gold(got).toLocaleString()} gp · 물품 ${got.filter(x => x.t === 'item').length}개</span><span class="sp"></span>${G ? '<button type="button" class="btn sm pri" data-l="new">＋ 보물</button>' : ''}</div>
-   <div class="d4cols even">${G ? `<div>${listHtml('놓아둔 보물 <span class="visb gm">🔒 GM</span>', rest, '조우나 장소에 숨겨 둘 보물을 적어 두세요. 얻기 전까지 PL 에게는 보이지 않아요.')}</div>` : ''}<div>${listHtml('얻은 보물', got, '아직 얻은 보물이 없어요.')}</div></div>`;
+   <div class="d4cols even">${G ? `<div>${listHtml('놓아둔 보물 <span class="visb gm">🔒 GM</span>', rest, '조우나 장소에 숨겨 둘 보물을 적어 두세요. 얻기 전까지 PL 에게는 보이지 않아요.')}</div>` : ''}<div>${listHtml('얻은 보물', got, '아직 얻은 보물이 없어요.')}</div></div>${CRAFT().html()}`;
+    el.addEventListener('submit', e => CRAFT().submit(e));
     el.addEventListener('click', e => {
+      if (CRAFT().click(e)) return;
       const b = e.target.closest('[data-l]');
       if (!b) return;
       const id = (b.closest('[data-id]') || { dataset: {} }).dataset.id;

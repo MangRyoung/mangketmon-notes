@@ -252,6 +252,9 @@
      }).join('') || '<small class="dim">PC 시트나 동행이 생기면 여기에 얼굴이 떠요.</small>'
    }</div></article>`;
   }
+  /* 12-29 망령 「마을 성장 보상은 아르마 강화/추가로 할 것 같아」: 그 단계에서 열리는 아르마 도안(js/d4_craft.js). 4판이 아니면 도안이 없어 빈 글 */
+  const armaAt = (f, lv) => (window.NT_D4CRAFT ? window.NT_D4CRAFT.stageHtml(f.id, lv) : '');
+  const armaSync = async () => (window.NT_D4CRAFT ? window.NT_D4CRAFT.sync() : { say: '', back: async () => {} });
   function facHtml(t, f) {
     const L = levels(f);
     const lv = f.lv || 0;
@@ -265,7 +268,7 @@
           )
           .join('')}</div>`
       : '';
-    return `<section class="tw-fac"><h4>${esc(f.n)} ${pips(lv, L.length)}${N().gm() ? `<span class="tw-res" title="손으로 올리고 내리기">${step('fac', f.id, lv)}</span>` : ''}</h4>${f.d ? `<p>${esc(f.d)}</p>` : ''}${shut}${pics}<ol>${L.map((x, i) => `<li class="${i < lv ? 'on' : ''}">${esc(x.d)}${i >= lv && x.cost ? ` <small>${esc(x.cost)}</small>` : ''}</li>`).join('')}</ol></section>`;
+    return `<section class="tw-fac"><h4>${esc(f.n)} ${pips(lv, L.length)}${N().gm() ? `<span class="tw-res" title="손으로 올리고 내리기">${step('fac', f.id, lv)}</span>` : ''}</h4>${f.d ? `<p>${esc(f.d)}</p>` : ''}${shut}${pics}<ol>${L.map((x, i) => `<li class="${i < lv ? 'on' : ''}">${esc(x.d)}${i >= lv && x.cost ? ` <small>${esc(x.cost)}</small>` : ''}${armaAt(f, i + 1)}</li>`).join('')}</ol></section>`;
   }
   const bondHtml = b =>
     `<div class="tw-bond">${face(b)}<div><b>${esc(b.n)}</b>${pips(b.v || 0, b.max || 5)}${b.d ? `<p>${esc(b.d)}</p>` : ''}</div>${N().gm() ? `<span class="tw-res">${step('bond', b.id, b.v || 0)}</span>` : ''}</div>`;
@@ -436,6 +439,10 @@
       }
       x.v = Math.max(0, Math.min(kind === 'res' ? 9999 : x.max || 5, (x.v || 0) + by));
     });
+    if (kind === 'fac' && by > 0) {
+      const arma = await armaSync();
+      if (arma.say) N().toast('시설이 자랐어요' + arma.say, { undo: () => arma.back(), undoLabel: '도안은 가려 두기', ms: 8000 });
+    }
   }
   function addLog(d, day, ph, lines) {
     if (!lines.length) return;
@@ -585,7 +592,8 @@
     U.spot = '';
     U.tab = 'today';
     N().render();
-    N().toast('시간이 지났어요', { undo: () => N().put('town', t.id, before, null, { force: true }), ms: 8000 });
+    const arma = await armaSync();
+    N().toast('시간이 지났어요' + arma.say, { undo: () => arma.back() && N().put('town', t.id, before, null, { force: true }), ms: 8000 });
   }
 
   /* ----- 누르기 ----- */
@@ -674,6 +682,7 @@
     folks,
     face,
     addLog,
+    armaSync,
     spend,
     signDrop
   };

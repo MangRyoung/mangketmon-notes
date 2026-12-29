@@ -263,3 +263,29 @@ html[data-vt="d4"] :is(.d4ared,.d4arv) :is(.ar-ed,.arc){--a-card:var(--panel);--
 .d4ared button.ghost{background:transparent;color:var(--fg2)}.d4ared [data-ar-save]{background:#a3323b!important;border-color:#c25a61!important;color:#fff!important;padding:6px 20px!important}
 .d4ared .mtx{border:0;background:none;color:var(--fg2);font-size:22px;cursor:pointer}
 .modal.d4arvm{width:min(560px,96vw)}.d4arv-ac{display:flex;gap:6px;align-items:center;margin-top:12px}.d4arv-ac .sp{flex:1}.d4ar-nm{cursor:pointer}.d4ar-nm:hover{text-decoration:underline}
+/* 12-29 재료 · 대장간 (js/d4_craft.js) */
+.d4cf-mats{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.d4cf-mats li{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:3px 5px 3px 11px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);font-size:14px}
+.d4cf-mats b{font-weight:600}.d4cf-mats em{min-width:1.4em;padding:0 5px;border-radius:3px;background:#8a5a22;color:#fff;font-style:normal;font-weight:700;text-align:center}
+.d4cf-mats .btn{min-width:28px;padding:2px 0;justify-content:center}
+.d4cf-add{display:flex;gap:6px;max-width:560px}.d4cf-add input{flex:1;min-width:0}
+.d4cf-g{margin:14px 0 6px;font-size:14px}.d4box>h3+.d4cf-g{margin-top:0}.d4cf-g small{font-weight:400;color:var(--mute)}
+.d4cfs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr));gap:8px}
+.d4cf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--line2);border-radius:5px}
+.d4cf.ok{border-left-color:#4f9a63}.d4cf.off>:not(.ac){opacity:.62}
+.d4cf-i{width:56px;height:56px;border-radius:6px;object-fit:cover;border:1px solid var(--line2)}.d4cf>.bd:first-child{grid-column:1/3}
+.d4cf h4{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0;font-size:15px}
+.d4cf .kd{padding:2px 7px;border-radius:3px;font-size:12px;font-weight:600;color:#fff;background:#3f7a52}.d4cf .kd.up{background:#7a4f9a}
+.d4cf small{color:var(--mute)}.d4cf p{margin:4px 0 0;font-size:13.5px;color:var(--fg2)}.d4cf p.fl{color:var(--mute);font-size:13px}
+.d4cf .need{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.d4cf .need span{padding:2px 8px;border:1px solid var(--line2);border-radius:4px;font-size:13px}.d4cf .need .ok{border-color:#4f9a63}.d4cf .need .no{border-color:#c25a61;border-style:dashed}
+.d4cf .need .lim{border-color:transparent;color:var(--mute)}
+.d4cf .ac{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:180px}
+.d4cf-warn{margin:0 0 6px;padding:6px 10px;border-left:3px solid #c25a61;background:color-mix(in srgb,#c25a61 12%,transparent);font-size:14px}
+.d4cf-who{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.d4cf-who .btn{flex-direction:column;align-items:flex-start;min-width:140px}.d4cf-who small{font-weight:400;font-size:12px}
+.d4cf-seg{display:flex;gap:6px;margin-bottom:10px}.d4cf-seg label{flex:1}.d4cf-seg input{position:absolute;opacity:0}.d4cf-seg span{display:block;padding:8px;border:1px solid var(--line2);border-radius:5px;text-align:center;cursor:pointer}
+.d4cf-seg input:checked+span{border-color:var(--yel);background:var(--panel2);font-weight:700}.d4cf-seg input:focus-visible+span{outline:2px solid var(--yel);outline-offset:2px}
+.d4cf-names{display:flex;flex-wrap:wrap;gap:4px;margin:-3px 0 10px}.d4cf-l{margin-bottom:9px}div.d4cf-l{font-size:12px;color:var(--mute)}div.d4cf-l .row{margin-top:3px}
+.tw-arma{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px}.tw-arma i{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;background:#3f7a52;color:#fff;font-style:normal;font-weight:600;font-size:12.5px}.tw-arma i.up{background:#7a4f9a}
+@media (max-width:640px){.d4cf{grid-template-columns:auto minmax(0,1fr)}.d4cf .ac{grid-column:1/-1;max-width:none}.d4cf .ac .btn{min-height:34px}.d4cf-mats .btn{min-width:34px;min-height:32px}}
+html[data-lt] :is(.d4cf .kd,.d4cf-i,.d4cf-mats em){filter:invert(1) hue-rotate(180deg)}
