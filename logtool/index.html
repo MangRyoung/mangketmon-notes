@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head>
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://mangryoung.github.io 'sha256-0H7twfRKyVCnRdDoxViVSiHll+pFC+MO/RCqO7Yqjdg=' 'sha256-kptRUZCg4bV/Q8wkVVluK4QbbVWFA785nz1MiorXEkw=' 'sha256-YRr6VXto+4pKfqXb9+fRaUzMFfshhG84zhY6IAG6jP0=' 'sha256-ymTvGrfYYy493zUcUVuDs2RZZRmm4Sc2n10xhilYy34=' 'sha256-ql00kw2hUhuEePGdZ1DdiIfsPB9EwRi6/2HWVLHtJto=' 'sha256-7LgA/sMKMUtw/0+iC2hakT4ShGuQ2mhrp9CF8L4jtQ4=' 'sha256-XWlOWrAriBwQyFmq8ZdyPZtswvj05b0mqf7KKS8ok4E=' 'sha256-QqLxI1XuFBYhg6fq+0dQP0gKWZ2CasYlFTB/G+23sPw=' 'sha256-0gbBdIcuxgByqYXZ2NgE8cN/E2nnS0Dm9CP4UEx8USQ=' 'sha256-bqxZccPF+Bwy6tmf+yPFi9CtfZ0nzX2c2eiz3h0/iuM=' 'sha256-5vjOSzLEjWB1aQgs21ORuSkS4QpGmImblkL0HLZJO+U=' 'sha256-HqV/2+tKpPhWMyDEZRDtQeoSpMotx617n1jftyaUaQ8=' 'sha256-qBaR3TaruR+uep27m1ASZcPA1VUNfoxgI4I7w0pT1sw=' 'sha256-iw0CDzNL+QsHFv+9UlOQcFjejmfFJ1gkEEZz8BTnD/M=' 'sha256-HWdsBDCBYTEYQgZnJovLs59aPtPF6kemr2NzYupbN4M=' 'sha256-DB+mNkubxpxc6M3jVyeJPOlIP5XsiZa3MVo0Y1xiB3w='; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://mangryoung.github.io 'sha256-0H7twfRKyVCnRdDoxViVSiHll+pFC+MO/RCqO7Yqjdg=' 'sha256-kptRUZCg4bV/Q8wkVVluK4QbbVWFA785nz1MiorXEkw=' 'sha256-YRr6VXto+4pKfqXb9+fRaUzMFfshhG84zhY6IAG6jP0=' 'sha256-ymTvGrfYYy493zUcUVuDs2RZZRmm4Sc2n10xhilYy34=' 'sha256-ql00kw2hUhuEePGdZ1DdiIfsPB9EwRi6/2HWVLHtJto=' 'sha256-7LgA/sMKMUtw/0+iC2hakT4ShGuQ2mhrp9CF8L4jtQ4=' 'sha256-XWlOWrAriBwQyFmq8ZdyPZtswvj05b0mqf7KKS8ok4E=' 'sha256-4TBnN2QWDK//evnzO6Byki4xB7M3kDLtLjpy6uFajmg=' 'sha256-0gbBdIcuxgByqYXZ2NgE8cN/E2nnS0Dm9CP4UEx8USQ=' 'sha256-bqxZccPF+Bwy6tmf+yPFi9CtfZ0nzX2c2eiz3h0/iuM=' 'sha256-5vjOSzLEjWB1aQgs21ORuSkS4QpGmImblkL0HLZJO+U=' 'sha256-HqV/2+tKpPhWMyDEZRDtQeoSpMotx617n1jftyaUaQ8=' 'sha256-qBaR3TaruR+uep27m1ASZcPA1VUNfoxgI4I7w0pT1sw=' 'sha256-iw0CDzNL+QsHFv+9UlOQcFjejmfFJ1gkEEZz8BTnD/M=' 'sha256-HWdsBDCBYTEYQgZnJovLs59aPtPF6kemr2NzYupbN4M=' 'sha256-DB+mNkubxpxc6M3jVyeJPOlIP5XsiZa3MVo0Y1xiB3w='; object-src 'none'; base-uri 'none'">
 <!-- ===== 캠페인 범위 (2026-12-06 망령 「제작기의 로그 정리기를 지우고 세션 노트에 로그 보관소를 만들어 거기다 도입」 → 「캠페인마다 따로」) =====
   주소에 ?camp=<세션 노트 캠페인 id>(&cn=캠페인 이름) 이 붙으면 그 캠페인 로그만 다룬다.
   · 이 브라우저의 로그 목록(IndexedDB 'mtlog' 의 index · folders)은 한 벌 그대로 두고, 읽을 때 그 캠페인 것만 꺼내고 쓸 때 나머지를 다시 붙인다.
@@ -1284,6 +1284,7 @@ async function seedSample(){
 .line img.mi{display:block;max-width:min(360px,100%);max-height:360px;border-radius:8px;margin:4px 0;border:1px solid var(--line)}
 .line a.lk{color:var(--accent)}
 </style>
+<script src="/oremas/js/dcauth.js?v=202612291530dc"></script>
 <script>
 (() => {
   const OM = { url: 'https://jsnvqcvwspxzfnhdethl.supabase.co', key: 'sb_publishable_HDcgWnb1QS1P6GOiBPqdAA_yBJNhU7R' };
@@ -3662,9 +3663,11 @@ dialog.mtdlg .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 (() => {
   const OM = { url: 'https://jsnvqcvwspxzfnhdethl.supabase.co', key: 'sb_publishable_HDcgWnb1QS1P6GOiBPqdAA_yBJNhU7R' };
   const H = { apikey: OM.key, Authorization: 'Bearer ' + OM.key };
+  /* 12-29: 저장 · 삭제에는 로그인 표를 붙인다 — 로그인한 계정만 고칠 수 있다(웹툴 js/dcauth.js) */
+  const send = window.OM_DC ? window.OM_DC.fetch : (url, opt) => fetch(url, opt);
   async function api(path, opt) {
     opt = opt || {};
-    const r = await fetch(`${OM.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({}, H, opt.headers || {}) }));
+    const r = await send(`${OM.url}/rest/v1/${path}`, Object.assign({}, opt, { headers: Object.assign({}, H, opt.headers || {}) }));
     if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
     const t = await r.text();
     return t ? JSON.parse(t) : null;

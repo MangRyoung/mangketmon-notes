@@ -383,19 +383,8 @@
   const canEditPc = id => N().gm() || (U.mode === 'pc' && N().me() === id);
   /* 11-12 08:02 망령 「포켓몬 1체만 숨기기 — 다른 플레이어에게만 안 보이게」: 제작기 포켓몬 문서 priv — GM · 그 PC 주인만 본다 */
   const monSee = (id, m) => !m || !m.priv || canEditPc(id);
-  async function mkOwner() {
-    try {
-      const o = JSON.parse(localStorage.getItem('mkm_me') || 'null');
-      if (!o || !o.secret) return '';
-      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mkm:' + String(o.secret)));
-      return [...new Uint8Array(b)]
-        .map(x => x.toString(16).padStart(2, '0'))
-        .join('')
-        .slice(0, 24);
-    } catch (e) {
-      return '';
-    }
-  }
+  /* 제작기 서명 해시 — 웹툴과 같은 한 벌(OM_DC) */
+  const mkOwner = () => (window.OM_DC ? OM_DC.makerSign().catch(() => '') : Promise.resolve(''));
   const entOf = (name, id) =>
     N()
       .list('ents')

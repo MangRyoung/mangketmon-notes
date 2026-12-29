@@ -14,7 +14,13 @@ window.NT_STORE = (() => {
   const configured = () => !!(cfg().supabaseUrl && cfg().supabaseKey && window.supabase);
   let client = null;
   const sb = () => {
-    if (!client) client = window.supabase.createClient(cfg().supabaseUrl, cfg().supabaseKey, { realtime: { params: { eventsPerSecond: 5 } } });
+    if (!client) {
+      /* 12-29: 저장 요청에 로그인 표를 붙인다 — 제작기 자료(docs)는 로그인한 계정만 고칠 수 있다(웹툴 js/dcauth.js) */
+      client = window.supabase.createClient(cfg().supabaseUrl, cfg().supabaseKey, {
+        realtime: { params: { eventsPerSecond: 5 } },
+        global: window.OM_DC ? { fetch: window.OM_DC.fetch } : {}
+      });
+    }
     return client;
   };
   const err = e => {
