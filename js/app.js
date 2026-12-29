@@ -2027,7 +2027,9 @@ window.NT = (() => {
       if (tok) {
         /* 10-29 망령 「웹툴처럼 로그인한 PL 은 기본 PL 권한으로 자기가 자리에 앉게」: 열면 PL 권한(자리 없음)을 받는다 (patch_2026-10-29_PL기본.sql) */ try {
           ST.acct = (await DBS().acct.join(tok, camp)) || '';
-        } catch (e) {}
+        } catch (e) {
+          if (window.OM_DC) OM_DC.showWait(() => location.reload());
+        }
         /* 11-08 망령 「두 자리에 앉아 있는데 나갔다 오니 하나만 보임」: 주소로 바로 열면(새로고침 · 링크) 대기실을 안 거쳐 내 계정 정보(ME · 앉은 자리 전부)가 비어 있었다 → 열 때마다 새로 읽는다 */ try {
           await NT_ACCT.me(true);
         } catch (e) {}
