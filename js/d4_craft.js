@@ -191,6 +191,7 @@
     N().render();
   }
   async function makeModal(id) {
+    await A().load();
     const r = Object.assign({}, N().data('d4recipe', id), { id });
     const d = A().find(r.res);
     if (!d) return N().toast('만들 아르마가 지워졌어요. 도안을 고쳐 주세요');
