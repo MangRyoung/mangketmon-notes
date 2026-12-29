@@ -131,7 +131,7 @@ window.NT_ART = (() => {
       btn.disabled = true;
       try {
         const r = await call('send', w);
-        N().toast(r.ok ? '감우에게 보냈어요 — 새 스레드에서 바로 시작해요' : '보내지 못했어요 — ' + whyText(r));
+        N().toast(r.ok ? '감우에게 보냈어요 — 새 스레드에 뜨는 「PC 연결」만 한 번 허락해 주세요' : '보내지 못했어요 — ' + whyText(r));
         await load();
       } catch (err) {
         N().toast('보내지 못했어요 — ' + (err.message || err));
