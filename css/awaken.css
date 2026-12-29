@@ -433,3 +433,24 @@ html:not(#_) .awcr .awgo{width:auto;flex:none;margin:0}
 .awsteps{flex-wrap:nowrap}
 .aweslot .awsteps i{font-size:9.5px;padding:2px 3px}
 html:not(#_) .awsp-sl .awsp-l{white-space:nowrap}
+/* 12-29 그림 뽑기 묶음: 감우에게 보낸 부탁 (js/art_req.js) */
+.artbox{margin-top:8px;border:1px solid var(--line2);background:rgba(128,128,128,.06);padding:8px 10px;font-size:12.5px}
+.artbox[hidden]{display:none}
+.artbox p{margin:6px 0 0}
+.arthd{display:flex;align-items:center;gap:8px}
+.artls{list-style:none;margin:6px 0 0;padding:0;max-height:150px;overflow:auto}
+.artls li{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed var(--line2)}
+.artst{flex:none;min-width:70px;font-size:12px;color:var(--mute)}
+.artls .go .artst{color:var(--yel)}
+.artls .bad .artst{color:var(--red2)}
+.artls .ok .artst{color:var(--fg)}
+.artt{flex:1;min-width:0;overflow-wrap:anywhere}
+.artt small{display:block;color:var(--mute);font-size:11.5px}
+.artls time{flex:none;color:var(--mute);font-size:11.5px}
+.artstep{margin:0 0 10px;padding-left:20px;font-size:13px;line-height:1.7}
+.artadv{margin-top:8px;font-size:12px;color:var(--mute)}
+.artadv input{width:100%;margin-top:4px;font-family:var(--mono);font-size:12px}
+.awball{display:flex;gap:6px;margin-bottom:6px}
+.awbch.busy{border-style:dashed;opacity:.75}
+.awbch.busy::after{content:'뽑는 중';font-size:10.5px;color:var(--yel)}
+@media (max-width:760px){.artls li{flex-wrap:wrap}.artt{flex-basis:calc(100% - 80px)}.artls{max-height:230px}.awbfoot{flex-wrap:wrap}.awbfoot .sp{display:none}.awbfoot #awBMsg{flex:1 0 100%}.awbfoot #awBMsg:empty{display:none}.awbfoot .btn{flex:1 1 28%;padding-left:4px;padding-right:4px}.awbfoot #awBSend{flex-basis:100%}}

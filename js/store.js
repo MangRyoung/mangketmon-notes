@@ -489,6 +489,15 @@ window.NT_STORE = (() => {
       });
       return res.json();
     },
+    /* 12-29: 그림 뽑기 부탁 보내기 · 보낸 목록 (Edge Function art-req — 화면은 js/art_req.js) */
+    async artReq(body) {
+      const res = await fetch(cfg().supabaseUrl + '/functions/v1/art-req', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      return res.json();
+    },
     /* 12-07: 웹툴 「정리기에도 올리기」 받은편지함 — 본문(html) 없이 이름표만 */
     async mtlogInbox() {
       const r = await sb()

@@ -25,7 +25,7 @@
      묶음에 확정 안 한 트레이너 · 겉모습 · 설정이 같이 들어가고, 감우가 PC 의 07_이미지\미사그\_nai\뽑기.bat 로 뽑는다 (image.novelai.net 은 PC 에서만).
    10-30 망령 「각성체도 스탠딩 뽑을 일이 많을 것 · 원전 추천과 이미지 생성 요청을 따로 · 확정 안 된 각성체도 기본 대상 · 목록에 그림을 작게」:
      「📦 원전 추천 묶음」(bundle) 과 「🎨 그림 뽑기 묶음」(imgBundle) 을 나눴다. 그림 뽑기 대상 = 트레이너 포트 확정 안 한 PC + 원전 확정 안 한 각성체(그림이나 코멘트가 있는 칸).
-     저장 = 07_이미지\미사그\<트레이너>\(포트 · 스탠딩) · <트레이너>\각성체 n\(포트 · 스탠딩). NAI 「배경 지우기」(augment bg-removal)는 Anlas 를 써서 쓰지 않는다 — 스탠딩은 뽑을 때 V5 투명 배경 설정(10-30 Anlas 소모 일).
+     저장(12-22 폴더 정리 뒤로는 01_미사그\그림\PC · NPC) = 07_이미지\미사그\<트레이너>\(포트 · 스탠딩) · <트레이너>\각성체 n\(포트 · 스탠딩). NAI 「배경 지우기」(augment bg-removal)는 Anlas 를 써서 쓰지 않는다 — 스탠딩은 뽑을 때 V5 투명 배경 설정(10-30 Anlas 소모 일).
    10-31 망령 「감우 결과 넣기 하고 나면 결과 반영된 거 정리해서 보여 주는 창」: 넣은 뒤 결과 창(12-23 부터 pickBox 원전 고르기 창) — 칸마다 그림 · 요약 · 1순위 · 후보(타입 · 대가 · 종족치 · 특성) · 「✦ 고치기 창」.
    10-31 망령 「시트 각성체 칸에서 포트 · 조건 설정해서 곧바로 트레이너 쪽에 각성체로 추가하고 그쪽으로 이동」「타입 · 종족치 · 특성은 GM 이 정해 두거나 감우가 추천에 포함」:
      고치기 창(sendBox, GM)에 칸마다 「제작」 줄 — 타입 2 · 종족치 6 · 특성(제작기 특성 DB 목록). 저장 = awk/<sid>.spec {t[],base[6],ab}. 원전을 고르면 그 후보의 추천(t · base · ab)으로 채운다.
@@ -1470,13 +1470,13 @@ window.NT_AWK = (() => {
   }
   const tgImg = x => (x.t ? portrait(x.pc) : subImg(x.id));
   const tgName = x => (x.t ? `${pcName(x.pc)} (트레이너)` : subName(x.id));
-  const tgDir = x => (x.t ? pcName(x.pc) : `${pcName(x.pc)}\\각성체 ${x.n}`);
+  const tgDir = x => `${isNpc(x.pc) ? 'NPC' : 'PC'}\\${pcName(x.pc)}${x.t ? '' : `\\각성체 ${x.n}`}`;
   function imgText(L, cfg) {
     const out = [
       '[그림 뽑기 부탁 — 미사그 · NovelAI]',
-      `그림마다 무진 인물 그림체로 「포트」 = 배경이 들어간 정사각 얼굴 · 상반신 ${cfg.port}장, 「스탠딩」 = 허리 위 상반신 ${cfg.stand}장을 뽑아 PC 의 07_이미지\\미사그\\<아래 폴더>\\포트 · 스탠딩 에 저장해 주세요.`,
+      `그림마다 무진 인물 그림체로 「포트」 = 배경이 들어간 정사각 얼굴 · 상반신 ${cfg.port}장, 「스탠딩」 = 허리 위 상반신 ${cfg.stand}장을 뽑아 PC 의 01_미사그\\그림\\<아래 폴더>\\포트 · 스탠딩 에 저장해 주세요.`,
       `토큰 = nai_token.txt 의 ${cfg.key === 'sub' ? 'Sub' : 'Main'} · 스탠딩 = 뽑을 때 투명 배경 설정(V5 Transparent BG). NAI 「배경 지우기」(Anlas 씀)는 쓰지 말 것.`,
-      '묶음 그림의 번호(T = 트레이너, A = 각성체)를 보고 겉모습 태그를 적어 주세요 (지금 그림은 참고용 — 같은 인물로).',
+      '묶음 그림의 번호(T = 트레이너, A = 각성체)나 「그림:」 주소를 보고 겉모습 태그를 적어 주세요 (지금 그림은 참고용 — 같은 인물로).',
       ''
     ];
     L.forEach((x, i) => {
@@ -1495,7 +1495,9 @@ window.NT_AWK = (() => {
         const pk = rec(x.id).pick && byId(rec(x.id).pick);
         if (pk) out.push('   원전 (고른 후보): ' + pk.n);
       }
-      if (!tgImg(x)) out.push('   그림 없음 — 글로만');
+      const img = tgImg(x);
+      if (!img) out.push('   그림 없음 — 글로만');
+      else if (/^https:/.test(img)) out.push('   그림: ' + img);
       out.push('');
     });
     return out.join('\n');
@@ -1508,18 +1510,22 @@ window.NT_AWK = (() => {
     let cfg = naiCfg();
     const md = N().openModal(
       `<div class="mhead"><h2>🎨 그림 뽑기 묶음</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
-   <p class="small" style="margin-top:0">확정 안 한 트레이너 포트 · 각성체가 기본으로 들어가요. <b>그림 복사</b>(또는 받기)와 <b>글 복사</b>를 해서 감우에게 보내면, 감우가 PC 의 07_이미지\\미사그\\_nai 로 포트 · 스탠딩을 뽑아 이름별 폴더에 넣어 드려요.</p>
+   <p class="small" style="margin-top:0">확정 안 한 트레이너 포트 · 각성체가 기본으로 들어가요. 감우에게 보내면 포트 · 스탠딩을 뽑아 PC 의 01_미사그\\그림 아래 이름별 폴더에 넣어 드려요. 대화에 직접 붙이려면 <b>글 복사</b> · <b>그림 복사</b>를 쓰면 돼요.</p>
+   <div class="awball"><button type="button" class="btn xs" data-iall="1">모두 고르기</button><button type="button" class="btn xs" data-iall="">모두 빼기</button></div>
    <div class="awbpcs">${T.map(x => `<label class="chip awbch ${x.t ? 'tr' : ''} on"><input type="checkbox" data-isel value="${esc(x.id)}" checked hidden>${thumb(tgImg(x))}${esc(tgName(x))}</label>`).join('')}</div>
    <div class="awbcfg">NAI 토큰 <select id="awCKey"><option value="main" ${cfg.key !== 'sub' ? 'selected' : ''}>Main</option><option value="sub" ${cfg.key === 'sub' ? 'selected' : ''}>Sub</option></select>
     포트 <input type="number" id="awCPort" min="0" max="20" value="${cfg.port}"> 장 · 스탠딩 <input type="number" id="awCStand" min="0" max="20" value="${cfg.stand}"> 장
     <small class="dim">스탠딩은 뽑을 때 투명 배경 설정으로 (Anlas 드는 배경 지우기는 안 써요)</small></div>
    <div class="awbprev" id="awBPrev"><div class="empty">그리는 중…</div></div>
    <textarea id="awBText" rows="9" readonly style="width:100%;font-family:var(--mono);font-size:12px;margin-top:8px"></textarea>
-   <div class="mfoot awbfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn pri" id="awBTxtCp">📝 글 복사</button></div>`,
+   <div class="artbox" id="awBArt" hidden data-nodirty><span class="small dim">보낸 부탁을 읽는 중…</span></div>
+   <div class="mfoot awbfoot"><span class="small dim" id="awBMsg"></span><span class="sp"></span><button class="btn" id="awBImgDl">⬇ 그림 받기</button><button class="btn" id="awBImgCp">🖼 그림 복사</button><button class="btn" id="awBTxtCp">📝 글 복사</button><button class="btn pri" id="awBSend" hidden>📮 감우에게 바로 보내기</button></div>`,
       'wide'
     );
     let cur = null;
+    let drawNo = 0; /* 그리는 사이에 또 고르면 앞의 그림은 버린다 */
     const draw = async () => {
+      const no = ++drawNo;
       const L = T.filter(x => sel.has(x.id));
       $('#awBText', md).value = L.length ? imgText(L, cfg) : '';
       const pv = $('#awBPrev', md);
@@ -1539,7 +1545,9 @@ window.NT_AWK = (() => {
         cur = null;
         return;
       }
-      cur = await sheet(SL);
+      const made = await sheet(SL);
+      if (no !== drawNo) return;
+      cur = made;
       pv.innerHTML = '';
       cur.cv.style.maxWidth = '100%';
       cur.cv.style.maxHeight = '46vh';
@@ -1564,13 +1572,23 @@ window.NT_AWK = (() => {
       draw();
     };
     ['#awCKey', '#awCPort', '#awCStand'].forEach(q => $(q, md).addEventListener('change', saveCfg));
+    const mark = (c, on) => {
+      c.checked = on;
+      on ? sel.add(c.value) : sel.delete(c.value);
+      c.parentElement.classList.toggle('on', on);
+    };
     md.addEventListener('change', e => {
       const c = e.target.closest('[data-isel]');
       if (!c) return;
-      c.checked ? sel.add(c.value) : sel.delete(c.value);
-      c.parentElement.classList.toggle('on', c.checked);
+      mark(c, c.checked);
       draw();
     });
+    $$('[data-iall]', md).forEach(b =>
+      b.addEventListener('click', () => {
+        $$('[data-isel]', md).forEach(c => mark(c, !!b.dataset.iall));
+        draw();
+      })
+    );
     $('#awBTxtCp', md).onclick = async () => {
       const t = $('#awBText', md).value;
       try {
@@ -1602,6 +1620,33 @@ window.NT_AWK = (() => {
       }
     };
     draw();
+    window.NT_ART.mount(
+      md,
+      () =>
+        imgRequest(
+          T.filter(x => sel.has(x.id)),
+          cfg
+        ),
+      busy => {
+        if (dropBusy(md, busy, mark)) draw();
+      }
+    );
+  }
+  /* 12-29 망령 「세션노트에서 자체적으로 요청 보내는 기능」: 보내는 것은 붙여 넣던 글 그대로 (js/art_req.js) */
+  function imgRequest(L, cfg) {
+    const names = L.map(tgName);
+    const title = `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` 외 ${names.length - 2}` : ''} · 포트 ${cfg.port} · 스탠딩 ${cfg.stand}`;
+    return { text: L.length ? imgText(L, cfg) : '', title, targets: L.map(x => x.id), shots: L.length * (cfg.port + cfg.stand) };
+  }
+  /* 이미 부탁해서 뽑는 중인 대상은 골라 둔 데서 빼고 표시한다 (다시 누르면 넣을 수 있다). 돌려주는 값 = 뺀 수 */
+  function dropBusy(md, busy, mark) {
+    const L = $$('[data-isel]', md).filter(c => busy.has(c.value));
+    L.forEach(c => {
+      c.parentElement.classList.add('busy');
+      c.parentElement.title = '이미 부탁해서 뽑는 중이에요 — 한 번 더 부탁하려면 누르세요';
+      mark(c, false);
+    });
+    return L.length;
   }
 
   /* ----- DB 직접 추가 · 고치기 (문서 awkdb, GM만) ----- */
