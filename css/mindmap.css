@@ -1,0 +1,34 @@
+/* ===== 마인드맵 관계도 (js/mindmap.js) ===== */
+.mm-stage{min-width:0;border-radius:10px;background:#16181d;color:#eef0f4;padding:14px;border:1px solid #30343d}
+.mm-stage button{font-family:inherit}
+.mm-group+.mm-group{margin-top:20px}
+.mm-group h3{margin:0 0 10px;font-size:16px;color:#eef0f4;display:flex;align-items:baseline;gap:8px}
+.mm-group h3 small{font-size:12px;color:#9aa0ac;font-weight:500}
+.mm-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 8px}
+.mm-pick{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 2px;border-radius:10px;text-align:center}
+.mm-pick b{font-size:12.5px;line-height:1.3;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.mm-face{width:64px;height:64px;border-radius:50%;flex:none;background:#2b2f38 center top/cover no-repeat;border:3px solid var(--mk,#4a505c);box-sizing:border-box;display:grid;place-items:center}
+.mm-face.none{font-size:24px;font-weight:700;color:#aeb4c0}
+.mm-pick:hover,.mm-pick:focus-visible{background:#262a33}
+.mm-pick:hover .mm-face,.mm-pick:focus-visible .mm-face{border-color:#eef0f4}
+.mm-pick:focus-visible,.mm-node:focus-visible{outline:2px solid #ffe100;outline-offset:2px}
+.mm-top{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-bottom:8px}
+.mm-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#c5cad4}
+.mm-legend span{display:inline-flex;align-items:center;gap:5px}
+.mm-legend i{width:14px;height:3px;border-radius:2px}
+.mm-map{position:relative;overflow:hidden}
+.mm-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mm-lines path{fill:none;stroke-width:2.5;stroke-linecap:round;opacity:.75}
+.mm-lines path.gm{stroke-dasharray:4 7}
+.mm-node{all:unset;box-sizing:border-box;position:absolute;width:132px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;cursor:pointer;padding:6px 5px 7px;border-radius:12px;background:#16181d;animation:mm-out .34s cubic-bezier(.2,.8,.3,1) calc(var(--mi)*18ms) both}
+.mm-node b{font-size:13px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.mm-node span:not(.mm-face){font-size:11.5px;line-height:1.35;color:var(--mk);word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.mm-node:hover{background:#262a33}
+.mm-center{cursor:default;animation:none;z-index:1;--mk:#ffe100;width:150px}
+.mm-center:hover{background:#16181d}
+.mm-center .mm-face{width:104px;height:104px;border-width:4px}
+.mm-center b{font-size:17px}
+.mm-none{text-align:center;color:#9aa0ac;margin:10px 0 4px}
+@keyframes mm-out{from{opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px))) scale(.5)}}
+@media(prefers-reduced-motion:reduce){.mm-node{animation:none}}
+@container cb (max-width:620px){.mm-node{width:98px}.mm-node .mm-face{width:52px;height:52px}.mm-node b{font-size:12px}.mm-node span:not(.mm-face){font-size:11px}.mm-center{width:112px}.mm-center .mm-face{width:76px;height:76px}.mm-center b{font-size:14px}.mm-roster{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}}

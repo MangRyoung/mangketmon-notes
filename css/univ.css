@@ -704,6 +704,20 @@ button.ux-rlc:hover{border-color:var(--line2,rgba(0,0,0,.3));background:rgba(127
 .ux-rlladd:hover{opacity:1}
 .ux-rlr{font-style:normal;font-size:11px;font-weight:700;padding:0 6px;border-radius:6px;background:#c9a227;color:#111}
 .ux-rlr.shock{background:#d93a3a;color:#fff}
+/* 12-29 인연도 보석 (js/rel_ui.js gemLook 인 캠페인만): 네 면으로 깎은 마름모 */
+.ux-gemb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:3px}
+.ux-gemb>b{font-size:11.5px;font-weight:700}
+.ux-gemb.shock>b{color:#d93a3a}
+.ux-gems{display:inline-grid;grid-template-columns:repeat(10,15px);gap:1px}
+.ux-gems.big{grid-template-columns:repeat(5,30px);gap:2px 4px}
+.ux-gem{all:unset;box-sizing:border-box;display:block;position:relative;aspect-ratio:1}
+button.ux-gem{cursor:pointer}
+.ux-gem::before{content:"";position:absolute;inset:1px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#8b93a3;opacity:.45}
+.ux-gem.on::before{opacity:1;background:conic-gradient(color-mix(in srgb,var(--g) 78%,#000) 0 25%,color-mix(in srgb,var(--g) 55%,#000) 0 50%,var(--g) 0 75%,color-mix(in srgb,var(--g) 55%,#fff) 0)}
+button.ux-gem:hover::before{filter:brightness(1.3)}
+button.ux-gem:focus-visible{outline:2px solid #c9a227;outline-offset:1px}
+.ux-gem.g1{--g:#2f62e8}.ux-gem.g2{--g:#1fa35a}.ux-gem.g3{--g:#8fd12e}.ux-gem.g4{--g:#f3c61c}.ux-gem.g5{--g:#f2703f}
+.ux-gem.g6{--g:#c06cf0}.ux-gem.g7{--g:#4fc3f0}.ux-gem.g8{--g:#6fe3b0}.ux-gem.g9{--g:#ffd45c}.ux-gem.g10{--g:#ff9fcf}
 .ux-rlog{margin:3px 0 0;padding-left:16px;font-size:12px;opacity:.8;line-height:1.5}
 .ux-rlog li.more{list-style:none;margin-left:-16px;opacity:.6}
 .ux-rlrow{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}

@@ -6,7 +6,7 @@
 (() => {
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
-  const U = { zoom: 1, px: 0, py: 0, mode: 'move', from: '', sel: '', tag: '', type: '', team: '', hl: '' };
+  const U = { zoom: 1, px: 0, py: 0, mode: 'move', from: '', sel: '', tag: '', type: '', team: '', hl: '', mind: '', trail: [] };
   const RK = [
     ['', '보통', '#9aa0a6'],
     ['ally', '우호 · 협력', '#3ddc84'],
@@ -426,8 +426,34 @@
     }
     return { list, HM, SP, vb, par };
   }
+  /* 보기 셋: 보드(코르크보드) · 마인드맵(고른 사람만 둘레로) · 선도. 마지막에 고른 보기를 캠페인마다 이 브라우저에 기억한다 */
+  const VIEW_LIST = [
+    ['board', '보드'],
+    ['mind', '마인드맵'],
+    ['svg', '선도']
+  ];
+  const viewKey = () => 'nt_graph_view:' + N().ST.camp;
+  function viewNow() {
+    let v = U.gview;
+    try {
+      v = v || localStorage.getItem(viewKey());
+    } catch (e) {}
+    return VIEW_LIST.some(([k]) => k === v) ? v : 'board';
+  }
+  function setView(v) {
+    U.gview = v;
+    try {
+      localStorage.setItem(viewKey(), v);
+    } catch (e) {}
+    N().render();
+  }
+  const viewSeg = () =>
+    `<div class="seg">${VIEW_LIST.map(([k, name]) => `<button data-gview="${k}" class="${viewNow() === k ? 'on' : ''}">${name}</button>`).join(
+      ''
+    )}</div>`;
+  const bindViewSeg = el => $$('[data-gview]', el).forEach(b => (b.onclick = () => setView(b.dataset.gview)));
   function render(el) {
-    if (U.gview !== 'svg') return renderBoard(el);
+    if (viewNow() !== 'svg') return renderBoard(el);
     const G = N().gm();
     const all = N().list('ents');
     const SV = svgPrep(nodes());
@@ -451,7 +477,7 @@
         .list('rels')
         .filter(r => r._vis === 'pub').length,
       rAll = N().list('rels').length;
-    el.innerHTML = `<div class="toolbar"><h2>관계도</h2><div class="seg"><button data-gview="board" class="${U.gview !== 'svg' ? 'on' : ''}">보드</button><button data-gview="svg" class="${U.gview === 'svg' ? 'on' : ''}">선도</button></div>${G ? `<div class="seg"><button data-gv="gm" class="${U.view !== 'pl' ? 'on' : ''}" title="GM 참고용 — 비공개 인물 · 관계까지 (점선)">🔒 GM 전체 ${nAll}·${rAll}</button><button data-gv="pl" class="${U.view === 'pl' ? 'on' : ''}" title="PL 에게 보이는 그대로 — 오레마스가 가져가는 것도 이것">👥 PL 공개 ${nPub}·${rPub}</button></div>` : ''}
+    el.innerHTML = `<div class="toolbar"><h2>관계도</h2>${viewSeg()}${G ? `<div class="seg"><button data-gv="gm" class="${U.view !== 'pl' ? 'on' : ''}" title="GM 참고용 — 비공개 인물 · 관계까지 (점선)">🔒 GM 전체 ${nAll}·${rAll}</button><button data-gv="pl" class="${U.view === 'pl' ? 'on' : ''}" title="PL 에게 보이는 그대로 — 오레마스가 가져가는 것도 이것">👥 PL 공개 ${nPub}·${rPub}</button></div>` : ''}
    ${C().chips('graph', clsCount())}<select id="grType"><option value="">모든 종류</option>${types.map(([t]) => `<option ${U.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
    ${tags.length ? `<select id="grTag"><option value="">모든 태그</option>${tags.map(t => `<option ${U.tag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
    ${teams.length ? `<select id="grTeam"><option value="">모든 편</option>${teams.map(t => `<option ${U.team === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
@@ -619,13 +645,7 @@
           N().render();
         })
     );
-    $$('[data-gview]', el).forEach(
-      b =>
-        (b.onclick = () => {
-          U.gview = b.dataset.gview;
-          N().render();
-        })
-    );
+    bindViewSeg(el);
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-g]');
       if (!b) return;
@@ -1202,7 +1222,7 @@
                   : ed.kind === 'love'
                     ? '#d0507f'
                     : 'var(--cb-noir)';
-          return `<li><i class="${ed.kind}" style="border-color:${col}"></i><button type="button" data-go="${esc(o)}">${esc((ctx.byId[o] || {}).name || '?')}</button><span>${ed.a === id ? '→' : '←'} ${esc(ed.label || '')}${ed.gmOnly ? ' 🔒' : ''}</span>${G ? ` <button type="button" class="cb-mini" data-ge="${esc(ed.id)}">✎</button>` : ''}</li>`;
+          return `<li><i class="${ed.kind}" style="border-color:${col}"></i><button type="button" data-go="${esc(o)}">${esc((ctx.byId[o] || {}).name || '?')}</button><span>${ed.a === id ? '→' : '←'} ${esc(ed.label || '')}${ed.gmOnly ? ' 🔒' : ''}${window.NT_REL.gemsOf(ed.om)}</span>${G ? ` <button type="button" class="cb-mini" data-ge="${esc(ed.id)}">✎</button>` : ''}</li>`;
         })
         .join('')}</ul>`;
     h += sh
@@ -1253,7 +1273,33 @@
   const drawnEdges = ids =>
     rels()
       .filter(r => ids.has(r.a) && ids.has(r.b))
-      .map(r => ({ id: r.id, a: r.a, b: r.b, kind: BK(r.kind), label: r.label || '', gmOnly: r._vis !== 'pub' }));
+      .map(r => ({ id: r.id, a: r.a, b: r.b, kind: BK(r.kind), label: r.label || '', gmOnly: r._vis !== 'pub', om: r.om }));
+  /* 마인드맵에서 고른 사람 바꾸기. trail = 지나온 사람(← 단추) */
+  function pickMind(id, isBack) {
+    if (isBack) U.trail.length = Math.max(0, U.trail.lastIndexOf(id));
+    else if (!id) U.trail = [];
+    else if (U.mind && U.mind !== id) U.trail.push(U.mind);
+    U.mind = id;
+    N().render();
+  }
+  /* 실 잇기는 보드에서 — 보드로 바꾸고 그 사람부터 시작 */
+  function linkOnBoard(id) {
+    setView('board');
+    setTimeout(() => BOARD && BOARD.linkFrom && BOARD.linkFrom(id), 0);
+  }
+  function mountMind(el, nodesB, edges) {
+    NT_MIND.mount($('#cbRoot', el), {
+      nodes: nodesB,
+      edges,
+      sel: U.mind,
+      trail: U.trail,
+      dossier: dossierHtml,
+      empty: '<p class="empty">인물을 한 명 골라 주세요.<br>그 사람과 이어진 사람만 둘레로 펼쳐 드릴게요.</p>',
+      onPick: pickMind
+    });
+    el.addEventListener('click', dossierClick);
+    N().bindCtx($('#cbRoot', el), '.mm-node[data-mm],.mm-pick', c => nodeCtx(c.dataset.mm, () => linkOnBoard(c.dataset.mm)));
+  }
   function renderBoard(el) {
     setBoardK(boardK());
     const G = N().gm();
@@ -1268,9 +1314,9 @@
         .list('rels')
         .filter(r => r._vis === 'pub').length,
       rAll = N().list('rels').length;
-    el.innerHTML = `<div class="toolbar"><h2>관계도</h2><div class="seg"><button data-gview="board" class="on">보드</button><button data-gview="svg">선도</button></div>${G ? `<div class="seg"><button data-gv="gm" class="${U.view !== 'pl' ? 'on' : ''}" title="GM 참고용 — 비공개 인물 · 관계까지">🔒 GM 전체 ${nAll}·${rAll}</button><button data-gv="pl" class="${U.view === 'pl' ? 'on' : ''}" title="PL 에게 보이는 그대로">👥 PL 공개 ${nPub}·${rPub}</button></div>` : ''}
+    el.innerHTML = `<div class="toolbar"><h2>관계도</h2>${viewSeg()}${G ? `<div class="seg"><button data-gv="gm" class="${U.view !== 'pl' ? 'on' : ''}" title="GM 참고용 — 비공개 인물 · 관계까지">🔒 GM 전체 ${nAll}·${rAll}</button><button data-gv="pl" class="${U.view === 'pl' ? 'on' : ''}" title="PL 에게 보이는 그대로">👥 PL 공개 ${nPub}·${rPub}</button></div>` : ''}
    ${C().chips('graph', clsCount())}<select id="grType"><option value="">모든 종류</option>${types.map(([t]) => `<option ${U.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>${tags.length ? `<select id="grTag"><option value="">모든 태그</option>${tags.map(t => `<option ${U.tag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}${teams.length ? `<select id="grTeam"><option value="">모든 편</option>${teams.map(t => `<option ${U.team === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
-   ${G ? '<button class="btn xs" data-g="tidy" title="같은 PL 의 캐릭터끼리 · 실로 이어진 무리끼리 가깝게 모아 놓아요 (실행 취소 가능)">⇲ 정리</button>' : ''}<span class="sp"></span>${N().presentBtn()}${N().bulkBtns('rels', null, '관계선')}${G && U.view === 'pl' ? '<span class="note"><b style="color:var(--yel)">PL 이 보는 그대로</b></span>' : ''}</div><div class="cb" id="cbRoot"></div>`;
+   ${G && viewNow() === 'board' ? '<button class="btn xs" data-g="tidy" title="같은 PL 의 캐릭터끼리 · 실로 이어진 무리끼리 가깝게 모아 놓아요 (실행 취소 가능)">⇲ 정리</button>' : ''}<span class="sp"></span>${N().presentBtn()}${N().bulkBtns('rels', null, '관계선')}${G && U.view === 'pl' ? '<span class="note"><b style="color:var(--yel)">PL 이 보는 그대로</b></span>' : ''}</div><div class="cb" id="cbRoot"></div>`;
     $$('#grType,#grTag,#grTeam', el).forEach(
       sl =>
         (sl.onchange = () => {
@@ -1287,13 +1333,7 @@
           N().render();
         })
     );
-    $$('[data-gview]', el).forEach(
-      b =>
-        (b.onclick = () => {
-          U.gview = b.dataset.gview;
-          N().render();
-        })
-    );
+    bindViewSeg(el);
     {
       const tb = $('[data-g="tidy"]', el);
       if (tb) tb.onclick = () => tidyBoard(list);
@@ -1324,6 +1364,7 @@
       n.y = BH / 2 + Math.sin(a) * BH * 0.36;
     });
     const edges = drawnEdges(ids);
+    if (viewNow() === 'mind') return mountMind(el, nodesB, edges);
     let st0 = null;
     if (BOARD) {
       try {
@@ -1420,6 +1461,7 @@
     focus: id => {
       U.hl = id;
       U.sel = '';
+      if (viewNow() === 'mind') return pickMind(id);
       N().render();
       if (BOARD && id) BOARD.select(id);
     }

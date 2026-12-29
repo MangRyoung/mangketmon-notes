@@ -41,18 +41,28 @@ window.NT_REL = (() => {
   function card(x) {
     const k = kindOf(x.kind);
     const lock = x.vis === 'gm' ? '<em>🔒 GM만</em>' : x.vis && x.vis !== 'pub' ? '<em>👤 전용</em>' : '';
-    const rank = x.rank != null ? `<span class="ux-rlr ${x.shock ? 'shock' : ''}">${x.shock ? '⚡' : ''}R${x.rank}</span>` : '';
+    const gem = gemLook() && x.rank != null ? gemBadge(x.rank, x.shock) : '';
+    const rank = x.rank != null && !gem ? `<span class="ux-rlr ${x.shock ? 'shock' : ''}">${x.shock ? '⚡' : ''}R${x.rank}</span>` : '';
     const log = x.log.length
       ? `<ul class="ux-rlog">${x.log
           .slice(-2)
           .map(l => `<li>${esc(l.t)}</li>`)
           .join('')}${x.log.length > 2 ? `<li class="more">외 ${x.log.length - 2}줄</li>` : ''}</ul>`
       : '';
-    const body = `${face(x)}<span class="ux-rlt"><b>${esc(x.name)}${lock}${rank}</b><span class="ux-rlk">${dirOf(x)} ${esc(k[1])}</span><span class="ux-rll">${esc(x.label || '—')}</span>${log}</span>`;
+    const body = `${face(x)}<span class="ux-rlt"><b>${esc(x.name)}${lock}${rank}</b><span class="ux-rlk">${dirOf(x)} ${esc(k[1])}</span><span class="ux-rll">${esc(x.label || '—')}</span>${gem}${log}</span>`;
     return N().gm() || x.mine
       ? `<button type="button" class="ux-rlc" style="--rc:${k[2]}" data-relid="${esc(x.id)}" title="${esc(x.note || '관계 고치기')}">${body}</button>`
       : `<div class="ux-rlc" style="--rc:${k[2]}">${body}</div>`;
   }
+  /* 12-29 슬라임 「보여주는 것만 보석 형태로 · 기존 값은 건드리지 않게」: 랭크를 보석 열 개로 그린다. 값(om.rank · om.shock)과 저장은 그대로이고,
+    캠페인 설정 data.rankLook = 'gem' 인 캠페인에서만 — 없으면 예전 모습(R7 · 금색 칸) */
+  const gemLook = () => ((N().ST.campInfo || {}).data || {}).rankLook === 'gem';
+  const gemRow = rank =>
+    `<span class="ux-gems">${Array.from({ length: 10 }, (_, i) => `<em class="ux-gem g${i + 1} ${i < rank ? 'on' : ''}"></em>`).join('')}</span>`;
+  const gemBadge = (rank, shock) =>
+    `<span class="ux-gemb ${shock ? 'shock' : ''}" title="인연 ${rank} / 10${shock ? ' · 쇼크' : ''}"><b>${shock ? '⚡' : ''}인연 Lv.${rank}</b>${gemRow(rank)}</span>`;
+  /* 관계도 서류철의 실 한 줄에 붙이는 보석 — 랭크를 매긴 실만 */
+  const gemsOf = om => (gemLook() && om && om.rank != null ? gemBadge(+om.rank, om.shock) : '');
   const count = sid => (GR() ? GR().relsOf(sid).length : 0);
   function sheetSec(sid) {
     if (!GR()) return '';
@@ -116,10 +126,14 @@ window.NT_REL = (() => {
   }
   /* 랭크 0~10 칸(누르면 그 랭크, 지금 랭크를 다시 누르면 하나 내림) · ⚡ 쇼크 — 웹툴 관계도와 같은 값 */
   function rankHtml(S) {
+    const gem = gemLook();
     const pips = [...Array(10)]
-      .map((_, i) => `<button type="button" class="${i < S.rank ? 'on' : ''}" data-rlrank="${i + 1}" title="R${i + 1}"></button>`)
+      .map(
+        (_, i) =>
+          `<button type="button" class="${gem ? `ux-gem g${i + 1} ` : ''}${i < S.rank ? 'on' : ''}" data-rlrank="${i + 1}" title="R${i + 1}"></button>`
+      )
       .join('');
-    return `<div class="lbl">랭크<div class="ux-rlrank"><b>R${S.rank}</b><span class="ux-rlpips">${pips}</span><button type="button" class="ux-rlshock ${S.shock ? 'on' : ''}" data-rlshock title="쇼크 — 관계가 흔들린 상태">⚡ 쇼크</button></div></div>`;
+    return `<div class="lbl">${gem ? '인연도' : '랭크'}<div class="ux-rlrank"><b>${gem ? 'Lv.' : 'R'}${S.rank}</b><span class="${gem ? 'ux-gems big' : 'ux-rlpips'}">${pips}</span><button type="button" class="ux-rlshock ${S.shock ? 'on' : ''}" data-rlshock title="쇼크 — 관계가 흔들린 상태">⚡ 쇼크</button></div></div>`;
   }
   /* 있었던 일: 한 줄씩 더해 간다. Enter = 아래에 한 줄 더 */
   function logHtml(S) {
@@ -353,5 +367,5 @@ window.NT_REL = (() => {
       redraw();
     }
   });
-  return { sheetSec, count, open };
+  return { gemsOf, sheetSec, count, open };
 })();
