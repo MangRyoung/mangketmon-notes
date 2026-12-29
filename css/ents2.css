@@ -182,3 +182,8 @@ body.present .kv .lk,body.present .kvnote{display:none!important}
 .fgrid.spg{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .fgrid.spg img{aspect-ratio:16/9}
 .fgrid.spg figcaption{white-space:normal;font-size:12px;padding:3px 6px}
+/* 12-30 그림 룰 가이드(guide/*.html)를 펼치는 창 */
+.modal.gdwin{height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+.modal.gdwin .mhead{flex:none;margin-bottom:0!important}
+.modal.gdwin iframe{flex:1;min-height:0;border:0;margin:0 -18px;width:calc(100% + 36px)}
+@media(max-width:640px){.modal.gdwin iframe{margin:0 -12px;width:calc(100% + 24px)}}

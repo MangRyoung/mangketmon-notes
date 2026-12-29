@@ -456,6 +456,12 @@
         openText(id, +i);
         return;
       }
+      const gd = t.closest('[data-fguide]');
+      if (gd) {
+        const [id, i] = gd.dataset.fguide.split('|');
+        openGuide(id, +i);
+        return;
+      }
       const big = t.closest('img[data-big]');
       if (big) {
         N().openModal(`<img src="${esc(big.dataset.big)}" style="max-width:100%;max-height:80vh;display:block;margin:auto">`, 'wide');
@@ -969,30 +975,40 @@
    <div class="acts">${sheet ? `<button class="btn xs" data-gosheet="${sheet}|${esc(tid)}">시트 보기</button>` : G ? `<button class="btn xs" data-mkadd="${esc(tid)}">시트로 넣기</button>` : ''}<a class="btn xs ghost" href="${esc((window.NT_CONFIG || {}).makerUrl || '#')}" target="_blank" rel="noopener">제작기 ↗</a></div></div>`;
   }
   const fsize = n => (!n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : n > 1024 ? Math.round(n / 1024) + 'KB' : (n || 0) + 'B');
+  function linkHost(u) {
+    try {
+      return new URL(u).host;
+    } catch (x) {
+      return '';
+    }
+  }
+  function fileRow(e, f, i) {
+    const key = `${esc(e.id)}|${i}`;
+    if (isGuide(f))
+      return `<li><button class="linkbtn" data-fguide="${key}">📖 ${esc(f.n || '가이드')}</button><small class="dim">눌러서 펼치기</small></li>`;
+    if (f.k === 'link')
+      return `<li><a href="${esc(f.u)}" target="_blank" rel="noopener">🔗 ${esc(f.n || f.u)}</a><small class="dim">${esc(linkHost(f.u))}</small></li>`;
+    return `<li><button class="linkbtn" data-fopen="${key}">📄 ${esc(f.n || '글')}</button><small class="dim">${fsize(f.s || (f.x || '').length)}</small></li>`;
+  }
   function filesBox(e) {
     const F = e.files || [];
     const im = F.map((f, i) => [f, i]).filter(([f]) => f.k === 'img'),
       ot = F.map((f, i) => [f, i]).filter(([f]) => f.k !== 'img');
     return `<div class="sec">첨부 <small class="dim">${F.length}</small></div>${im.length ? `<div class="fgrid">${im.map(([f]) => `<figure><img src="${esc(f.u)}" alt="" loading="lazy" data-big="${esc(f.u)}"><figcaption>${esc(f.n || '')}</figcaption></figure>`).join('')}</div>` : ''}
-   ${
-     ot.length
-       ? `<ul class="flist">${ot
-           .map(([f, i]) =>
-             f.k === 'link'
-               ? `<li><a href="${esc(f.u)}" target="_blank" rel="noopener">🔗 ${esc(f.n || f.u)}</a><small class="dim">${esc(
-                   (() => {
-                     try {
-                       return new URL(f.u).host;
-                     } catch (x) {
-                       return '';
-                     }
-                   })()
-                 )}</small></li>`
-               : `<li><button class="linkbtn" data-fopen="${esc(e.id)}|${i}">📄 ${esc(f.n || '글')}</button><small class="dim">${fsize(f.s || (f.x || '').length)}</small></li>`
-           )
-           .join('')}</ul>`
-       : ''
-   }`;
+   ${ot.length ? `<ul class="flist">${ot.map(([f, i]) => fileRow(e, f, i)).join('')}</ul>` : ''}`;
+  }
+  /* 12-30 망령 「시각적인 자료를 포함해서 알기 쉬운 룰 가이드 … 자료탭에 넣어두고」: 링크가 이 저장소의 guide/ 쪽이면 새 탭 대신 노트 안 창으로 펼친다 */
+  function isGuide(f) {
+    return f.k === 'link' && String(f.u || '').startsWith(new URL('guide/', document.baseURI).href);
+  }
+  function openGuide(id, i) {
+    const e = N().data('ents', id);
+    const f = e && (e.files || [])[i];
+    if (!f || !isGuide(f)) return;
+    N().openModal(
+      `<div class="mhead"><h2>📖 ${esc(f.n || '가이드')}</h2><span class="sp"></span><a class="btn ghost" href="${esc(f.u)}" target="_blank" rel="noopener">새 탭</a><button class="btn ghost" data-x>닫기</button></div><iframe src="${esc(f.u)}" title="${esc(f.n || '가이드')}"></iframe>`,
+      'wide gdwin'
+    );
   }
   function openText(id, i) {
     const e = N().data('ents', id);

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>대형 몬스터 사냥 룰</title>
+<meta name="description" content="D&amp;D 4판 하우스 룰 — 방향 · 어그로 · 부위 파괴 · 반응 카드 · 분노 · 태세">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23232c1f'/%3E%3Cpath fill='%23e0553a' d='M12.5 1.5C13.5 6.5 19.5 8.6 19.5 15A7.5 7.5 0 0 1 4.5 15C4.5 11.4 6.8 9.6 7 6.4C9 7.4 10 8.8 10.2 10.8C12 8.8 13 5.6 12.5 1.5Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<link rel="stylesheet" href="../css/guide_hunt.css?v=1">
+</head>
+<body>
+<nav class="toc" aria-label="차례">
+  <a href="#stand">방향</a><a href="#aggro">어그로</a><a href="#parts">부위</a><a href="#react">반응 카드</a><a href="#rage">분노</a><a href="#stance">태세</a><a href="#ground">영역 · 소환</a><a href="#todo">내 턴에 할 일</a><a href="#screen">화면 보기</a>
+</nav>
+<main>
+
+<header class="hero">
+  <div class="heroTx">
+    <p class="kind">D&amp;D 4판 하우스 룰</p>
+    <h1>대형 몬스터 사냥</h1>
+    <p>커다란 몬스터와 싸울 때 쓰는 규칙이에요. 어디에 서느냐가 중요하고, 몬스터의 부위를 깨뜨릴 수 있고, 몬스터는 우리 행동을 보고 반응해요. 여기 적힌 것 말고는 보통 4판 전투와 같아요.</p>
+  </div>
+  <img src="img/hunt_mon.webp?v=1" width="1000" height="630" alt="예시 몬스터 늪뿔도마뱀. 큰 코뿔과 등 가시, 말려 올라간 꼬리가 있다">
+</header>
+
+<section class="five" aria-label="먼저 이 다섯 가지만">
+  <h2>먼저 이 다섯 가지만</h2>
+  <ul>
+    <li><i data-ic="aggro"></i><span><b>몬스터는 어그로를 가진 사람을 봐요.</b> 그 사람 쪽이 머리, 반대쪽이 후면이에요.</span></li>
+    <li><i data-ic="z_r"></i><span><b>발밑 고리 안의 후면에 서면 전투 우위</b>(명중 +2)를 얻어요.</span></li>
+    <li><i data-ic="brk"></i><span><b>선 쪽의 부위가 같이 깎여요.</b> 깨뜨리면 몬스터가 약해지고 재료가 나와요.</span></li>
+    <li><i data-ic="ts_f"></i><span><b>반응 카드 세 장은 펼쳐져 있어요.</b> 적힌 행동을 하면 바로 되받아치니, 읽고 움직이세요.</span></li>
+    <li><i data-ic="rage"></i><span><b>분노가 다 차면 터져요.</b> 언제 터질지 세어 두세요.</span></li>
+  </ul>
+  <p class="note">예시로 나오는 「늪뿔도마뱀」은 설명하려고 지어낸 몬스터예요.</p>
+</section>
+
+<section id="stand" class="two">
+  <div>
+    <h2>어디에 서느냐</h2>
+    <p>몬스터 둘레를 네 쪽으로 나눠요. 앞이 머리, 뒤가 후면, 양옆이 측면이에요. 딱 대각선에 서면 측면으로 쳐요.</p>
+    <dl class="zones">
+      <div class="f"><dt>머리</dt><dd>뿔 · 턱처럼 앞쪽 부위를 때려요. 가장 위험한 자리예요.</dd></div>
+      <div class="s"><dt>측면</dt><dd>다리 같은 옆쪽 부위를 때려요. 큰 이득도 큰 위험도 없어요.</dd></div>
+      <div class="r"><dt>후면</dt><dd>꼬리를 때려요. 발밑 고리 안이면 전투 우위가 붙어요.</dd></div>
+    </dl>
+    <p><b>발밑 고리</b>는 몬스터에게서 2칸까지예요. 몬스터마다 다를 수 있어요. 활이나 주문으로 고리 밖에서 쏴도 그쪽 부위는 맞지만, 후면의 전투 우위는 고리 안에서만 붙어요.</p>
+  </div>
+  <figure class="ringFig">
+    <div class="ring" id="ring">
+      <svg viewBox="-100 -100 200 200" aria-hidden="true"><g id="ringTurn"></g></svg>
+      <img class="boss" src="img/hunt_boss.webp?v=1" alt="늪뿔도마뱀" draggable="false">
+    </div>
+    <p class="say" id="ringSay" aria-live="polite"></p>
+    <figcaption>사냥꾼을 끌어서 옮겨 보세요. 누르면 그 사람이 어그로를 가져가고, 몬스터가 그쪽으로 돌아요.</figcaption>
+  </figure>
+</section>
+
+<section id="aggro">
+  <h2>어그로</h2>
+  <p class="lead">어그로는 늘 한 사람이 가져요. 옮겨 가는 순간 몬스터의 고개가 그쪽으로 돌고, 모두의 머리 · 측면 · 후면이 새로 정해져요.</p>
+  <div class="cards3">
+    <div class="ways"><h3>끌어오기</h3><p class="cost">간략 행동</p><p>자기 턴에, 발밑 고리 안에서, 한 라운드에 한 번. 몬스터를 마크한 사람이 가진 어그로는 못 뺏어요.</p></div>
+    <div class="ways"><h3>마크로 붙들기</h3><p class="cost free">자유 행동</p><p>몬스터에 마크를 걸면 어그로가 저절로 와요. 마크를 유지하는 동안은 거리나 턴에 상관없이 한 라운드에 한 번 다시 끌 수 있어요.</p></div>
+    <div class="ways"><h3>아무도 안 끌면</h3><p class="cost off">몬스터 턴에</p><p>지난 라운드에 피해를 가장 많이 준 사람을 봐요. 첫 차례라 아무도 없으면 가장 가까운 사람이에요.</p></div>
+  </div>
+</section>
+
+<section id="parts">
+  <h2>부위 깨뜨리기</h2>
+  <p class="lead">몬스터에게는 부위가 셋까지 있고 부위마다 내구도가 따로 있어요. 공격이 맞으면 본체 HP가 깎이면서, 내가 선 쪽의 부위도 <b>같은 피해</b>를 입어요.</p>
+  <div class="body">
+    <figure class="mon">
+      <img src="img/hunt_mon.webp?v=1" width="1000" height="630" alt="" loading="lazy">
+      <span class="pin f" style="left:7%;top:38%">뿔</span>
+      <span class="pin s" style="left:46%;top:76%">앞다리</span>
+      <span class="pin r" style="left:85%;top:34%">꼬리</span>
+    </figure>
+    <div class="plist">
+      <div class="part f"><b>뿔</b><p><i data-ic="crit"></i><span>머리 쪽에서 <b>치명타</b>면 바로 깨짐</span></p><p><i data-ic="power"></i><span>깨지면 「뿔 치받기」 못 씀</span></p></div>
+      <div class="part r"><b>꼬리</b><p><i data-ic="big"></i><span>후면에서 <b>한 번에 20 이상</b>이면 바로 깨짐</span></p><p><i data-ic="power"></i><span>깨지면 「꼬리 휩쓸기」 피해 절반</span></p></div>
+      <div class="part s"><b>앞다리</b><p><i data-ic="prone"></i><span><b>넘어진 틈</b>에 맞히면 바로 깨짐</span></p><p><i data-ic="power"></i><span>깨지면 이동력 −2</span></p></div>
+    </div>
+  </div>
+  <div class="split">
+    <div><h3>깨지는 때</h3><p>내구도가 0이 되거나, 부위에 적힌 조건을 맞히면 바로 깨져요. 그래서 치명타, 큰 한 방, 넘어뜨리기를 어디서 쓰느냐가 중요해요.</p></div>
+    <div><h3>깨지면</h3><ul><li>몬스터가 휘청여요. 다음 턴 끝까지 멍함.</li><li>그 부위로 쓰던 파워가 막히거나 약해져요. 그 파워를 쓰는 반응 카드도 빠져요.</li><li>그 부위의 재료를 확실히 얻어요.</li><li>대신 분노가 1 올라요.</li></ul></div>
+  </div>
+</section>
+
+<section id="react">
+  <h2>반응 카드</h2>
+  <p class="lead">몬스터 앞에는 카드 세 장이 앞면으로 놓여 있어요. 누군가 카드에 적힌 행동을 하면 몬스터가 그 자리에서 되받아쳐요.</p>
+  <div class="deck">
+    <div class="rcard"><i data-ic="ts_f"></i><div><em>머리 구역에서 턴을 마침</em><b>뿔 들이받기</b><p>머리 앞에 남은 사람을 들이받아 2칸 민다.</p></div></div>
+    <div class="rcard"><i data-ic="ts_r"></i><div><em>후면 구역에서 턴을 마침</em><b>꼬리 되치기</b><p>뒤에 남은 사람을 꼬리로 쳐 넘어뜨린다.</p></div></div>
+    <div class="rcard"><i data-ic="hit_r"></i><div><em>원거리 · 범위 공격으로 맞힘</em><b>진흙 뱉기</b><p>맞힌 사람에게 진흙을 뱉어 감속시킨다.</p></div></div>
+  </div>
+  <div class="split">
+    <div>
+      <h3>한 라운드에 한 장</h3>
+      <p>몬스터 턴부터 다음 몬스터 턴까지 반응은 보통 한 장만 나가요. 그 뒤에 조건을 채우면 카드 대신 <b>분노가 1</b> 올라요. 공격 한 번에는 많아야 1이에요.</p>
+      <p>나간 카드는 몬스터의 다음 차례까지 쉬어요. 몬스터가 기절하면 반응하지 못해요.</p>
+    </div>
+    <div>
+      <h3>「턴을 마침」은 시프트로 못 피해요</h3>
+      <p>고리 안 그 쪽에서 턴을 시작해 한 칸 이내로만 움직였다면, 그대로 남아 있던 것으로 쳐요. 피하려면 두 칸 이상 움직여 다른 쪽이나 고리 밖으로 나가야 해요.</p>
+      <svg class="shift" viewBox="0 0 330 92" role="img" aria-label="한 칸 시프트는 그대로 남은 것으로 치고, 두 칸 넘게 움직여 고리 밖으로 나가면 피한다"><g id="shiftFig"></g></svg>
+    </div>
+  </div>
+  <details><summary>카드에 나올 수 있는 조건 모두 보기</summary><ul class="conds" id="conds"></ul></details>
+</section>
+
+<section id="rage" class="two">
+  <div>
+    <h2>분노와 분출</h2>
+    <p>불꽃이 다 차면 몬스터의 분노가 터지고 다시 0이 돼요. 칸 수는 몬스터마다 달라요. 칸이 적을수록 자주 터져요.</p>
+    <p>터질 때 일어나는 일도 몬스터마다 달라요.</p>
+    <ul>
+      <li>한 번 더 행동한다</li>
+      <li>스스로 강해진다</li>
+      <li>둘레에 피해나 나쁜 상태를 준다</li>
+      <li>기능 판정을 시킨다. 적힌 기능 중 하나를 골라 굴리고, 실패한 사람만 당해요.</li>
+    </ul>
+    <h3>분노 내리기</h3>
+    <p><b>시선 끌기</b>는 어그로를 가진 사람만 쓰는 표준 행동이에요. 위협과 자연 중 높은 쪽으로 굴려, 몬스터 레벨의 보통 난이도를 넘기면 분노가 1 내려가요.</p>
+  </div>
+  <figure class="rageFig">
+    <div class="flames" id="flames" role="img" aria-label="분노 0칸"></div>
+    <p class="say" id="rageSay" aria-live="polite">단추를 눌러 분노를 채워 보세요.</p>
+    <div class="btns">
+      <button type="button" data-rage="1" data-t="몬스터 턴이 돌아와서 1칸 찼어요.">몬스터 턴이 시작됨 <b>+1</b></button>
+      <button type="button" data-rage="1" data-t="부위가 깨져서 1칸 찼어요. 대신 몬스터가 약해졌어요.">부위가 깨짐 <b>+1</b></button>
+      <button type="button" data-rage="1" data-t="이번 라운드 반응은 이미 썼는데 또 조건을 채웠어요. 카드 대신 1칸 찼어요.">반응을 다 쓴 뒤 조건을 또 채움 <b>+1</b></button>
+      <button type="button" class="calm" data-rage="-1" data-t="시선 끌기 성공. 1칸 내려갔어요.">시선 끌기 성공 <b>−1</b></button>
+    </div>
+  </figure>
+</section>
+
+<section id="stance">
+  <h2>태세</h2>
+  <p class="lead">큰 몬스터는 HP가 3분의 2, 3분의 1로 내려갈 때 태세를 바꿔요. 새 힘을 얻거나 싸움터가 달라질 수 있어요.</p>
+  <figure class="hp" aria-label="HP 막대. 67퍼센트에서 2태세, 33퍼센트에서 3태세">
+    <div class="bar"><span class="s3">3태세</span><span class="s2">2태세</span><span class="s1">1태세</span></div>
+    <div class="ticks"><span style="left:33%">33%</span><span style="left:67%">67%</span></div>
+  </figure>
+  <div class="split">
+    <div><h3>경계에서 피해가 멈춰요</h3><p>아무리 큰 한 방도 경계 아래로는 못 내려가요. 단독 몬스터는 그 뒤로 자기 턴이 올 때까지 본체가 받는 피해도 절반이에요. <b>부위는 피해를 그대로 받으니</b>, 이때는 부위를 노리세요.</p></div>
+    <div><h3>카드가 새로 펼쳐져요</h3><p>반응 카드 세 장이 새로 놓이고 쉬던 카드도 돌아와요. 태세가 바뀌면 카드부터 다시 읽으세요.</p></div>
+  </div>
+  <img class="shot" src="img/hunt_stance.webp?v=1" width="1400" height="300" loading="lazy" alt="2태세 진흙 갑옷이라고 적힌 띠가 화면을 가로지른다">
+</section>
+
+<section id="hold">
+  <h2>밀고 당기기</h2>
+  <p class="lead">큰 몬스터는 잘 밀리지 않아요. 밀기 · 당기기 · 미끄러뜨리기의 칸 수에서 단독 몬스터는 2칸, 그 밖의 큰 몬스터는 보통 1칸을 빼요.</p>
+  <div class="calc"><span><b>3칸</b>밀기</span><i>−</i><span><b>2칸</b>버티기</span><i>=</i><span class="res"><b>1칸</b>밀림</span></div>
+</section>
+
+<section id="ground">
+  <h2>영역 · 물건 · 불러낸 것</h2>
+  <div class="cards3">
+    <div class="ways"><h3>영역</h3><p>맵에 색 판으로 깔려요. 험지거나, 들어가거나 거기서 턴을 시작하면 피해를 줘요. 우리 파워로 까는 영역도 같은 방식이에요.</p></div>
+    <div class="ways warn"><h3>예고된 자리</h3><p>발밑에 판이 깔리고 시간이 지나면 터지는 것도 있어요. 판이 걷히기 전에 벗어나세요.</p></div>
+    <div class="ways"><h3>졸개와 물건</h3><p>싸움 도중에 불려 나와요. 미니언은 한 번 맞으면 쓰러지고, 부술 수 있는 물건에는 HP가 있어요.</p></div>
+  </div>
+  <h3>내가 불러낸 소환수</h3>
+  <p>소환수의 HP는 내 중상 수치와 같아요. 스스로 움직이지 않으니 내 행동으로 명령해야 해요. HP가 0이 되면 사라지고 나는 원기 회복을 한 번 잃어요. 쓰러지지 않으면 조우가 끝날 때까지 남아요.</p>
+</section>
+
+<section id="todo">
+  <h2>내 턴에 할 일</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>하고 싶은 것</th><th>방법</th><th>조심할 것</th></tr></thead>
+    <tbody>
+      <tr><td>어그로 끌어오기</td><td><b>간략 행동</b> · 고리 안 · 라운드에 한 번</td><td>마크한 사람에게서는 못 뺏음</td></tr>
+      <tr><td>어그로 되찾기</td><td><b>자유 행동</b> · 마크를 유지하는 사람 · 라운드에 한 번</td><td>뒤에 있던 동료가 앞이 될 수 있음</td></tr>
+      <tr><td>분노 내리기</td><td><b>표준 행동</b> · 어그로를 가진 사람 · 위협이나 자연 판정</td><td>실패하면 그대로</td></tr>
+      <tr><td>전투 우위 얻기</td><td>고리 안 후면으로 이동</td><td>후면에서 턴을 마치면 나가는 카드가 있는지 보기</td></tr>
+      <tr><td>부위 깨기</td><td>그 부위가 있는 쪽에 서서 공격</td><td>깨지면 분노 +1. 마지막 한 칸이면 터짐</td></tr>
+      <tr><td>반응 흘리기</td><td>덜 아픈 카드를 일부러 먼저 나가게 하기</td><td>그 뒤로 채운 조건은 분노가 됨</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="loot">
+  <h2>끝난 뒤</h2>
+  <div class="split">
+    <div><h3>잡았다</h3><p>기본 재료에 더해, 깨뜨린 부위의 재료를 모두 받아요.</p></div>
+    <div><h3>놓쳤다</h3><p>깨뜨린 부위의 재료만 받아요. 못 잡을 것 같으면 부위 하나라도 깨 두세요.</p></div>
+  </div>
+  <p>모은 재료는 마을에서 아르마를 만들거나 강화할 때 써요.</p>
+</section>
+
+<section id="screen">
+  <h2>맵툴 화면 보기</h2>
+  <p class="lead">사냥이 시작되면 왼쪽에 판이 뜨고 몬스터 둘레에 고리가 생겨요. 피해, 부위, 분노는 맵툴이 알아서 세요.</p>
+  <figure class="scr">
+    <div class="scrIn">
+      <img src="img/hunt_screen.webp?v=1" width="1400" height="780" loading="lazy" alt="맵툴 사냥 화면. 왼쪽에 사냥 판, 가운데에 몬스터와 구역 고리">
+      <span class="no" style="left:26%;top:14%">1</span><span class="no" style="left:26%;top:22%">2</span><span class="no" style="left:26%;top:40%">3</span><span class="no" style="left:26%;top:72%">4</span><span class="no" style="left:26%;top:93%">5</span><span class="no" style="left:78%;top:12%">6</span>
+    </div>
+    <ol>
+      <li><b>방향판.</b> 노란 점이 내 자리예요.</li>
+      <li><b>어그로와 분노.</b> 누가 어그로인지, 불꽃이 몇 칸 찼는지.</li>
+      <li><b>부위.</b> 내가 선 쪽의 부위에 노란 테가 둘려요. 내구도와 바로 깨는 법도 여기 있어요.</li>
+      <li><b>반응 카드.</b> 오른쪽 위에 이번 라운드에 남은 장수가 나와요.</li>
+      <li><b>내 단추.</b> 시선 끌기와 어그로 끌기.</li>
+      <li><b>고리.</b> 빨강이 머리, 모래색이 측면, 파랑이 후면. 빨간 세모가 몬스터가 보는 쪽이에요. 몬스터 위의 초록 물음표는 휘청여서 멍해졌다는 표시예요.</li>
+    </ol>
+  </figure>
+  <div class="two burst">
+    <div><h3>분노가 터졌을 때</h3><p>판에 빨간 칸이 뜨고 무슨 일이 일어나는지 적혀요. 판정이 있으면 대화창에 내 단추가 나와요. 유리한 기능 하나를 골라 누르세요.</p></div>
+    <img src="img/hunt_rage.webp?v=2" width="330" height="430" loading="lazy" alt="분노 폭발 칸이 뜬 사냥 판">
+  </div>
+</section>
+</main>
+<script src="../js/csp.js?v=1"></script>
+<script src="/MangRyoung-DnD-4E/js/wild_icon.js?v=1"></script>
+<script src="../js/guide_hunt.js?v=1"></script>
+</body>
+</html>
