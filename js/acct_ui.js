@@ -122,6 +122,15 @@ window.NT_ACCT = (() => {
             draw();
           })
       );
+      /* 12-29 망령 「디코 인증으로 바꿔서 관리하지?」 「세션노트도」: 디스코드 단추 — 웹툴과 같은 한 벌(OM_DC). 돌아오면 보던 화면 그대로 */
+      if (window.OM_DC) {
+        OM_DC.loginForm({
+          form: $('#acForm', m),
+          keep: $('#acKeep', m),
+          tabs: $('.lgtabs', m),
+          onKeep: v => localStorage.setItem('om_keep', JSON.stringify(v))
+        });
+      }
       const sc = $('#acSec', m);
       if (sc)
         sc.onclick = e => {
@@ -192,6 +201,7 @@ window.NT_ACCT = (() => {
   function meMenu() {
     const m = N().openModal(
       `<div class="mhead"><h2>${esc(myName())}</h2><span class="small dim mono">@${esc((ME || A.get() || {}).uid || '')}</span><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>
+  <div data-acdc hidden></div>
   <p class="small dim">웹툴과 같은 계정으로 들어와 있어요. 이름 · 비밀번호는 웹툴 「내 계정」에서 바꿔요.</p>
   ${
     N().ST.acct === 'pl' && N().me()
@@ -204,6 +214,7 @@ window.NT_ACCT = (() => {
   <div class="row" style="gap:6px;justify-content:flex-end;margin-top:10px">${N().ST.acct === 'pl' ? '<button class="btn sm" id="mmSeat">＋ 자리 더 앉기</button>' : ''}${N().ST.acct === 'pl' && N().me() ? '<button class="btn sm ghost" id="mmUp">이 자리에서 일어나기</button>' : ''}${canManage() ? '<button class="btn sm pri" id="mmMng">👥 접속자 · 권한</button>' : ''}<button class="btn sm ghost" id="mmOut">로그아웃</button></div>`,
       'acmodal'
     );
+    if (window.OM_DC) OM_DC.strip($('[data-acdc]', m), { nag: true });
     const g = $('#mmMng', m);
     if (g) g.onclick = () => openManage(N().ST.camp);
     const ms = $('#mmSeat', m);
@@ -380,7 +391,7 @@ window.NT_ACCT = (() => {
     const a = A.get();
     if (a && a.token && ME)
       return `<div class="acbar"><span class="acav">${esc([...(ME.name || ME.uid || '?')][0] || '?')}</span><div class="acme"><b>${esc(ME.name)}</b><small><span class="mono">@${esc(ME.uid)}</span>${ME.admin ? ' · <span class="acadm">관리자</span>' : ''}</small></div><span class="sp"></span>
-   ${canManage() ? '<button class="btn sm pri" data-acmng>👥 접속자 · 권한</button>' : ''}<button class="btn sm ghost" data-acout>로그아웃</button></div>${meErr ? `<p class="small acwarn">${esc(meErr)}</p>` : ''}`;
+   ${canManage() ? '<button class="btn sm pri" data-acmng>👥 접속자 · 권한</button>' : ''}<button class="btn sm ghost" data-acout>로그아웃</button></div><div data-acdc hidden></div>${meErr ? `<p class="small acwarn">${esc(meErr)}</p>` : ''}`;
     if (a && a.token && meErr)
       return `<div class="acbar"><div class="acme"><b>${esc(a.name || a.uid || '계정')}</b><small class="acwarn">${esc(meErr)}</small></div><span class="sp"></span><button class="btn sm ghost" data-acout>로그아웃</button></div>`;
     return `<div class="acbar off"><div class="acme"><b>로그인하지 않았어요</b><small>웹툴(오레마스)과 같은 계정이에요 — 한쪽에서 로그인하면 둘 다 들어가 있어요. 예전 비밀구 · 링크도 그대로 돼요.</small></div><span class="sp"></span><button class="btn sm pri" data-acin>로그인</button></div>`;
@@ -393,6 +404,7 @@ window.NT_ACCT = (() => {
     if (i) i.onclick = () => loginModal();
     if (o) o.onclick = logout;
     if (g) g.onclick = () => openManage('');
+    if (window.OM_DC) OM_DC.strip(q('[data-acdc]'), { nag: true });
   }
   function campTag(camp) {
     const r = roleOf(camp);
