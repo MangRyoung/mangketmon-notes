@@ -5,7 +5,7 @@
 - <html lang="ko">
 - <body> 안에 들어 있던 <title> · <link> · <script src> 를 <head> 로 옮긴다
 """
-import pathlib, re
+import base64, hashlib, pathlib, re
 
 root = pathlib.Path(__file__).parent
 base = (root / 'src' / 'original.html').read_text(encoding='utf-8')
@@ -85,6 +85,17 @@ if m and 0 <= head_end < m.start():
 
 # 4) 탭 제목: 바탕이 claude.ai 의 「… (슬라임)」 판이라 붙은 꼬리를 뗀다
 out = out.replace('<title>맵툴 로그 정리기 (슬라임)</title>', '<title>맵툴 로그 정리기</title>', 1)
+
+# 5) 보안(12-29 · CSP): 여기서 만든 줄 안 스크립트(글자 하나까지 같은 것)와 우리 사이트의 js 만 돌게 한다
+#    로그 글 · 이름에 숨겨 넣은 스크립트는 막힌다. onclick= 처럼 태그에 적는 처리기도 막히니 addEventListener 로 쓴다
+def _hash(code):
+    return "'sha256-" + base64.b64encode(hashlib.sha256(code.encode('utf-8')).digest()).decode() + "'"
+
+
+_inline = [m.group(2) for m in re.finditer(r'<script([^>]*)>(.*?)</script>', out, flags=re.S | re.I) if 'src=' not in m.group(1)]
+_csp = "script-src 'self' https://mangryoung.github.io " + ' '.join(_hash(c) for c in _inline) + "; object-src 'none'; base-uri 'none'"
+_h = re.search(r'<head[^>]*>', out, flags=re.I)
+out = out[:_h.end()] + '\n<meta http-equiv="Content-Security-Policy" content="' + _csp + '">' + out[_h.end():]
 
 (root / 'index.html').write_text(out, encoding='utf-8')
 print('index.html', f'{len(out.encode("utf-8")):,} bytes', f'({len(out):,} chars)')

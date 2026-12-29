@@ -51,7 +51,6 @@ window.NT_STORE = (() => {
       if (r.error) throw err(r.error);
       return r.data || [];
     },
-    create: (name, secret) => rpc('nt_create', { p_name: name, p_gm_secret: secret }),
     whoami: (camp, secret) => (secret ? rpc('nt_whoami', { p_camp: camp, p_secret: secret }) : Promise.resolve(null)),
     campUpdate: (camp, secret, name, data) =>
       rpc('nt_camp_update', { p_camp: camp, p_secret: secret, p_name: name == null ? null : name, p_data: data == null ? null : data }),

@@ -1,6 +1,7 @@
 /* 2026-12-25 망령 「로그 등록할 때 로그방에도 파일 같이 올라가게」
    로그 정리기가 보관소에 새 로그를 올린 뒤 원본 파일을 여기로 보내면, 그 캠페인의 로그방 웹후크(nt_log_hook)로 파일을 붙여 올린다.
    · 보관소(docs kind 'mtlog')에 있는 로그만 · 한 로그는 한 번만(nt_log_sent) · 파일이 디스코드 한도를 넘으면 글만 올린다.
+   · 2026-12-29 망령 「보안조치를 전체적으로 검토하자고」: 로그인한 계정만(token = 웹툴 · 노트 로그인 표) · 파일 이름은 .html / .txt 만 — 전에는 누구나 로그방에 아무 파일이나 올릴 수 있었다.
    · {test, camp, secret} = GM 이 설정 창에서 누르는 「시험 보내기」.
    설정 표와 함수: supabase/patch_2026-12-25_로그방.sql. JWT 확인은 끈다(공개 키가 JWT 가 아니다) — 대신 위 조건을 여기서 본다. */
 const BASE = Deno.env.get('SUPABASE_URL') ?? '';
@@ -62,6 +63,12 @@ const plain = (t: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/* 파일 이름: 못 쓰는 글자를 빼고, 확장자는 로그가 될 수 있는 둘(.html · .txt)로만 */
+function logName(raw: string): string {
+  const base = raw.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/\.(html?|txt)$/i, '');
+  return (base.slice(0, 110) || 'log') + (/\.txt$/i.test(raw) ? '.txt' : '.html');
+}
+
 async function sendTest(camp: string, secret: string): Promise<Response> {
   const who = await rpc('nt_who', { p_camp: camp, p_secret: secret });
   if (who !== 'gm') return reply({ ok: false, why: 'gm' }, 403);
@@ -75,6 +82,8 @@ async function sendLog(form: FormData): Promise<Response> {
   const id = String(form.get('id') || '');
   const file = form.get('file');
   if (!id) return reply({ ok: false, why: 'noid' }, 400);
+  const uid = await rpc('om_uid', { p_token: String(form.get('token') || '') });
+  if (!uid) return reply({ ok: false, why: 'login' }, 401);
   const rows = (await db(`docs?kind=eq.mtlog&id=eq.${encodeURIComponent(id)}&select=title:data->>title,camp:data->>camp`)) as {
     title: string;
     camp: string | null;
@@ -93,9 +102,7 @@ async function sendLog(form: FormData): Promise<Response> {
   try {
     const camps = camp ? ((await db(`nt_camp?id=eq.${encodeURIComponent(camp)}&select=name`)) as { name: string }[]) : [];
     const head = `📜 **${plain(row.title) || '세션 로그'}**${camps[0] ? ` · ${plain(camps[0].name)}` : ''}`;
-    const name = String(form.get('name') || 'log.html')
-      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
-      .slice(0, 120);
+    const name = logName(String(form.get('name') || ''));
     const fits = file instanceof File && file.size > 0 && file.size <= FILE_MAX;
     const big = head + '\n(파일이 디스코드에 올리기엔 커서 글만 남겨요. 세션 노트 로그 탭에서 볼 수 있어요.)';
     let withFile = fits;

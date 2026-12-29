@@ -372,19 +372,31 @@
     var name = String(title || '세션 로그').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) + (isHtml ? '.html' : '.txt');
     return { name: name, blob: new Blob([raw], { type: isHtml ? 'text/html' : 'text/plain' }) };
   }
+  /* 12-29: 로그방에 올리는 것은 로그인한 계정만 (웹툴 · 노트와 같은 로그인 표) */
+  function loginToken() {
+    try {
+      return (JSON.parse(localStorage.getItem('om_acct') || sessionStorage.getItem('om_acct') || 'null') || {}).token || '';
+    } catch (e) {
+      return '';
+    }
+  }
   async function roomSend(id, title) {
     var raw = roomRaw.get(id);
     if (raw == null || !window.MTL_DB) return;
     roomRaw.delete(id);
     var file = roomFile(raw, title);
+    var token = loginToken();
+    if (!token) return toast('디스코드 로그방에는 로그인해야 같이 올라가요');
     var form = new FormData();
     form.set('id', id);
+    form.set('token', token);
     form.set('name', file.name);
     form.set('file', file.blob, file.name);
     try {
       var res = await fetch(window.MTL_DB.base + '/functions/v1/log-room', { method: 'POST', body: form });
       var got = await res.json();
       if (got.ok) toast(got.file ? '디스코드 로그방에도 파일을 올렸어요' : '디스코드 로그방에 알렸어요 (파일이 커서 글만)');
+      else if (got.why === 'login') toast('로그인이 끝나서 디스코드 로그방에는 못 올렸어요 — 세션 노트에서 다시 로그인해 주세요');
       else if (got.why === 'fail' || got.why === 'error') toast('디스코드 로그방에 올리지 못했어요: ' + (got.message || ''));
     } catch (e) {
       console.warn('로그방 보내기', e);

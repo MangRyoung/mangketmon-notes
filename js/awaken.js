@@ -2231,7 +2231,7 @@ window.NT_AWK = (() => {
               .map(x => esc(x.note.slice(0, 40)))
               .join(' · ') || (S.every(x => slotRaw(x.pc, x.n).fixed) ? '두 칸 모두 확정' : '그림 있음')
           : '각성체 그림과 바라는 점을 넣으면 어울리는 원전 인물을 골라 드려요'
-      }</small></span><button type="button" class="btn xs" onclick="NT_AWK.sendBox('${esc(pc)}')">${any ? '고치기' : '넣기'}</button></div>`
+      }</small></span><button type="button" class="btn xs" data-awbox="${esc(pc)}">${any ? '고치기' : '넣기'}</button></div>`
     );
   }
   /* 10-30 망령 「이 설정에서 추천 후보 중에 고르던가 직접 입력하고 확정도」: GM 이면 칸마다 원전 줄 — 감우 추천(extra · picks) · 고른 후보 목록에서 고르거나 이름을 직접 적고 ✦ 확정.
@@ -3520,6 +3520,10 @@ window.NT_AWK = (() => {
     return true;
   } /* 11-01 망령 「보내고 바로 이동하는 거 은근 불편」: 시트로 옮겨 가지 않고 이 화면에 머문다 */
 
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-awbox]');
+    if (b) sendBox(b.dataset.awbox);
+  });
   N().MOD.awk = { render: entry };
   N().MOD.awdb = { render };
   return { load, all, byId, applyRead, pasteApply, vocab, idCard, sendBox };

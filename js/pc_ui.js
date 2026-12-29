@@ -855,7 +855,7 @@
     const st = IDST()[p.idStat] ? p.idStat : '';
     const S = st ? IDST()[st] : null;
     const LB = lab(kk);
-    return `<div class="hero idwrap"><div class="idcard idk-${kk} ${kk === 'staff' ? 'staff' : ''} ${st ? 'ids-' + st : ''} ${ed ? 'ided' : ''}" aria-label="${K[0]}${S ? ' · ' + S[0] : ''}"${ed ? ` data-p="idedit" data-id="${esc(id)}" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" title="눌러서 ${K[0]} 칸 고치기 (종류 · 상태 · 이름 · 소속 · 번호 · 담당 · 자질 · 사진 · 기재 사항)"` : ''}>
+    return `<div class="hero idwrap"><div class="idcard idk-${kk} ${kk === 'staff' ? 'staff' : ''} ${st ? 'ids-' + st : ''} ${ed ? 'ided' : ''}" aria-label="${K[0]}${S ? ' · ' + S[0] : ''}"${ed ? ` data-p="idedit" data-id="${esc(id)}" role="button" tabindex="0" data-keyclick title="눌러서 ${K[0]} 칸 고치기 (종류 · 상태 · 이름 · 소속 · 번호 · 담당 · 자질 · 사진 · 기재 사항)"` : ''}>
    <div class="idc-head"><i class="idc-crest">${CREST}</i><div class="idc-org"><b>MISAG UNIVERSITY</b><small>미사그 대학교</small></div><span class="idc-kind">${K[0]}<small>${K[1]}</small></span></div>
    <div class="idc-body"><span class="idc-photo ${img ? '' : 'noimg'}" style="${img ? `background-image:url('${cssu(img)}')` : ''}">${img ? '' : ini}</span>
     <dl class="idc-f"><dt>성명</dt><dd class="idc-name">${esc(name)}</dd><dt>${K[2]}</dt><dd>${esc(p.sub || '—')}</dd><dt>${K[3]}</dt><dd class="idc-no">${esc(p.stuNo || stuNo(id, kk, !npc))}</dd>${npc ? '' : `<dt>담당</dt><dd>${esc(p.player || '—')}</dd>`}</dl></div>

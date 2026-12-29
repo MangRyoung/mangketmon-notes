@@ -15,6 +15,7 @@
 5. **결정 주석은 함수(또는 표) 위에.** `/* 11-26 망령 「…」: 무엇을 왜 */` 꼴로 한두 줄. 코드 줄 끝에 길게 달지 않는다. 결정 주석은 지우지 않는다(그 코드가 통째로 사라질 때만 같이 사라진다).
 6. **이름은 뜻이 보이게.** 맨 위 층 함수 · 상수는 한두 글자 이름을 새로 만들지 않는다. 같은 파일 같은 층에 같은 이름을 두 번 선언하지 않는다(뒤의 것이 앞의 것을 덮는다 — 11-26 `EVM.pot` 사고).
 7. **기능 고치기와 정리를 한 커밋에 섞지 않는다.** 정리 커밋은 「동작 그대로」여야 하고, 그렇다고 커밋 글에 적는다.
+8. **태그 속 처리기(`onclick=` · `onerror=` …)와 줄 안 `<script>` 를 쓰지 않는다**(12-29 망령 「제작물들 보안조치를 전체적으로 검토하자고」). `js/csp.js` 가 막아서 돌지 않는다 — `data-…` 를 달고 js 에서 addEventListener 로 듣는다. 바깥 주소의 js 를 새로 부르면 `js/csp.js` 의 `FROM` 에 더한다. CSP 를 `index.html` 에 `<meta>` 로 바로 적지 않는다(js 를 미리 못 받아 첫 화면이 몇 배 느려진다).
 
 ### 큰 파일은 조각에서 고친다
 - (이 저장소엔 아직 조각이 없다 — 생기면) 조각으로 나눈 파일은 **조각 폴더에서 고치고** `node tools/parts.js` 로 합친 파일을 다시 만든다. **합친 파일을 직접 고치지 않는다**(다음에 만들 때 사라진다). 첫 줄에 「⚠ 만들어지는 파일」 이라고 적혀 있다.
@@ -45,4 +46,5 @@
 - **업로더 탭**(`up` · `js/up_ui.js` · 12-25): 웹툴 저장소의 업로더 장(`/oremas/cutter/index.html?tool=notes` — 포트레이트 따기 · BGM · 파일 올리기 · 받은 것)을 본문 위에 겹친 액자 하나로 띄운다. 화면은 웹툴 쪽 한 벌이라 고칠 것은 거기서 고치고, 여기는 `PAGE` 의 판 번호만 올린다. 그림 칸의 「받은 N」 은 `js/pic_in.js`.
 - **비밀 설정(정체 · 과거 · 시나리오)은 GM 만 보이는 자리에만.** 쓴 뒤 PL 에게 안 보이는지 확인한다.
 - **로그 정리기**(`logtool/`, 2026-12-06 제작기 저장소에서 옮겨 옴): `logtool/index.html` 은 `python logtool/build.py` 가 만든다. 고치는 곳은 `scope-addon.html`(캠페인 범위) · `oremas-addon.html` · `ai-addon.html` · `ui-addon.html` · `stage-addon.html`(무대 판 — 대사창 · 스탠딩) · `discord-addon.html` · `tidy-addon.html`(새 로그 한 번에 정리 — 화면은 `js/logs_auto.js`) 뿐이고 `src/original.html` 은 원본 그대로 둔다. 고치면 `js/logs_ui.js` 의 `LOGV`(기록 탭이 띄우는 주소의 `?v=`)와 `index.html` 의 `logs_ui.js?v=` 를 올린다. 웹툴 `js/config.js` 의 `organizerUrl` 이 이 주소를 가리킨다.
+- **로그 정리기의 보안**(12-29): `build.py` 가 줄 안 스크립트마다 해시를 재서 CSP `<meta>` 를 넣는다 — 만든 `index.html` 을 손으로 고치면 그 스크립트가 막힌다. **로그방 올리기**(`log-room`)는 로그인 표(`token`)가 있어야 받는다.
 - **디스코드 로그방**(12-25): 새 로그가 보관소에 처음 올라가면 정리기가 원본 파일을 Edge Function `log-room`(`supabase/functions/log-room` — 고치면 Supabase 에 다시 올린다)으로 보내고, 서버가 그 캠페인의 로그방 웹후크로 파일을 붙여 올린다(`discord-addon.html` `roomSend`). 로그방 설정은 로그 탭 「🔗 로그방」(`js/logs_room.js` · 표 `nt_log_hook` · 한 번만 보내기 `nt_log_sent` · `supabase/patch_2026-12-25_로그방.sql`). 시험 캠페인은 주소 없이 끔으로 둔다.

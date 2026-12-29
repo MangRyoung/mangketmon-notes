@@ -1,4 +1,5 @@
 <!doctype html><html lang="ko"><head>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' https://mangryoung.github.io 'sha256-0H7twfRKyVCnRdDoxViVSiHll+pFC+MO/RCqO7Yqjdg=' 'sha256-kptRUZCg4bV/Q8wkVVluK4QbbVWFA785nz1MiorXEkw=' 'sha256-YRr6VXto+4pKfqXb9+fRaUzMFfshhG84zhY6IAG6jP0=' 'sha256-ymTvGrfYYy493zUcUVuDs2RZZRmm4Sc2n10xhilYy34=' 'sha256-ql00kw2hUhuEePGdZ1DdiIfsPB9EwRi6/2HWVLHtJto=' 'sha256-7LgA/sMKMUtw/0+iC2hakT4ShGuQ2mhrp9CF8L4jtQ4=' 'sha256-XWlOWrAriBwQyFmq8ZdyPZtswvj05b0mqf7KKS8ok4E=' 'sha256-QqLxI1XuFBYhg6fq+0dQP0gKWZ2CasYlFTB/G+23sPw=' 'sha256-0gbBdIcuxgByqYXZ2NgE8cN/E2nnS0Dm9CP4UEx8USQ=' 'sha256-bqxZccPF+Bwy6tmf+yPFi9CtfZ0nzX2c2eiz3h0/iuM=' 'sha256-5vjOSzLEjWB1aQgs21ORuSkS4QpGmImblkL0HLZJO+U=' 'sha256-HqV/2+tKpPhWMyDEZRDtQeoSpMotx617n1jftyaUaQ8=' 'sha256-qBaR3TaruR+uep27m1ASZcPA1VUNfoxgI4I7w0pT1sw=' 'sha256-iw0CDzNL+QsHFv+9UlOQcFjejmfFJ1gkEEZz8BTnD/M=' 'sha256-HWdsBDCBYTEYQgZnJovLs59aPtPF6kemr2NzYupbN4M=' 'sha256-DB+mNkubxpxc6M3jVyeJPOlIP5XsiZa3MVo0Y1xiB3w='; object-src 'none'; base-uri 'none'">
 <!-- ===== 캠페인 범위 (2026-12-06 망령 「제작기의 로그 정리기를 지우고 세션 노트에 로그 보관소를 만들어 거기다 도입」 → 「캠페인마다 따로」) =====
   주소에 ?camp=<세션 노트 캠페인 id>(&cn=캠페인 이름) 이 붙으면 그 캠페인 로그만 다룬다.
   · 이 브라우저의 로그 목록(IndexedDB 'mtlog' 의 index · folders)은 한 벌 그대로 두고, 읽을 때 그 캠페인 것만 꺼내고 쓸 때 나머지를 다시 붙인다.
@@ -7576,19 +7577,31 @@ html.mtl-look.look-edit #undoBtn{display:inline-flex !important}
     var name = String(title || '세션 로그').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) + (isHtml ? '.html' : '.txt');
     return { name: name, blob: new Blob([raw], { type: isHtml ? 'text/html' : 'text/plain' }) };
   }
+  /* 12-29: 로그방에 올리는 것은 로그인한 계정만 (웹툴 · 노트와 같은 로그인 표) */
+  function loginToken() {
+    try {
+      return (JSON.parse(localStorage.getItem('om_acct') || sessionStorage.getItem('om_acct') || 'null') || {}).token || '';
+    } catch (e) {
+      return '';
+    }
+  }
   async function roomSend(id, title) {
     var raw = roomRaw.get(id);
     if (raw == null || !window.MTL_DB) return;
     roomRaw.delete(id);
     var file = roomFile(raw, title);
+    var token = loginToken();
+    if (!token) return toast('디스코드 로그방에는 로그인해야 같이 올라가요');
     var form = new FormData();
     form.set('id', id);
+    form.set('token', token);
     form.set('name', file.name);
     form.set('file', file.blob, file.name);
     try {
       var res = await fetch(window.MTL_DB.base + '/functions/v1/log-room', { method: 'POST', body: form });
       var got = await res.json();
       if (got.ok) toast(got.file ? '디스코드 로그방에도 파일을 올렸어요' : '디스코드 로그방에 알렸어요 (파일이 커서 글만)');
+      else if (got.why === 'login') toast('로그인이 끝나서 디스코드 로그방에는 못 올렸어요 — 세션 노트에서 다시 로그인해 주세요');
       else if (got.why === 'fail' || got.why === 'error') toast('디스코드 로그방에 올리지 못했어요: ' + (got.message || ''));
     } catch (e) {
       console.warn('로그방 보내기', e);
