@@ -52,16 +52,19 @@
     await N().put('sec', 'd4npc', d, 'gm');
     N().render();
   }
+  /* 12-29 망령 「검토해서 개선」: 조직 탭은 그림이 나오는데 여기는 9명이 빈 얼굴이었다 — 조직 탭과 같은 차례(포트 → 인물 포트 → 스탠딩)로 찾는다 */
+  const memFace = (m, e) => (window.NT_CAST ? NT_CAST.faceOf(m) : m.face || e.face) || m.img || e.photo || '';
   function people() {
     const out = new Map();
     for (const g of N().list('grp'))
       for (const m of g.mem || []) {
         if (!m.name && !m.ent) continue;
         const e = (m.ent && N().data('ents', m.ent)) || {};
-        out.set(m.ent ? 'e|' + m.ent : `m|${g.id}|${m.id}`, { name: e.title || m.name, img: m.img || e.face, sub: g.name || '', go: 'cast' });
+        out.set(m.ent ? 'e|' + m.ent : `m|${g.id}|${m.id}`, { name: e.title || m.name, img: memFace(m, e), sub: g.name || '', go: 'cast' });
       }
     for (const e of N().list('ents'))
-      if (e.type === '인물' && !out.has('e|' + e.id)) out.set('e|' + e.id, { name: e.title, img: e.face, sub: e.sub || '', go: 'ents', ent: e.id });
+      if (e.type === '인물' && !out.has('e|' + e.id))
+        out.set('e|' + e.id, { name: e.title, img: e.face || e.photo || '', sub: e.sub || '', go: 'ents', ent: e.id });
     return [...out].map(([key, p]) => ({ key, ...p }));
   }
   function personHtml(p, link) {

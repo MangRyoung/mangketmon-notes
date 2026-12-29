@@ -81,7 +81,8 @@
     ['hall', '회관'],
     ['gate', '방책 문']
   ];
-  const ART_MAX = { green: 3, forge: 3, cure: 3 }; /* 적지 않은 것은 2단계까지 그려 두었다 */
+  /* 12-29 망령 「건물 차이점이 지붕 색밖에 없다」: 건물 그림을 비스듬히 본 모습으로 다시 그리면서 3단계 그림을 늘렸다 */
+  const ART_MAX = { green: 3, forge: 3, cure: 3, market: 3, pen: 3, song: 3, well: 3, tower: 3, home: 3 }; /* 적지 않은 것은 2단계까지 그려 두었다 */
   const artUrl = (f, lv) => {
     const own = (f.imgs || []).slice(0, lv + 1).filter(Boolean);
     return own.length ? own[own.length - 1] : f.art ? `img/town/${f.art}_${Math.min(lv, ART_MAX[f.art] || 2)}.webp` : '';
