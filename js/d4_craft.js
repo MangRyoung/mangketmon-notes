@@ -203,7 +203,7 @@
     ].filter(Boolean);
     const verb = r.k === 'up' ? '강화하기' : '만들기';
     const md = N().openModal(
-      `<div class="mhead"><h2>${esc(d.el.n)} ${verb}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>${warn.map(x => `<p class="d4cf-warn">${esc(x)}</p>`).join('')}<p>${esc(A().effect(d.el))}</p><p class="small dim">${needOf(r).length ? `재료(${esc(toText(parse(r.mats)))})를 빼고, ` : ''}${r.k === 'up' ? '가진 것을 강화판으로 바꿔요. 끼고 있었다면 낀 채로 바뀌어요.' : '고른 사람의 가방에 넣어요.'}</p><div class="d4cf-who" data-who><p class="dim">제작기에서 시트를 읽는 중… 처음 한 번은 조금 걸려요.</p></div>`
+      `<div class="mhead"><h2>${esc(d.el.n)} ${verb}</h2><span class="sp"></span><button class="btn ghost" data-x>닫기</button></div>${warn.map(x => `<p class="d4cf-warn">${esc(x)}</p>`).join('')}<div class="d4cf-mk">${A().pic(d.el.img, 'd4cf-i')}<p>${esc(A().effect(d.el))}</p></div><p class="small dim">${needOf(r).length ? `재료(${esc(toText(parse(r.mats)))})를 빼고, ` : ''}${r.k === 'up' ? '가진 것을 강화판으로 바꿔요. 끼고 있었다면 낀 채로 바뀌어요.' : '고른 사람의 가방에 넣어요.'}</p><div class="d4cf-who" data-who><p class="dim">제작기에서 시트를 읽는 중… 처음 한 번은 조금 걸려요.</p></div>`
     );
     let L;
     try {

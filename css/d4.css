@@ -281,11 +281,12 @@ html[data-vt="d4"] :is(.d4ared,.d4arv) :is(.ar-ed,.arc){--a-card:var(--panel);--
 .d4cf .need span{padding:2px 8px;border:1px solid var(--line2);border-radius:4px;font-size:13px}.d4cf .need .ok{border-color:#4f9a63}.d4cf .need .no{border-color:#c25a61;border-style:dashed}
 .d4cf .need .lim{border-color:transparent;color:var(--mute)}
 .d4cf .ac{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:180px}
+.d4cf-mk{display:flex;gap:12px;align-items:center}.d4cf-mk p{margin:0}.d4cf-mk .d4cf-i{flex:none;width:72px;height:72px}
 .d4cf-warn{margin:0 0 6px;padding:6px 10px;border-left:3px solid #c25a61;background:color-mix(in srgb,#c25a61 12%,transparent);font-size:14px}
 .d4cf-who{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.d4cf-who .btn{flex-direction:column;align-items:flex-start;min-width:140px}.d4cf-who small{font-weight:400;font-size:12px}
 .d4cf-seg{display:flex;gap:6px;margin-bottom:10px}.d4cf-seg label{flex:1}.d4cf-seg input{position:absolute;opacity:0}.d4cf-seg span{display:block;padding:8px;border:1px solid var(--line2);border-radius:5px;text-align:center;cursor:pointer}
 .d4cf-seg input:checked+span{border-color:var(--yel);background:var(--panel2);font-weight:700}.d4cf-seg input:focus-visible+span{outline:2px solid var(--yel);outline-offset:2px}
 .d4cf-names{display:flex;flex-wrap:wrap;gap:4px;margin:-3px 0 10px}.d4cf-l{margin-bottom:9px}div.d4cf-l{font-size:12px;color:var(--mute)}div.d4cf-l .row{margin-top:3px}
-.tw-arma{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px}.tw-arma i{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;background:#3f7a52;color:#fff;font-style:normal;font-weight:600;font-size:12.5px}.tw-arma i.up{background:#7a4f9a}
+.tw-arma{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px}.tw-arma i{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:4px;background:#3f7a52;color:#fff;font-style:normal;font-weight:600;font-size:12.5px}.tw-arma i.up{background:#7a4f9a}.tw-arma .d4ar-ic{width:24px;height:24px;margin-left:-5px}
 @media (max-width:640px){.d4cf{grid-template-columns:auto minmax(0,1fr)}.d4cf .ac{grid-column:1/-1;max-width:none}.d4cf .ac .btn{min-height:34px}.d4cf-mats .btn{min-width:34px;min-height:32px}}
 html[data-lt] :is(.d4cf .kd,.d4cf-i,.d4cf-mats em){filter:invert(1) hue-rotate(180deg)}
