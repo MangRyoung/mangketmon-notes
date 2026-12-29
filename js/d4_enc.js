@@ -63,8 +63,13 @@
     Object.keys(M.folds)
       .filter(id => (M.folds[id].p || '') === p)
       .sort((x, y) => ko(M.folds[x].n, M.folds[y].n));
+  /* 12-30 망령 「거기도 권한 따라 안보이게 해」: 제작기 폴더의 「볼 사람」에 없으면 DB 가 폴더도 조우도 주지 않는다 → 빈 화면 대신 까닭을 적는다 */
+  const lockedOut = () => !!M.at && !M.err && !!foldId() && !M.folds[foldId()];
+  const LOCKED =
+    '<div class="empty">이 캠페인의 조우 폴더가 보이지 않아요. 제작기에서 「볼 사람」에 들어 있는 GM 계정으로 로그인했는지 확인해 주세요. 폴더가 지워졌을 때도 이렇게 나와요.</div>';
   /* 보여 줄 묶음 [{id 폴더, name, list}] — 캠페인 폴더부터 아래로, 빈 폴더도 나온다 */
   function groups() {
+    if (lockedOut()) return [];
     const top = M.folds[foldId()] ? foldId() : '';
     const here = id => M.list.filter(e => (M.folds[e.f] ? e.f : '') === id).sort((x, y) => ko(x.n, y.n));
     const out = [];
@@ -267,8 +272,9 @@
     if (n && n.trim()) run(() => editDoc('dnd4e_encfold', id, d => (d.n = n.trim())), '폴더 이름을 바꿨어요');
   }
   async function delFold(id) {
-    if (!(await N().confirmBox(`「${M.folds[id].n}」 폴더를 지울까요?\n안에 든 조우와 폴더는 바로 위 폴더로 나와요.`, '지우기'))) return;
     const up = M.folds[id].p || '';
+    const where = up ? '바로 위 폴더로 나와요.' : '폴더 밖으로 나와요. 폴더 밖의 조우는 저마다 만든 사람에게만 보여요.';
+    if (!(await N().confirmBox(`「${M.folds[id].n}」 폴더를 지울까요?\n안에 든 조우와 폴더는 ${where}`, '지우기'))) return;
     run(async () => {
       for (const k of kids(id)) await editDoc('dnd4e_encfold', k, d => (d.p = up));
       for (const e of M.list.filter(x => x.f === id)) await editDoc('dnd4e_enc', e.id, d => (d.fold = up));
@@ -312,7 +318,9 @@
     const all = G.flatMap(g => g.list);
     const at = links();
     const none = '<div class="empty">아직 조우가 없어요. 위의 「＋ 새 조우」로 만들면 여기에 떠요.</div>';
-    const body = M.at ? G.map(g => groupHtml(g, at)).join('') || none : '<div class="empty">제작기에서 조우를 읽는 중이에요.</div>';
+    const body = !M.at
+      ? '<div class="empty">제작기에서 조우를 읽는 중이에요.</div>'
+      : (lockedOut() ? LOCKED : '') || G.map(g => groupHtml(g, at)).join('') || none;
     el.innerHTML = `<div class="toolbar"><h2>조우</h2><span class="note">${all.length}개 · GM만 보여요</span><span class="sp"></span>${foldSelect()}<button type="button" class="btn sm ghost" data-newfold>＋ 폴더</button><button type="button" class="btn sm pri" data-new="${esc(foldId())}">＋ 새 조우</button><button type="button" class="btn sm ghost" data-re title="제작기에서 다시 읽어요" aria-label="다시 읽기">↻</button></div>${M.err ? `<p class="small">조우를 읽지 못했어요: ${esc(M.err)}</p>` : ''}${xpHtml(all)}${body}`;
     wire(el);
     wireDrag(el);
