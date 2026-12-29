@@ -1174,6 +1174,86 @@
     for (const c of cells) P[c.e.id] = { x: x0 + c.col * SX + CW / 2, y: y0 + c.row * SY + CH / 2 };
     return P;
   }
+  /* 서류철(고른 사람의 기록 · 이어진 실) — 보드가 쓰는 글 */
+  function dossierHtml(id, ctx) {
+    const G = N().gm();
+    const sh = isSheet(id);
+    const e = pn(id) || {};
+    const d = N().doc(kOf(id), id) || {};
+    const sec = G ? N().data('sec', 'ent:' + id) : null;
+    const rows = (
+      G && !sh && window.NT_ENTS && NT_ENTS.rowsAll ? NT_ENTS.rowsAll(e, id).map(r => (r.lk ? { k: '🔒 ' + r.k, v: r.v } : r)) : e.rows || []
+    ).filter(r => r.k || r.v);
+    let h = `<h2>${esc(e.title || '?')}${d.vis !== 'pub' ? '<span class="lock">GM만</span>' : ''}</h2><p class="rl">${esc([e.type, e.sub].filter(Boolean).join(' · '))}${(e.teams || []).length ? ' · ' + esc(e.teams.join(' · ')) : ''}</p>`;
+    if (e.body) h += `<h3>관찰 기록</h3><p>${esc(e.body)}</p>`;
+    if (rows.length) h += `<div class="kv">${rows.map(r => `<b>${esc(r.k)}</b><span>${esc(r.v)}</span>`).join('')}</div>`;
+    if (sec && sec.t) h += `<div class="conf"><p>${esc(sec.t)}</p></div>`;
+    if (ctx.edges.length)
+      h += `<h3>이어진 실</h3><ul class="rels">${ctx.edges
+        .map(ed => {
+          const o = ed.a === id ? ed.b : ed.a;
+          const col =
+            ed.kind === 'tie'
+              ? 'var(--cb-red)'
+              : ed.kind === 'doubt'
+                ? 'var(--cb-gold)'
+                : ed.kind === 'ally'
+                  ? '#2f9a52'
+                  : ed.kind === 'love'
+                    ? '#d0507f'
+                    : 'var(--cb-noir)';
+          return `<li><i class="${ed.kind}" style="border-color:${col}"></i><button type="button" data-go="${esc(o)}">${esc((ctx.byId[o] || {}).name || '?')}</button><span>${ed.a === id ? '→' : '←'} ${esc(ed.label || '')}${ed.gmOnly ? ' 🔒' : ''}</span>${G ? ` <button type="button" class="cb-mini" data-ge="${esc(ed.id)}">✎</button>` : ''}</li>`;
+        })
+        .join('')}</ul>`;
+    h += sh
+      ? `<div class="acts"><button type="button" data-g="tosheet" data-id="${esc(id)}">📋 시트 보기</button>${G ? `<button type="button" data-g="relsall" data-id="${esc(id)}" data-v="pub">실 모두 공개</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="gm">실 모두 비공개</button>` : ''}</div>`
+      : `<div class="acts"><button type="button" data-g="toent" data-id="${esc(id)}">📇 항목 보기</button>${G ? `<button type="button" data-g="visent" data-id="${esc(id)}">${d.vis === 'pub' ? '🔒 비공개로' : '👁 공개로'}</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="pub">실 모두 공개</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="gm">실 모두 비공개</button><button type="button" data-g="editent" data-id="${esc(id)}">✎ 고치기</button><button type="button" class="del" data-g="delent" data-id="${esc(id)}">🗑 지우기</button>` : ''}</div>`;
+    return h;
+  }
+  /* 서류철 안 단추 */
+  function dossierClick(e) {
+    const ge = e.target.closest('[data-ge]');
+    if (ge) {
+      editRel(ge.dataset.ge);
+      return;
+    }
+    const b = e.target.closest('[data-g]');
+    if (!b) return;
+    const k = b.dataset.g,
+      id = b.dataset.id;
+    if (k === 'toent') {
+      N().go('ents');
+      setTimeout(() => NT_ENTS.select(id), 0);
+      return;
+    }
+    if (k === 'tosheet') return toSheet(id);
+    if (k === 'editent') {
+      NT_ENTS.edit(id);
+      return;
+    }
+    if (k === 'delent') {
+      delEnt(id);
+      return;
+    }
+    if (k === 'visent') {
+      const d = N().doc('ents', id);
+      if (d) N().put('ents', id, d.data, d.vis === 'pub' ? 'gm' : 'pub');
+      return;
+    }
+    if (k === 'relsall') {
+      const v = b.dataset.v;
+      const rows = N()
+        .list('rels')
+        .filter(r => (r.a === id || r.b === id) && r._vis !== v)
+        .map(r => ({ kind: 'rels', id: r.id, data: N().doc('rels', r.id).data, vis: v }));
+      if (rows.length) N().putMany(rows);
+    }
+  }
+  /* 지금 그리는 인물끼리 이어진 실 */
+  const drawnEdges = ids =>
+    rels()
+      .filter(r => ids.has(r.a) && ids.has(r.b))
+      .map(r => ({ id: r.id, a: r.a, b: r.b, kind: BK(r.kind), label: r.label || '', gmOnly: r._vis !== 'pub' }));
   function renderBoard(el) {
     setBoardK(boardK());
     const G = N().gm();
@@ -1243,9 +1323,7 @@
       n.x = BW / 2 + Math.cos(a) * BW * 0.36;
       n.y = BH / 2 + Math.sin(a) * BH * 0.36;
     });
-    const edges = rels()
-      .filter(r => ids.has(r.a) && ids.has(r.b))
-      .map(r => ({ id: r.id, a: r.a, b: r.b, kind: BK(r.kind), label: r.label || '', gmOnly: r._vis !== 'pub' }));
+    const edges = drawnEdges(ids);
     let st0 = null;
     if (BOARD) {
       try {
@@ -1275,79 +1353,9 @@
       onNew: (x, y) => newNode({ x: (x * W) / BW, y: (y * H) / BH }),
       onEmpty: () =>
         `<p class="empty">보드에서 인물 한 명을 골라 주세요.<br>이어진 실을 정리해 드릴게요.${G ? '<br><small style="font-family:var(--font);font-size:12px">끌어서 옮기기 · 빈 곳 두 번 누르면 새 인물 · 「실 잇기」로 관계 추가 · 실을 누르면 고치기</small>' : ''}</p>`,
-      dossier: (id, ctx) => {
-        const sh = isSheet(id);
-        const e = pn(id) || {};
-        const d = N().doc(kOf(id), id) || {};
-        const sec = G ? N().data('sec', 'ent:' + id) : null;
-        const rows = (
-          G && !sh && window.NT_ENTS && NT_ENTS.rowsAll ? NT_ENTS.rowsAll(e, id).map(r => (r.lk ? { k: '🔒 ' + r.k, v: r.v } : r)) : e.rows || []
-        ).filter(r => r.k || r.v);
-        let h = `<h2>${esc(e.title || '?')}${d.vis !== 'pub' ? '<span class="lock">GM만</span>' : ''}</h2><p class="rl">${esc([e.type, e.sub].filter(Boolean).join(' · '))}${(e.teams || []).length ? ' · ' + esc(e.teams.join(' · ')) : ''}</p>`;
-        if (e.body) h += `<h3>관찰 기록</h3><p>${esc(e.body)}</p>`;
-        if (rows.length) h += `<div class="kv">${rows.map(r => `<b>${esc(r.k)}</b><span>${esc(r.v)}</span>`).join('')}</div>`;
-        if (sec && sec.t) h += `<div class="conf"><p>${esc(sec.t)}</p></div>`;
-        if (ctx.edges.length)
-          h += `<h3>이어진 실</h3><ul class="rels">${ctx.edges
-            .map(ed => {
-              const o = ed.a === id ? ed.b : ed.a;
-              const col =
-                ed.kind === 'tie'
-                  ? 'var(--cb-red)'
-                  : ed.kind === 'doubt'
-                    ? 'var(--cb-gold)'
-                    : ed.kind === 'ally'
-                      ? '#2f9a52'
-                      : ed.kind === 'love'
-                        ? '#d0507f'
-                        : 'var(--cb-noir)';
-              return `<li><i class="${ed.kind}" style="border-color:${col}"></i><button type="button" data-go="${esc(o)}">${esc((ctx.byId[o] || {}).name || '?')}</button><span>${ed.a === id ? '→' : '←'} ${esc(ed.label || '')}${ed.gmOnly ? ' 🔒' : ''}</span>${G ? ` <button type="button" class="cb-mini" data-ge="${esc(ed.id)}">✎</button>` : ''}</li>`;
-            })
-            .join('')}</ul>`;
-        h += sh
-          ? `<div class="acts"><button type="button" data-g="tosheet" data-id="${esc(id)}">📋 시트 보기</button>${G ? `<button type="button" data-g="relsall" data-id="${esc(id)}" data-v="pub">실 모두 공개</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="gm">실 모두 비공개</button>` : ''}</div>`
-          : `<div class="acts"><button type="button" data-g="toent" data-id="${esc(id)}">📇 항목 보기</button>${G ? `<button type="button" data-g="visent" data-id="${esc(id)}">${d.vis === 'pub' ? '🔒 비공개로' : '👁 공개로'}</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="pub">실 모두 공개</button><button type="button" data-g="relsall" data-id="${esc(id)}" data-v="gm">실 모두 비공개</button><button type="button" data-g="editent" data-id="${esc(id)}">✎ 고치기</button><button type="button" class="del" data-g="delent" data-id="${esc(id)}">🗑 지우기</button>` : ''}</div>`;
-        return h;
-      }
+      dossier: dossierHtml
     });
-    el.addEventListener('click', e => {
-      const ge = e.target.closest('[data-ge]');
-      if (ge) {
-        editRel(ge.dataset.ge);
-        return;
-      }
-      const b = e.target.closest('[data-g]');
-      if (!b) return;
-      const k = b.dataset.g,
-        id = b.dataset.id;
-      if (k === 'toent') {
-        N().go('ents');
-        setTimeout(() => NT_ENTS.select(id), 0);
-        return;
-      }
-      if (k === 'tosheet') return toSheet(id);
-      if (k === 'editent') {
-        NT_ENTS.edit(id);
-        return;
-      }
-      if (k === 'delent') {
-        delEnt(id);
-        return;
-      }
-      if (k === 'visent') {
-        const d = N().doc('ents', id);
-        if (d) N().put('ents', id, d.data, d.vis === 'pub' ? 'gm' : 'pub');
-        return;
-      }
-      if (k === 'relsall') {
-        const v = b.dataset.v;
-        const rows = N()
-          .list('rels')
-          .filter(r => (r.a === id || r.b === id) && r._vis !== v)
-          .map(r => ({ kind: 'rels', id: r.id, data: N().doc('rels', r.id).data, vis: v }));
-        if (rows.length) N().putMany(rows);
-      }
-    });
+    el.addEventListener('click', dossierClick);
     N().bindCtx($('#cbRoot', el), '.cb-card', c => nodeCtx(c.dataset.id, () => BOARD && BOARD.linkFrom && BOARD.linkFrom(c.dataset.id)));
     if (U.hl && !(st0 && st0.scale)) BOARD.select(U.hl);
   }
