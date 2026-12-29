@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
-<link rel="stylesheet" href="../css/guide_hunt.css?v=1">
+<link rel="stylesheet" href="../css/guide_hunt.css?v=2">
 </head>
 <body>
 <nav class="toc" aria-label="차례">
@@ -126,7 +126,7 @@
       <li>기능 판정을 시킨다. 적힌 기능 중 하나를 골라 굴리고, 실패한 사람만 당해요.</li>
     </ul>
     <h3>분노 내리기</h3>
-    <p><b>시선 끌기</b>는 어그로를 가진 사람만 쓰는 표준 행동이에요. 위협과 자연 중 높은 쪽으로 굴려, 몬스터 레벨의 보통 난이도를 넘기면 분노가 1 내려가요.</p>
+    <p><b>시선 끌기</b>는 어그로를 가진 사람만 쓰는 이동 행동이에요. 자기 턴에, 한 라운드에 한 번 할 수 있어요. 위협과 자연 중 높은 쪽으로 굴려, 몬스터 레벨의 보통 난이도를 넘기면 분노가 1 내려가요.</p>
   </div>
   <figure class="rageFig">
     <div class="flames" id="flames" role="img" aria-label="분노 0칸"></div>
@@ -148,9 +148,11 @@
     <div class="ticks"><span style="left:33%">33%</span><span style="left:67%">67%</span></div>
   </figure>
   <div class="split">
-    <div><h3>경계에서 피해가 멈춰요</h3><p>아무리 큰 한 방도 경계 아래로는 못 내려가요. 단독 몬스터는 그 뒤로 자기 턴이 올 때까지 본체가 받는 피해도 절반이에요. <b>부위는 피해를 그대로 받으니</b>, 이때는 부위를 노리세요.</p></div>
-    <div><h3>카드가 새로 펼쳐져요</h3><p>반응 카드 세 장이 새로 놓이고 쉬던 카드도 돌아와요. 태세가 바뀌면 카드부터 다시 읽으세요.</p></div>
+    <div><h3>경계를 넘긴 피해는 절반만</h3><p>경계까지는 그대로 들어가고, 넘긴 만큼은 절반만 들어가요. 한 방에 태세 둘을 건너뛰거나 바로 쓰러지지는 않아요. 단독 몬스터는 그 뒤로 자기 턴이 올 때까지 본체가 받는 피해도 절반이에요. <b>부위는 피해를 그대로 받으니</b>, 이때는 부위를 노리세요.</p></div>
+    <div><h3>카드가 새로 펼쳐져요</h3><p>반응 카드 세 장이 새로 놓이고 쉬던 카드도 돌아와요. 태세가 바뀌면 카드부터 다시 읽으세요.</p><h3>나쁜 상태 하나를 떨쳐요</h3><p>몬스터는 태세를 바꾸면서 걸려 있던 상태 중 가장 무거운 것 하나를 풀어요. 마크 · 사냥감 · 저주는 남고, 부위가 깨져 휘청이는 것도 그대로예요. 기절처럼 아까운 상태는 경계를 넘긴 뒤에 거는 편이 좋아요.</p></div>
   </div>
+  <p class="eg">경계까지 HP가 20 남았을 때 50을 맞히면</p>
+  <div class="calc"><span><b>20</b>경계까지</span><i>+</i><span><b>30 ÷ 2</b>넘긴 만큼</span><i>=</i><span class="res"><b>35</b>들어간 피해</span></div>
   <img class="shot" src="img/hunt_stance.webp?v=1" width="1400" height="300" loading="lazy" alt="2태세 진흙 갑옷이라고 적힌 띠가 화면을 가로지른다">
 </section>
 
@@ -178,7 +180,7 @@
     <tbody>
       <tr><td>어그로 끌어오기</td><td><b>간략 행동</b> · 고리 안 · 라운드에 한 번</td><td>마크한 사람에게서는 못 뺏음</td></tr>
       <tr><td>어그로 되찾기</td><td><b>자유 행동</b> · 마크를 유지하는 사람 · 라운드에 한 번</td><td>뒤에 있던 동료가 앞이 될 수 있음</td></tr>
-      <tr><td>분노 내리기</td><td><b>표준 행동</b> · 어그로를 가진 사람 · 위협이나 자연 판정</td><td>실패하면 그대로</td></tr>
+      <tr><td>분노 내리기</td><td><b>이동 행동</b> · 어그로를 가진 사람 · 위협이나 자연 판정 · 라운드에 한 번</td><td>실패하면 그대로</td></tr>
       <tr><td>전투 우위 얻기</td><td>고리 안 후면으로 이동</td><td>후면에서 턴을 마치면 나가는 카드가 있는지 보기</td></tr>
       <tr><td>부위 깨기</td><td>그 부위가 있는 쪽에 서서 공격</td><td>깨지면 분노 +1. 마지막 한 칸이면 터짐</td></tr>
       <tr><td>반응 흘리기</td><td>덜 아픈 카드를 일부러 먼저 나가게 하기</td><td>그 뒤로 채운 조건은 분노가 됨</td></tr>
@@ -200,7 +202,7 @@
   <p class="lead">사냥이 시작되면 왼쪽에 판이 뜨고 몬스터 둘레에 고리가 생겨요. 피해, 부위, 분노는 맵툴이 알아서 세요.</p>
   <figure class="scr">
     <div class="scrIn">
-      <img src="img/hunt_screen.webp?v=1" width="1400" height="780" loading="lazy" alt="맵툴 사냥 화면. 왼쪽에 사냥 판, 가운데에 몬스터와 구역 고리">
+      <img src="img/hunt_screen.webp?v=2" width="1400" height="780" loading="lazy" alt="맵툴 사냥 화면. 왼쪽에 사냥 판, 가운데에 몬스터와 구역 고리">
       <span class="no" style="left:26%;top:14%">1</span><span class="no" style="left:26%;top:22%">2</span><span class="no" style="left:26%;top:40%">3</span><span class="no" style="left:26%;top:72%">4</span><span class="no" style="left:26%;top:93%">5</span><span class="no" style="left:78%;top:12%">6</span>
     </div>
     <ol>
