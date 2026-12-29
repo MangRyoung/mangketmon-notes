@@ -39,8 +39,9 @@ revoke all on function public.nt_log_hook_for(text) from public, anon, authentic
 grant execute on function public.nt_log_hook_for(text) to service_role;
 
 -- GM: 지금 설정 보기 (주소는 끝 4글자만)
+-- 12-29 망령 「read-only transaction 라고 뜨네」: stable 을 뺐다. 로그인 확인(nt_who → om_uid)이 접속 시각을 적어서, 읽기 전용이면 10분 넘게 쉬었다 열 때 막힌다
 create or replace function public.nt_log_hook_get(p_camp text, p_secret text) returns jsonb
-language plpgsql stable security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare h jsonb;
 begin
   if nt_who(p_camp, p_secret) is distinct from 'gm' then raise exception 'GM 만 볼 수 있습니다'; end if;
