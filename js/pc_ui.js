@@ -59,13 +59,15 @@
     }
     return best;
   }
-  const gsubOf = p => (QS.includes(p && p.gsub) ? p.gsub : gsubAuto(p));
+  /* 12-29 망령 「미사그 학생들 분류칸에 만능 추가」: 고르는 칸 = 자질 넷 + 만능. 만능은 GM 이 고를 때만 들어간다 (자동은 그대로 가장 높은 자질) */
+  const GSUBS = QS.concat(['만능']);
+  const gsubOf = p => (GSUBS.includes(p && p.gsub) ? p.gsub : gsubAuto(p));
   /* 11-21 망령 「NPC도 트레이너/민간인 폴더로 구분」: NPC 칸 = 시트 문서의 nsub (GM 이 끌어 옮긴 것), 비어 있으면 제작기 트레이너가 있으면 트레이너 · 없으면 민간인 */
   const NQS = ['트레이너', '민간인'];
   const nsubAuto = p => (MK() && MK().trainer(p.id) ? '트레이너' : '민간인');
   const nsubOf = p => (NQS.includes(p && p.nsub) ? p.nsub : nsubAuto(p));
   const SUB = {
-    [GSUB_CLS]: { qs: QS.concat(['']), of: gsubOf, auto: gsubAuto, f: 'gsub', nm: q => q || '미정', lab: '자질 칸' },
+    [GSUB_CLS]: { qs: GSUBS.concat(['']), of: gsubOf, auto: gsubAuto, f: 'gsub', nm: q => q || '미정', lab: '자질 칸' },
     npc: { qs: NQS, of: nsubOf, auto: nsubAuto, f: 'nsub', nm: q => q, lab: 'NPC 칸' }
   };
   const groups = L =>
@@ -305,7 +307,7 @@
           .map(([c, n]) => `<option value="${c}" ${clsOf(p) === c ? 'selected' : ''}>${esc(n)}</option>`)
           .join(
             ''
-          )}</select>${clsOf(p) === GSUB_CLS ? `<select class="pccls" data-pgsub="${esc(id)}" title="자질 칸 — 자동은 제작기 자질 중 가장 높은 것">${['', ...QS].map(q => `<option value="${q}" ${(QS.includes(p.gsub) ? p.gsub : '') === q ? 'selected' : ''}>${q ? esc(q) : '자동 (' + esc(gsubAuto(p) || '미정') + ')'}</option>`).join('')}</select>` : ''}`
+          )}</select>${clsOf(p) === GSUB_CLS ? `<select class="pccls" data-pgsub="${esc(id)}" title="자질 칸 — 자동은 제작기 자질 중 가장 높은 것">${['', ...GSUBS].map(q => `<option value="${q}" ${(GSUBS.includes(p.gsub) ? p.gsub : '') === q ? 'selected' : ''}>${q ? esc(q) : '자동 (' + esc(gsubAuto(p) || '미정') + ')'}</option>`).join('')}</select>` : ''}`
       : `<span class="visb pccl" style="--c:${(clsL().find(x => x[0] === clsOf(p)) || clsL()[0])[2]}">${esc(clsName(clsOf(p)))}${clsOf(p) === GSUB_CLS && gsubOf(p) ? ' · ' + esc(gsubOf(p)) : ''}</span>`;
   };
   const pcs = () =>
@@ -557,8 +559,8 @@
       clsL().forEach(([c, n]) => it.push({ t: '분류: ' + n + (clsOf(p) === c ? ' ✓' : ''), on: () => setCls(id, c) }));
       it.push('-');
       if (clsOf(p) === GSUB_CLS) {
-        const cur = QS.includes(p.gsub) ? p.gsub : '';
-        ['', ...QS].forEach(q =>
+        const cur = GSUBS.includes(p.gsub) ? p.gsub : '';
+        ['', ...GSUBS].forEach(q =>
           it.push({
             t: '자질 칸: ' + (q || '자동 (' + (gsubAuto(Object.assign({ id }, p)) || '미정') + ')') + (cur === q ? ' ✓' : ''),
             on: () => setGsub(id, q)
