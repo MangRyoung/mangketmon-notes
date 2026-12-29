@@ -93,7 +93,7 @@
     const d = A().find(r.res);
     const base = r.k === 'up' && A().find(r.from);
     const s = stateOf(r);
-    const name = d ? d.el.n : A().ready() ? '지워진 아르마' : '…';
+    const name = d ? d.el.n : A().ready() ? '지워졌거나 볼 수 없는 아르마' : '…';
     return `<li class="d4cf${s.ok ? ' ok' : ''}${s.shut || s.spent ? ' off' : ''}" data-id="${esc(r.id)}">${d ? A().pic(d.el.img, 'd4cf-i') : ''}<div class="bd"><h4><span class="kd ${r.k}">${r.k === 'up' ? '강화' : '새 아르마'}</span><b>${esc(name)}</b>${d ? A().kindTag(d) : ''}</h4>${base ? `<small>「${esc(base.el.n)}」 → 「${esc(name)}」</small>` : ''}${d ? `<p>${esc(A().effect(d.el))}</p>` : ''}${r.d ? `<p class="fl">${esc(r.d)}</p>` : ''}<div class="need">${needHtml(r, s)}</div></div>${N().gm() ? gmTools(r, s) : ''}</li>`;
   }
   const GROUPS = ['지금 할 수 있어요', '재료가 모자라요', '마을이 더 자라야 해요', '다 만들었어요'];
