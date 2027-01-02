@@ -22,10 +22,10 @@
 /* 방 그림 */
 .lb-art{display:block;background:var(--panel2) center/cover no-repeat}
 .lb-art.none{display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--mute) 14%,var(--panel2))}
-.lb-art i{width:84px;aspect-ratio:1;background:var(--mute);opacity:.55;-webkit-mask:url(../img/lobby/mkm.svg) center/contain no-repeat;mask:url(../img/lobby/mkm.svg) center/contain no-repeat}
-.lb-art i[data-sys="sg"]{-webkit-mask-image:url(../img/lobby/sg.svg);mask-image:url(../img/lobby/sg.svg)}
-.lb-art i[data-sys="mkh"]{-webkit-mask-image:url(../img/lobby/mkh.svg);mask-image:url(../img/lobby/mkh.svg)}
-.lb-art i[data-sys="dnd4e"]{-webkit-mask-image:url(../img/lobby/dnd4e.svg);mask-image:url(../img/lobby/dnd4e.svg)}
+.lb-art.none i{width:84px;aspect-ratio:1;background:var(--mute);opacity:.55;-webkit-mask:url(../img/lobby/mkm.svg) center/contain no-repeat;mask:url(../img/lobby/mkm.svg) center/contain no-repeat}
+.lb-art.none i[data-sys="sg"]{-webkit-mask-image:url(../img/lobby/sg.svg);mask-image:url(../img/lobby/sg.svg)}
+.lb-art.none i[data-sys="mkh"]{-webkit-mask-image:url(../img/lobby/mkh.svg);mask-image:url(../img/lobby/mkh.svg)}
+.lb-art.none i[data-sys="dnd4e"]{-webkit-mask-image:url(../img/lobby/dnd4e.svg);mask-image:url(../img/lobby/dnd4e.svg)}
 
 /* 글 */
 .lb-text{display:flex;flex-direction:column;min-width:0}
@@ -34,13 +34,35 @@
 .lb-sub{margin-top:4px;font-size:13px;line-height:1.5;color:var(--fg2);word-break:keep-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .lb-meta{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;font-size:12px;color:var(--mute)}
 
+/* 참여 PC 얼굴 — 밝은 테마에서 그림 칸은 도로 뒤집히니 이름 · 테는 그림 칸 밖에 둔다 */
+.lb-pc{display:flex;flex-direction:column;align-items:center;min-width:0}
+.lb-pc i{display:block;background:center 15%/cover no-repeat;font-style:normal}
+.lb-pc i.none{display:grid;place-items:center;background:color-mix(in srgb,var(--mute) 22%,var(--panel2));color:var(--fg2);font-size:13px}
+.lb-pc em{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;font-size:12px;color:var(--fg2)}
+.lb-faces{display:flex;align-items:center;gap:5px;margin-top:10px}
+.lb-faces i{width:32px;height:32px;border-radius:50%}
+.lb-faces i:not(.none){background-size:135%}
+.lb-faces em{display:none}
+.lb-more{margin-left:2px;font-size:12px;color:var(--mute)}
+.lb-art.faces{display:flex;gap:2px;background:var(--panel2)}
+.lb-art.faces .lb-pc{flex:1;align-items:stretch}
+.lb-art.faces i{flex:1}
+.lb-art.faces em{display:none}
+.by-faces .lb-faces{display:none}
+
 /* 이어서 하기 */
 .lb-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:220px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--lb-r);overflow:hidden;color:var(--fg);text-decoration:none}
 .lb-hero .lb-text{padding:22px 24px}
 .lb-kick{margin-bottom:10px;font-size:13px;font-weight:600;color:var(--t-accText,var(--red2))}
 .lb-hero .lb-name{font-size:clamp(24px,3vw,32px)}
-.lb-hero .lb-art i{width:120px}
+.lb-hero .lb-art.none i{width:120px}
 .lb-hero:has(.lb-art.none){grid-template-columns:minmax(0,1fr) 300px;min-height:180px}
+
+.lb-hero .lb-faces{gap:10px;margin-top:16px}
+.lb-hero .lb-faces .lb-pc{width:64px;gap:4px}
+.lb-hero .lb-faces i{width:56px;height:56px;font-size:18px}
+.lb-hero .lb-faces em,.lb-hero .faces em{display:block}
+.lb-hero .faces em{padding:5px 6px;text-align:center}
 
 /* 방 카드 */
 .lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
@@ -74,13 +96,19 @@
  #lbFind{flex:1;min-height:36px}
  .lb-hero,.lb-hero:has(.lb-art.none){grid-template-columns:1fr;min-height:0}
  .lb-hero .lb-art{order:-1;height:130px}
- .lb-hero .lb-art i{width:96px}
+ .lb-hero .lb-art.none i{width:96px}
  .lb-hero .lb-text{padding:14px 16px}
  .lb-kick{margin-bottom:4px}
  .lb-grid{grid-template-columns:1fr;gap:10px}
  .lb-link{flex-direction:row}
  .lb-link .lb-art{width:92px;height:auto;min-height:96px}
- .lb-link .lb-art i{width:52px}
+ .lb-link .lb-art.none i{width:52px}
+ .lb-card.by-faces .lb-pc:nth-child(n+2):not(.lb-faces *){display:none}
+ .lb-card.by-faces .lb-faces{display:flex}
+ .lb-hero .lb-art.faces{height:190px}
+ .lb-hero .lb-faces .lb-pc{width:48px}
+ .lb-hero .lb-faces i{width:44px;height:44px}
+ .lb-hero .lb-faces{gap:6px}
  .lb-acts{right:4px;bottom:4px}
  .lb-acts button{min-width:36px;height:36px}
 }

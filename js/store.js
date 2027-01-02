@@ -1,6 +1,6 @@
 /* ---------- 저장소 어댑터 (Supabase nt_* 표 · 없으면 localStorage) ----------
    앱(app.js)은 이 인터페이스만 쓴다:
-     camps() · campMaps() · create(name,secret) · whoami(camp,secret) · campUpdate · campDel · gmSecret
+     camps() · campMaps() · campPcs() · create(name,secret) · whoami(camp,secret) · campUpdate · campDel · gmSecret
      seats(camp) · seatSet(camp,secret,seat,plSecret,name) · claim(camp,seat,secret,name)
      all(camp,secret,since) → [{kind,id,data,vis,updated_at}] · ids(camp,secret) · get(camp,secret,kind,id)
      put(camp,secret,kind,id,data,vis) → updated_at · del · putMany(camp,secret,rows)
@@ -62,6 +62,16 @@ window.NT_STORE = (() => {
       const r = await sb().from('nt_docs').select('camp,order:data->order,img:data->>img').eq('kind', 'maps').eq('vis', 'pub');
       if (r.error) throw err(r.error);
       return (r.data || []).filter(x => x.img);
+    },
+    /* 로비의 방 카드에 얼굴로 보일 공개 PC 시트 [{camp, cls, order, name, img}] */
+    async campPcs() {
+      const r = await sb()
+        .from('nt_docs')
+        .select('camp,cls:data->>cls,order:data->order,name:data->>name,img:data->>image')
+        .eq('kind', 'pc')
+        .eq('vis', 'pub');
+      if (r.error) throw err(r.error);
+      return r.data || [];
     },
     whoami: (camp, secret) => (secret ? rpc('nt_whoami', { p_camp: camp, p_secret: secret }) : Promise.resolve(null)),
     campUpdate: (camp, secret, name, data) =>
@@ -596,12 +606,18 @@ window.NT_STORE = (() => {
     async camps() {
       return Object.values(this._load().camps).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     },
-    async campMaps() {
+    _pubDocs(kind) {
       return Object.entries(this._load().docs).flatMap(([camp, docs]) =>
         Object.values(docs)
-          .filter(d => d.kind === 'maps' && d.vis === 'pub' && d.data.img)
-          .map(d => ({ camp, order: d.data.order, img: d.data.img }))
+          .filter(d => d.kind === kind && d.vis === 'pub')
+          .map(d => ({ camp, ...d.data }))
       );
+    },
+    async campMaps() {
+      return this._pubDocs('maps').filter(x => x.img);
+    },
+    async campPcs() {
+      return this._pubDocs('pc').map(x => ({ camp: x.camp, cls: x.cls, order: x.order, name: x.name, img: x.image }));
     },
     async create(name, secret) {
       const d = this._load();

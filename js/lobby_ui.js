@@ -1,12 +1,14 @@
 /* ---------- 첫 화면(로비) — 01-02 망령 「이제 방도 꽤 많아졌겠다 이 UI 도 좀 개선하자고」 ----------
    맨 위는 마지막으로 연 방(이어서 하기), 그 아래가 방 목록(룰 거르기 · 찾기 · 고정 · 치워 두기).
    고정 · 치워 둔 방 · 마지막으로 연 방은 이 브라우저에만 남는다(localStorage nt_lobby) — 방 자체는 건드리지 않는다.
-   방 그림: 설정의 표지 → 공개된 첫 지도 → 룰 문양(img/lobby/<룰>.svg). GM만 지도는 쓰지 않는다. */
+   방 그림: 설정의 표지 → 공개된 첫 지도 → PC 얼굴 → 룰 문양(img/lobby/<룰>.svg). GM만 지도 · 시트는 쓰지 않는다.
+   01-02 망령 「참여 PC들도 프로필에 나오게」: 공개된 PC 시트의 얼굴(PC 다음에 객원 · PVP 분류는 빼고). */
 window.NT_LOBBY = (() => {
   const N = () => window.NT;
   const KEEP = 'nt_lobby';
   const SEARCH_FROM = 6;
-  const U = { sys: 'all', q: '', maps: {}, making: false };
+  const FACES = { card: 5, hero: 6, art: 4 };
+  const U = { sys: 'all', q: '', maps: {}, pcs: {}, making: false };
 
   /* ----- 이 브라우저에 남기는 것 ----- */
   function kept() {
@@ -54,15 +56,33 @@ window.NT_LOBBY = (() => {
       return '';
     }
   }
+  const pcsOf = c => U.pcs[c.id] || [];
+  const mapOrCover = c => dataOf(c).cover || U.maps[c.id];
+  const portraitsOf = c => pcsOf(c).filter(p => p.img);
+  const usesFaces = c => !mapOrCover(c) && portraitsOf(c).length > 0;
+  const bgImg = url => `style="background-image:url('${N().cssu(url)}')"`;
+  function faceHtml(p) {
+    const name = N().esc(p.name || '이름 없음');
+    const pic = p.img ? `<i ${bgImg(p.img)}></i>` : `<i class="none">${N().esc([...(p.name || '?')][0])}</i>`;
+    return `<span class="lb-pc" title="${name}">${pic}<em>${name}</em></span>`;
+  }
+  function facesHtml(c, max) {
+    const pcs = pcsOf(c);
+    if (!pcs.length) return '';
+    const more = pcs.length > max ? `<span class="lb-more">+${pcs.length - max}</span>` : '';
+    return `<span class="lb-faces">${pcs.slice(0, max).map(faceHtml).join('')}${more}</span>`;
+  }
   function artHtml(c) {
-    const img = dataOf(c).cover || U.maps[c.id];
-    if (img) return `<span class="lb-art" style="background-image:url('${N().cssu(img)}')"></span>`;
+    const img = mapOrCover(c);
+    if (img) return `<span class="lb-art" ${bgImg(img)}></span>`;
+    if (usesFaces(c)) return `<span class="lb-art faces">${portraitsOf(c).slice(0, FACES.art).map(faceHtml).join('')}</span>`;
     return `<span class="lb-art none"><i data-sys="${N().esc(sysKey(c) || 'mkm')}"></i></span>`;
   }
-  function textHtml(c) {
+  function textHtml(c, maxFaces) {
     const { esc } = N();
     const sub = dataOf(c).sub;
-    return `<span class="lb-sys">${esc(sysName(sysKey(c)))}</span><b class="lb-name">${esc(c.name || '이름 없음')}</b>${sub ? `<span class="lb-sub">${esc(sub)}</span>` : ''}<span class="lb-meta">${roleTag(c)}<span>${dayText(when(c))}</span></span>`;
+    const count = pcsOf(c).length ? `<span>참여 ${pcsOf(c).length}명</span>` : '';
+    return `<span class="lb-sys">${esc(sysName(sysKey(c)))}</span><b class="lb-name">${esc(c.name || '이름 없음')}</b>${sub ? `<span class="lb-sub">${esc(sub)}</span>` : ''}${facesHtml(c, maxFaces)}<span class="lb-meta">${roleTag(c)}<span>${dayText(when(c))}</span>${count}</span>`;
   }
   const linkHtml = (c, cls, body) => `<a class="${cls}" href="#c=${encodeURIComponent(c.id)}" data-c="${N().esc(c.id)}">${body}</a>`;
   function cardHtml(c, saved) {
@@ -71,7 +91,7 @@ window.NT_LOBBY = (() => {
     const away = saved.away.includes(c.id);
     const pin = `<button type="button" class="lb-pin" data-lbpin="${id}" aria-pressed="${pinned}" title="${pinned ? '고정 풀기' : '맨 앞에 고정'}">${pinned ? '★' : '☆'}</button>`;
     const put = `<button type="button" data-lbaway="${id}" title="${away ? '목록으로 되돌리기' : '목록 아래로 치워 두기 (방은 그대로 있어요)'}">${away ? '되돌리기' : '치우기'}</button>`;
-    return `<article class="lb-card${pinned ? ' pinned' : ''}">${linkHtml(c, 'lb-link', `${artHtml(c)}<span class="lb-text">${textHtml(c)}</span>`)}<div class="lb-acts">${away ? '' : pin}${put}</div></article>`;
+    return `<article class="lb-card${pinned ? ' pinned' : ''}${usesFaces(c) ? ' by-faces' : ''}">${linkHtml(c, 'lb-link', `${artHtml(c)}<span class="lb-text">${textHtml(c, FACES.card)}</span>`)}<div class="lb-acts">${away ? '' : pin}${put}</div></article>`;
   }
 
   /* ----- 목록 ----- */
@@ -82,12 +102,20 @@ window.NT_LOBBY = (() => {
   function matches(c) {
     if (U.sys !== 'all' && sysKey(c) !== U.sys) return false;
     const q = U.q.trim().toLowerCase();
-    return !q || `${c.name || ''} ${dataOf(c).sub || ''} ${sysName(sysKey(c))}`.toLowerCase().includes(q);
+    return (
+      !q ||
+      `${c.name || ''} ${dataOf(c).sub || ''} ${sysName(sysKey(c))} ${pcsOf(c)
+        .map(p => p.name)
+        .join(' ')}`
+        .toLowerCase()
+        .includes(q)
+    );
   }
   /* 이어서 할 방: 마지막으로 연 방, 없으면 가장 최근에 바뀐 방 */
   const resumeOf = (shown, saved) => shown.find(c => c.id === saved.last) || [...shown].sort((a, b) => when(b).localeCompare(when(a)))[0];
   function resumeHtml(c) {
-    return linkHtml(c, 'lb-hero', `<span class="lb-text"><span class="lb-kick">이어서 하기</span>${textHtml(c)}</span>${artHtml(c)}`);
+    const cls = usesFaces(c) ? 'lb-hero by-faces' : 'lb-hero';
+    return linkHtml(c, cls, `<span class="lb-text"><span class="lb-kick">이어서 하기</span>${textHtml(c, FACES.hero)}</span>${artHtml(c)}`);
   }
   function listHtml(camps) {
     if (!camps.length) return '<div class="empty">아직 캠페인이 없어요. 위의 「새 캠페인」으로 만들어요.</div>';
@@ -160,7 +188,7 @@ window.NT_LOBBY = (() => {
     const themes = VT.map(([k, l]) => `<button type="button" data-vt="${k}" class="${k === vtGet() ? 'on' : ''}">${l}</button>`).join('');
     return `<div class="lobby"><header class="lhead"><div><small>MANGKETMON</small><h1>망켓몬 세션 노트</h1></div><span class="vtsw">${themes}</span></header>
    ${window.NT_ACCT ? NT_ACCT.lobbyBar() : ''}
-   <div class="lb-tools"><div class="lb-chips" id="lbChips" role="group" aria-label="룰로 거르기"></div><input type="search" id="lbFind" placeholder="방 찾기" aria-label="방 찾기" value="${esc(U.q)}" hidden><button type="button" class="btn sm ghost" id="lbNew" aria-expanded="${U.making}" aria-controls="lbMake">＋ 새 캠페인</button></div>
+   <div class="lb-tools"><div class="lb-chips" id="lbChips" role="group" aria-label="룰로 거르기"></div><input type="search" id="lbFind" placeholder="방 · PC 이름 찾기" aria-label="방이나 PC 이름으로 찾기" value="${esc(U.q)}" hidden><button type="button" class="btn sm ghost" id="lbNew" aria-expanded="${U.making}" aria-controls="lbMake">＋ 새 캠페인</button></div>
    <section class="newcamp" id="lbMake"${U.making ? '' : ' hidden'}><h3>새 캠페인</h3>${newCampBox(acct)}</section>
    <div id="campList"><div class="dim">불러오는 중…</div></div>
    ${DBS().mode === 'local' ? '<p class="small dim">⚠ 공유 DB 설정이 없어 이 브라우저에만 저장돼요 (js/config.js).</p>' : ''}
@@ -174,14 +202,25 @@ window.NT_LOBBY = (() => {
     $('#lbFind', app).hidden = ST.camps.length < SEARCH_FROM;
     box.innerHTML = listHtml(ST.camps);
   }
-  /* 표지가 없는 방은 공개된 첫 지도를 그림으로 쓴다 — 목록을 먼저 보여 주고 뒤따라 채운다 */
-  async function loadMaps(app) {
-    try {
-      const rows = await N().DBS().campMaps();
-      U.maps = {};
-      rows.sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(r => (U.maps[r.camp] = U.maps[r.camp] || r.img));
-      drawList(app);
-    } catch (e) {}
+  const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
+  function keepMaps(rows) {
+    U.maps = {};
+    rows.sort(byOrder).forEach(r => (U.maps[r.camp] = U.maps[r.camp] || r.img));
+  }
+  function keepPcs(rows) {
+    const rank = p => ['pc', 'guest'].indexOf(NT_CLS.of('pc', p));
+    U.pcs = {};
+    rows
+      .filter(p => rank(p) >= 0)
+      .sort((a, b) => !a.img - !b.img || rank(a) - rank(b) || byOrder(a, b))
+      .forEach(p => (U.pcs[p.camp] = U.pcs[p.camp] || []).push(p));
+  }
+  /* 지도 그림과 PC 얼굴은 목록을 먼저 보여 준 뒤 채운다 — 한쪽을 못 읽어도 다른 쪽은 보인다 */
+  async function loadPics(app) {
+    const [maps, pcs] = await Promise.allSettled([N().DBS().campMaps(), N().DBS().campPcs()]);
+    if (maps.value) keepMaps(maps.value);
+    if (pcs.value) keepPcs(pcs.value);
+    drawList(app);
   }
   function onClick(app, e) {
     const hit = name => e.target.closest(`[data-${name}]`);
@@ -232,7 +271,7 @@ window.NT_LOBBY = (() => {
       return;
     }
     drawList(app);
-    loadMaps(app);
+    loadPics(app);
   }
 
   return { render, opened };
