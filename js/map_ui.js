@@ -17,8 +17,9 @@
   const kc = k => KINDS.find(x => x[0] === k) || KINDS[KINDS.length - 1];
   /* 10-26 감우: linkFrom = 「🔗 잇기」 중인 출발 장소 · multi = 「연속 찍기」 · hoverAt = 포인터가 지도에 들어온 때(휠 확대 판정) */
   const U = { map: '', sel: '', zoom: 1, px: 0, py: 0, drag: null, mode: 'sel', filter: '', linkFrom: '', multi: false, hoverAt: 0 };
-  const ZN = window.NT_MAP_ZONE;
-  const STY = window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */ /* 구역 · 안개: js/map_zone.js */
+  const ZN = window.NT_MAP_ZONE; /* 구역 · 안개: js/map_zone.js */
+  const STY = window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */
+  const MK = window.NT_MAP_MARK; /* 보스 · 대형 몬스터 · 인물 표식: js/map_mark.js */
   ZN.useMode(() => U.mode);
   const maps = () =>
     N()
@@ -343,11 +344,11 @@
     }${mapNav(m)}
    <div class="seg" id="mapKinds"><button data-k="" class="${!U.filter ? 'on' : ''}">전체</button>${KINDS.map(([k, , c]) => `<button data-k="${k}" class="${U.filter === k ? 'on' : ''}" style="--c:${c}"><i class="kdot"></i>${k}</button>`).join('')}</div>
    ${CL() ? CL().chips('map', clsCount(m)) : ''}
-   ${G ? `<div class="seg"><button data-mode="sel" class="${U.mode === 'sel' ? 'on' : ''}">고르기 · 끌기</button><button data-mode="add" class="${U.mode === 'add' ? 'on' : ''}">＋ 장소 찍기</button>${ZN.toolBtns(m)}${U.mode === 'add' ? `<button data-multi class="${U.multi ? 'on' : ''}" title="켜 두면 편집 창 없이 계속 찍어요 (Shift+클릭과 같아요)">연속 찍기</button>` : ''}</div>` : (m.zn || []).length ? `<div class="seg">${ZN.toolBtns(m)}</div>` : ''}
-   <span class="sp"></span>${N().presentBtn()}${G && omRoom() && window.NT_LINK && NT_LINK.omUrl ? `<a class="btn sm" href="${esc(NT_LINK.omUrl(omRoom()) + '&map=' + encodeURIComponent(m.id))}" target="oremas" rel="noopener" title="이어 둔 웹툴 방으로 이 지도를 한 번에 보내고 연동을 켜요 — 그 뒤로 장소 핀 · 루트 · 인물 배치 · PC 위치가 서로 따라가요 (웹툴 GM 이 방을 열어 둔 동안)">🗺 웹툴로 · 연동</a>` : ''}${N().bulkBtns('spots', null, '이 지도의 장소')}${U.linkFrom && N().data('spots', U.linkFrom) ? `<span class="note linking">🔗 「${esc(spotNm(U.linkFrom))}」 에서 이을 장소를 누르세요 <button type="button" class="btn xs ghost" data-m="linkcancel">취소 (Esc)</button></span>` : `<span class="note">${sp.length}곳${G ? ' · Ctrl+휠 확대 · 빈 곳 끌어 이동' : ' · Ctrl+휠 확대'}</span>`}
+   ${G ? `<div class="seg"><button data-mode="sel" class="${U.mode === 'sel' ? 'on' : ''}">고르기 · 끌기</button><button data-mode="add" class="${U.mode === 'add' ? 'on' : ''}">＋ 장소 찍기</button>${ZN.toolBtns(m)}${MK.toolBtn()}${U.mode === 'add' ? `<button data-multi class="${U.multi ? 'on' : ''}" title="켜 두면 편집 창 없이 계속 찍어요 (Shift+클릭과 같아요)">연속 찍기</button>` : ''}</div>` : (m.zn || []).length ? `<div class="seg">${ZN.toolBtns(m)}</div>` : ''}
+   <span class="sp"></span>${N().presentBtn()}${G && omRoom() && window.NT_LINK && NT_LINK.omUrl ? `<a class="btn sm" href="${esc(NT_LINK.omUrl(omRoom()) + '&map=' + encodeURIComponent(m.id))}" target="oremas" rel="noopener" title="이어 둔 웹툴 방으로 이 지도를 한 번에 보내고 연동을 켜요 — 그 뒤로 장소 핀 · 루트 · 인물 배치 · PC 위치가 서로 따라가요 (웹툴 GM 이 방을 열어 둔 동안)">🗺 웹툴로 · 연동</a>` : ''}${N().bulkBtns('spots', null, '이 지도의 장소')}${MK.placeNote()}${U.linkFrom && N().data('spots', U.linkFrom) ? `<span class="note linking">🔗 「${esc(spotNm(U.linkFrom))}」 에서 이을 장소를 누르세요 <button type="button" class="btn xs ghost" data-m="linkcancel">취소 (Esc)</button></span>` : `<span class="note">${sp.length}곳${G ? ' · Ctrl+휠 확대 · 빈 곳 끌어 이동' : ' · Ctrl+휠 확대'}</span>`}
    ${G ? `${listed().length > 1 ? '<button class="btn xs ghost" data-m="maporder" title="지도 순서 바꾸기">지도 순서</button>' : ''}<button class="btn xs" data-m="mapedit">지도 설정</button><button class="btn xs ghost" data-m="newmap">＋ 지도</button>` : ''}</div>
    <div class="split">
-    <div class="mapwrap ${STY.styleOf(m.id)} ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
+    <div class="mapwrap ${STY.styleOf(m.id)} ${U.linkFrom || MK.placing() ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
      ${m.img ? `<img class="mapimg" src="${esc(ZN.src(m))}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
      ${ZN.layer(m)}
      ${routeSvg(m)}
@@ -359,6 +360,7 @@
        })
        .join('')}
      ${npcLayer(m, sp)}
+     ${MK.layer(m)}
     </div></div>
     <aside class="side" id="mapSide">${G && U.mode === 'zone' ? ZN.panel(m) : sel ? spotPanel(sel, m) : mapPanel(m, sp)}</aside></div>`;
     ZN.bind(el, m);
@@ -381,7 +383,7 @@
   }
   function mapPanel(m, sp) {
     const G = N().gm();
-    return `<div class="card"><h3>${esc(m.name || '지도')} ${N().visBadge(m._vis, 'maps', m.id)}</h3>${m.d ? `<p class="pre small">${esc(m.d)}</p>` : ''}${legendHtml()}${routeLegend(m.id)}
+    return `<div class="card"><h3>${esc(m.name || '지도')} ${N().visBadge(m._vis, 'maps', m.id)}</h3>${m.d ? `<p class="pre small">${esc(m.d)}</p>` : ''}${legendHtml()}${routeLegend(m.id)}${MK.listHtml(m)}
    ${spList(sp, G)}</div>`;
   }
   /* 10-29 망령 「구역별로 장소」: 장소의 구역(area)이 있으면 구역끼리 묶어 보여 준다. 구역 이름을 누르면 접기 · 펴기, 얼굴은 그 장소에 놓인 인물 */
@@ -690,7 +692,7 @@
       },
       { passive: false }
     );
-    N().bindCtx(w, '.pin,.mnpc', ctxItems);
+    N().bindCtx(w, '.pin,.mnpc,.mmk', t => (t.dataset.mark ? MK.ctx(t.dataset.mark, visItems) : ctxItems(t)));
     let pd = null;
     const pts = new Map();
     let pinch = null;
@@ -705,13 +707,15 @@
       if (e.button !== 0) return;
       if (e.target.closest('.mpop,.mapwheelhint')) return;
       const pin = e.target.closest('.pin'),
-        face = e.target.closest('.mnpc');
+        face = e.target.closest('.mnpc'),
+        mark = e.target.closest('.mmk');
       pd = {
         x: e.clientX,
         y: e.clientY,
         px: U.px,
         py: U.py,
-        pin: pin && N().gm() && U.mode === 'sel' ? pin : null,
+        pin: (pin || mark) && N().gm() && U.mode === 'sel' ? pin || mark : null,
+        downMark: mark,
         downPin: pin,
         downFace: face,
         face: face && face.dataset.pkey && U.mode === 'sel' && canPlace(personOf(face.dataset.pkey)) ? face : null,
@@ -804,6 +808,7 @@
         const r = $('#mapInner', el).getBoundingClientRect();
         const x = +(((e.clientX - r.left) / r.width) * 100).toFixed(2),
           y = +(((e.clientY - r.top) / r.height) * 100).toFixed(2);
+        if (p.downMark) return MK.move(p.downMark.dataset.mark, x, y);
         await N().patch('spots', p.pin.dataset.pin, s => {
           s.x = Math.max(0, Math.min(100, x));
           s.y = Math.max(0, Math.min(100, y));
@@ -817,6 +822,15 @@
       }
       if (e.pointerType !== 'mouse' && document.querySelector('.ntctx')) return; /* 길게 눌러 메뉴가 떴으면 손을 떼도 클릭으로 안 친다 */
       /* 10-26 망령: 누른 곳 기준으로 판정 (포인터 캡처 뒤에는 e.target 이 지도 전체가 돼서 핀 · 얼굴 클릭이 먹지 않았다) */
+      if (MK.placing()) {
+        const r = $('#mapInner', el).getBoundingClientRect();
+        return MK.drop(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
+      }
+      if (p.downMark) {
+        U.pop = { k: 'mark', id: p.downMark.dataset.mark };
+        showPop(el);
+        return;
+      }
       if (p.downPin && U.linkFrom) {
         return finishLink(p.downPin.dataset.pin);
       }
@@ -922,6 +936,7 @@
     if (!P) return '';
     const G = N().gm();
     const m0 = curMap() || {};
+    if (P.k === 'mark') return MK.popHtml(P.id);
     if (P.k === 'pcx') {
       const x = personOf(P.id);
       if (!x) return '';
@@ -1041,8 +1056,10 @@
     const a =
       U.pop.k === 'spot'
         ? $(`.pin[data-pin="${CSS.escape(U.pop.id)}"]`, w)
-        : $(`.mnpc[data-ent="${CSS.escape(U.pop.id)}"][data-at="${CSS.escape(U.pop.at || '')}"]`, w) ||
-          $(`.mnpc[data-ent="${CSS.escape(U.pop.id)}"]`, w);
+        : U.pop.k === 'mark'
+          ? $(`.mmk[data-mark="${CSS.escape(U.pop.id)}"]`, w)
+          : $(`.mnpc[data-ent="${CSS.escape(U.pop.id)}"][data-at="${CSS.escape(U.pop.at || '')}"]`, w) ||
+            $(`.mnpc[data-ent="${CSS.escape(U.pop.id)}"]`, w);
     const wr = w.getBoundingClientRect();
     const pw = p.offsetWidth,
       ph = p.offsetHeight;
@@ -1666,6 +1683,7 @@
       if (!(await N().confirmBox(`「${m.name}」 지도를 지울까요? 이 지도의 장소 ${spots(id).length}곳도 같이 지워져요.`, '지우기'))) return;
       for (const s of spots(id)) await N().del('spots', s.id);
       await ZN.forget(id);
+      await MK.forget(id);
       await N().del('maps', id);
       N().closeModal();
       U.map = '';
@@ -1828,6 +1846,7 @@
           d.h = nh;
         });
         await ZN.refit(mid, img, conv);
+        await MK.refit(mid, conv);
         for (const o of out)
           await N().patch('spots', o.x.id, d => {
             d.x = cl(o.p.x);
@@ -2072,6 +2091,10 @@
         const mm = N().data('maps', s.map);
         if (mm && mm.kind === 'globe' && window.NT_GLOBE && NT_GLOBE.pick) NT_GLOBE.pick(id);
       }
+    },
+    pop: p => {
+      U.pop = p;
+      N().render();
     },
     curMap,
     spots

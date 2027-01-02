@@ -388,7 +388,7 @@ window.NT_STORE = (() => {
       const r = await sb()
         .from(cfg().makerTable || 'docs')
         .select(
-          'id,n:data->>n,lv:data->lv,role:data->>role,tier:data->>tier,type:data->>type,hp:data->hp,ac:data->ac,fort:data->fort,ref:data->ref,will:data->will,at:data->at'
+          'id,n:data->>n,lv:data->lv,role:data->>role,tier:data->>tier,type:data->>type,hp:data->hp,ac:data->ac,fort:data->fort,ref:data->ref,will:data->will,at:data->at,wild:data->wild->parts'
         )
         .eq('kind', 'dnd4e_mon')
         .order('id');

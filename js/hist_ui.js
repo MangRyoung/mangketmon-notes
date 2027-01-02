@@ -11,6 +11,7 @@ window.NT_HIST = (() => {
     ents: '항목',
     spots: '장소',
     maps: '지도',
+    mark: '지도 표식',
     links: '이음선',
     routes: '루트',
     rels: '관계',

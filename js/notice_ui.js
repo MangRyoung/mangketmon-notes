@@ -13,6 +13,7 @@
     ents: '항목',
     spots: '장소',
     maps: '지도',
+    mark: '지도 표식',
     routes: '루트',
     rels: '관계',
     pc: 'PC 시트',
@@ -37,6 +38,7 @@
     d = d || N().data(kind, id) || {};
     if (kind === 'ents') return d.title;
     if (kind === 'town') return d.name || '마을';
+    if (kind === 'mark') return d.n || '표식';
     if (kind === 'd4loot') return d.n || '금화';
     if (kind === 'd4mats') return '재료 주머니';
     if (kind === 'd4recipe') return d.resN || '아르마 도안';
@@ -83,7 +85,8 @@
     }
     if (kind === 'd4mats' || kind === 'd4recipe') return { kind: 'tab', id: 'd4loot' };
     if (kind === 'town' || kind === 'd4loot' || kind === 'sgshow') return { kind: 'tab', id: kind };
-    if (kind === 'avail' || kind === 'maps' || kind === 'links') return { kind: 'tab', id: kind === 'maps' ? 'map' : 'plan' };
+    if (kind === 'avail' || kind === 'maps' || kind === 'links' || kind === 'mark')
+      return { kind: 'tab', id: kind === 'maps' || kind === 'mark' ? 'map' : 'plan' };
     if (kind === 'rels') return { kind: 'tab', id: 'graph' };
     if (kind === 'tl') return { kind: 'tab', id: 'tline' };
     if (kind === 'logs') return String(id).startsWith('mt_') ? { kind: 'tab', id: 'logs' } : { kind: 'logs', id };
