@@ -1,7 +1,7 @@
 /* ---------- 첫 화면(로비) — 01-02 망령 「이제 방도 꽤 많아졌겠다 이 UI 도 좀 개선하자고」 ----------
    맨 위는 마지막으로 연 방(이어서 하기), 그 아래가 방 목록(룰 거르기 · 찾기 · 고정 · 치워 두기).
    고정 · 치워 둔 방 · 마지막으로 연 방은 이 브라우저에만 남는다(localStorage nt_lobby) — 방 자체는 건드리지 않는다.
-   방 그림: 설정의 표지 → 공개된 첫 지도 → PC 얼굴 → 룰 문양(img/lobby/<룰>.svg). GM만 지도 · 시트는 쓰지 않는다.
+   방 그림: 프로필 이미지(캠페인 설정 cover · js/lobby_pic.js) → 공개된 첫 지도 → PC 얼굴 → 룰 문양(img/lobby/<룰>.svg). GM만 지도 · 시트는 쓰지 않는다.
    01-02 망령 「참여 PC들도 프로필에 나오게」: 공개된 PC 시트의 얼굴(PC 다음에 객원 · PVP 분류는 빼고). */
 window.NT_LOBBY = (() => {
   const N = () => window.NT;
@@ -58,9 +58,13 @@ window.NT_LOBBY = (() => {
   }
   const pcsOf = c => U.pcs[c.id] || [];
   const mapOrCover = c => dataOf(c).cover || U.maps[c.id];
+  const picButton = c =>
+    NT_LOBBYPIC.canEdit(c.id)
+      ? `<button type="button" class="lb-picbtn" data-lbpic="${N().esc(c.id)}" title="방 프로필 이미지 넣기 · 바꾸기">그림</button>`
+      : '';
   const portraitsOf = c => pcsOf(c).filter(p => p.img);
   const usesFaces = c => !mapOrCover(c) && portraitsOf(c).length > 0;
-  const bgImg = url => `style="background-image:url('${N().cssu(url)}')"`;
+  const bgImg = (url, y) => `style="background-image:url('${N().cssu(url)}')${y == null ? '' : `;background-position:50% ${y}%`}"`;
   function faceHtml(p) {
     const name = N().esc(p.name || '이름 없음');
     const pic = p.img ? `<i ${bgImg(p.img)}></i>` : `<i class="none">${N().esc([...(p.name || '?')][0])}</i>`;
@@ -74,7 +78,7 @@ window.NT_LOBBY = (() => {
   }
   function artHtml(c) {
     const img = mapOrCover(c);
-    if (img) return `<span class="lb-art" ${bgImg(img)}></span>`;
+    if (img) return `<span class="lb-art" ${bgImg(img, dataOf(c).cover ? NT_LOBBYPIC.yOf(dataOf(c)) : null)}></span>`;
     if (usesFaces(c)) return `<span class="lb-art faces">${portraitsOf(c).slice(0, FACES.art).map(faceHtml).join('')}</span>`;
     return `<span class="lb-art none"><i data-sys="${N().esc(sysKey(c) || 'mkm')}"></i></span>`;
   }
@@ -91,7 +95,7 @@ window.NT_LOBBY = (() => {
     const away = saved.away.includes(c.id);
     const pin = `<button type="button" class="lb-pin" data-lbpin="${id}" aria-pressed="${pinned}" title="${pinned ? '고정 풀기' : '맨 앞에 고정'}">${pinned ? '★' : '☆'}</button>`;
     const put = `<button type="button" data-lbaway="${id}" title="${away ? '목록으로 되돌리기' : '목록 아래로 치워 두기 (방은 그대로 있어요)'}">${away ? '되돌리기' : '치우기'}</button>`;
-    return `<article class="lb-card${pinned ? ' pinned' : ''}${usesFaces(c) ? ' by-faces' : ''}">${linkHtml(c, 'lb-link', `${artHtml(c)}<span class="lb-text">${textHtml(c, FACES.card)}</span>`)}<div class="lb-acts">${away ? '' : pin}${put}</div></article>`;
+    return `<article class="lb-card${pinned ? ' pinned' : ''}${usesFaces(c) ? ' by-faces' : ''}">${linkHtml(c, 'lb-link', `${artHtml(c)}<span class="lb-text">${textHtml(c, FACES.card)}</span>`)}<div class="lb-acts">${away ? '' : pin}${put}</div>${picButton(c)}</article>`;
   }
 
   /* ----- 목록 ----- */
@@ -115,7 +119,7 @@ window.NT_LOBBY = (() => {
   const resumeOf = (shown, saved) => shown.find(c => c.id === saved.last) || [...shown].sort((a, b) => when(b).localeCompare(when(a)))[0];
   function resumeHtml(c) {
     const cls = usesFaces(c) ? 'lb-hero by-faces' : 'lb-hero';
-    return linkHtml(c, cls, `<span class="lb-text"><span class="lb-kick">이어서 하기</span>${textHtml(c, FACES.hero)}</span>${artHtml(c)}`);
+    return `<div class="lb-herobox">${linkHtml(c, cls, `<span class="lb-text"><span class="lb-kick">이어서 하기</span>${textHtml(c, FACES.hero)}</span>${artHtml(c)}`)}${picButton(c)}</div>`;
   }
   function listHtml(camps) {
     if (!camps.length) return '<div class="empty">아직 캠페인이 없어요. 위의 「새 캠페인」으로 만들어요.</div>';
@@ -226,6 +230,10 @@ window.NT_LOBBY = (() => {
     const hit = name => e.target.closest(`[data-${name}]`);
     const theme = e.target.closest('button[data-vt]');
     if (theme) return N().vtSet(theme.dataset.vt);
+    if (hit('lbpic')) {
+      const c = N().ST.camps.find(x => x.id === hit('lbpic').dataset.lbpic);
+      return NT_LOBBYPIC.open(c, () => drawList(app));
+    }
     if (hit('lbsys')) U.sys = hit('lbsys').dataset.lbsys;
     else if (hit('lbpin')) toggle('pin', hit('lbpin').dataset.lbpin);
     else if (hit('lbaway')) toggle('away', hit('lbaway').dataset.lbaway);

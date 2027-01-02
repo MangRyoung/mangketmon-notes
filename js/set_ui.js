@@ -50,8 +50,8 @@
       .SYSTEMS.map(([k, l]) => `<option value="${k}" ${(d.sys || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
       .join('')}</select></label>
     <label class="lbl" style="margin-top:6px">PL 자리 앉기 (계정 로그인한 PL)<select id="cpClaim"><option value="pub" ${(d.claimMode || 'pub') !== 'approve' ? 'selected' : ''}>「모두」 공개된 PC 시트면 바로 앉아요</option><option value="approve" ${d.claimMode === 'approve' ? 'selected' : ''}>GM 승인 뒤에 앉아요 (요청이 여기 설정 탭에 떠요)</option></select></label>
-    <div class="sec">표지 그림 (캠페인 목록 카드)</div><div class="updz" id="cpDz" data-cut="표지 그림"><div class="pv" style="${vCover ? `background-image:url('${cssu(vCover)}')` : ''}"></div><b>＋ 그림</b></div>
-    <div class="acts"><button class="btn xs ghost" id="cpCoverX">표지 빼기</button><span class="sp"></span><button class="btn pri sm" id="cpOk">저장</button></div></div>
+    <div class="sec">프로필 이미지 <small class="dim">첫 화면의 방 카드에 보여요. 첫 화면에서도 바꿀 수 있어요</small></div><div class="updz" id="cpDz" data-cut="프로필 이미지"><div class="pv" style="${vCover ? `background-image:url('${cssu(vCover)}')` : ''}"></div><b>＋ 그림</b></div>
+    <div class="acts"><button class="btn xs ghost" id="cpCoverX">그림 빼기</button><span class="sp"></span><button class="btn pri sm" id="cpOk">저장</button></div></div>
    <div class="card"><h3>링크</h3><div class="small dim">공개 링크 — 링크만 있으면 「모두」로 둔 것만 보여요</div><div class="linkbox"><input type="text" readonly value="${esc(link())}" id="lkPub"><button class="btn xs" data-copy="lkPub">복사</button></div>
     ${String(S.secret).startsWith('u:') ? `<div class="small dim" style="margin-top:8px">계정(웹툴과 같은 로그인)으로 GM 이에요. 다른 기기에서도 로그인만 하면 돼요.</div>` : `<div class="small dim" style="margin-top:8px">GM 링크 — 비밀구가 들어 있어요. 내 다른 기기에서만 열어요</div><div class="linkbox"><input type="text" readonly value="${esc(base() + '?c=' + encodeURIComponent(S.camp) + '&gm=' + encodeURIComponent(S.secret) + '#c=' + encodeURIComponent(S.camp))}" id="lkGm"><button class="btn xs" data-copy="lkGm">복사</button></div>`}
     <div class="acts">${window.NT_ACCT && NT_ACCT.tok() ? '<button class="btn xs pri" id="acPerm">👥 계정 권한</button>' : ''}<button class="btn xs ghost" id="gmSecBtn">GM 비밀구 바꾸기</button></div></div>
@@ -91,7 +91,7 @@
     };
     N().bindDrop($('#cpDz', el), async fs => {
       try {
-        dr.cover = await N().upload(fs[0], 'thumb', 'cover');
+        dr.cover = await N().upload(fs[0], 'wide', 'cover');
         $('#cpDz .pv', el).style.backgroundImage = `url('${cssu(dr.cover)}')`;
       } catch (e) {
         N().toast('올리기 실패: ' + e.message);
@@ -109,6 +109,7 @@
           {
             sub: $('#cpSub', el).value.trim(),
             cover,
+            coverY: cover === (d.cover || '') ? (d.coverY ?? null) : null /* 그림을 바꾸면 보일 높이는 가운데부터 */,
             theme: $('#cpTheme', el).value,
             skin: $('#cpSkin', el).value,
             idTeams: $('#cpIdTeams', el)

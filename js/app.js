@@ -1196,12 +1196,12 @@ window.NT = (() => {
   }
 
   /* ----- 그림 올리기 (줄여서) ----- */
-  const SIZES = { map: [3200, 3200, 0.86], photo: [1600, 1600, 0.84], face: [512, 512, 0.86], thumb: [900, 900, 0.84] };
-  async function upload(f, kind, tag) {
+  const SIZES = { map: [3200, 3200, 0.86], photo: [1600, 1600, 0.84], face: [512, 512, 0.86], thumb: [900, 900, 0.84], wide: [1400, 1400, 0.84] };
+  async function upload(f, kind, tag, camp = ST.camp) {
     const [W, H, q] = SIZES[kind] || SIZES.photo;
     const b = await NT_IMG.shrink(f, W, H, q);
     toast('올리는 중…');
-    const u = await DBS().uploadImage(`notes/${ST.camp}/${tag || kind}`, b);
+    const u = await DBS().uploadImage(`notes/${camp}/${tag || kind}`, b);
     toast('올렸다');
     return u;
   }

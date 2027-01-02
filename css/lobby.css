@@ -81,6 +81,20 @@
  .lb-card:not(.pinned) .lb-pin,.lb-acts [data-lbaway]{opacity:0}
  .lb-card:hover .lb-acts button,.lb-card:focus-within .lb-acts button{opacity:1}
 }
+/* 프로필 이미지 — 단추는 그림 모서리에, 창은 js/lobby_pic.js */
+.lb-herobox{position:relative}
+.lb-picbtn{position:absolute;right:8px;top:8px;padding:4px 10px;border:1px solid var(--line2);border-radius:var(--t-r,3px);background:var(--panel);color:var(--fg);font-size:12px;cursor:pointer}
+.lb-picbtn:hover{border-color:var(--t-acc2,var(--red))}
+@media (hover:hover){
+ .lb-picbtn{opacity:0}
+ :is(.lb-card,.lb-herobox):is(:hover,:focus-within) .lb-picbtn{opacity:1}
+}
+.modal.lb-picmodal{width:min(560px,100%)}
+.lb-drop .pv{width:100%;aspect-ratio:2.6;background-size:cover}
+.lb-range{display:flex;align-items:center;gap:12px;margin-top:12px}
+.lb-range[hidden]{display:none}
+.lb-range input{flex:1}
+.lb-picacts{margin-top:14px}
 .lb-away{margin-top:18px}
 .lb-away summary{width:fit-content;padding:6px 0;color:var(--fg2);cursor:pointer}
 .lb-away .lb-grid{margin-top:8px}
@@ -109,6 +123,7 @@
  .lb-hero .lb-faces .lb-pc{width:48px}
  .lb-hero .lb-faces i{width:44px;height:44px}
  .lb-hero .lb-faces{gap:6px}
+ .lb-card .lb-picbtn{right:auto;left:6px;top:6px;padding:5px 8px}
  .lb-acts{right:4px;bottom:4px}
  .lb-acts button{min-width:36px;height:36px}
 }
