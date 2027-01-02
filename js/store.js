@@ -1,6 +1,6 @@
 /* ---------- 저장소 어댑터 (Supabase nt_* 표 · 없으면 localStorage) ----------
    앱(app.js)은 이 인터페이스만 쓴다:
-     camps() · create(name,secret) · whoami(camp,secret) · campUpdate · campDel · gmSecret
+     camps() · campMaps() · create(name,secret) · whoami(camp,secret) · campUpdate · campDel · gmSecret
      seats(camp) · seatSet(camp,secret,seat,plSecret,name) · claim(camp,seat,secret,name)
      all(camp,secret,since) → [{kind,id,data,vis,updated_at}] · ids(camp,secret) · get(camp,secret,kind,id)
      put(camp,secret,kind,id,data,vis) → updated_at · del · putMany(camp,secret,rows)
@@ -56,6 +56,12 @@ window.NT_STORE = (() => {
       const r = await sb().from('nt_camp').select('id,name,data,created_at,updated_at').order('created_at');
       if (r.error) throw err(r.error);
       return r.data || [];
+    },
+    /* 로비의 방 그림으로 쓸 공개 지도 [{camp, order, img}] */
+    async campMaps() {
+      const r = await sb().from('nt_docs').select('camp,order:data->order,img:data->>img').eq('kind', 'maps').eq('vis', 'pub');
+      if (r.error) throw err(r.error);
+      return (r.data || []).filter(x => x.img);
     },
     whoami: (camp, secret) => (secret ? rpc('nt_whoami', { p_camp: camp, p_secret: secret }) : Promise.resolve(null)),
     campUpdate: (camp, secret, name, data) =>
@@ -589,6 +595,13 @@ window.NT_STORE = (() => {
     },
     async camps() {
       return Object.values(this._load().camps).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
+    },
+    async campMaps() {
+      return Object.entries(this._load().docs).flatMap(([camp, docs]) =>
+        Object.values(docs)
+          .filter(d => d.kind === 'maps' && d.vis === 'pub' && d.data.img)
+          .map(d => ({ camp, order: d.data.order, img: d.data.img }))
+      );
     },
     async create(name, secret) {
       const d = this._load();

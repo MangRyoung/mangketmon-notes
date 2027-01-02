@@ -176,3 +176,4 @@ html[data-vt="cd"] body::before{content:"";position:fixed;right:3%;bottom:4%;wid
 @media (prefers-reduced-motion:reduce){html[data-vt="cd"] body::before{animation:none;opacity:.25}}
 /* 01-02 노트북 폭(1280): 위 띠 이름이 커서 테마 단추가 둘째 줄로 밀리던 것 */
 @media (min-width:761px) and (max-width:1400px){html[data-vt="cd"] .top .name{font-size:18px!important;letter-spacing:.08em!important}html[data-vt="cd"] .top .tabs button{padding-left:7px;padding-right:7px}}
+html[data-vt="cd"] .tag.acgm{color:#06121f}

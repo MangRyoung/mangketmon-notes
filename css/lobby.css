@@ -1,0 +1,86 @@
+/* ---------- 첫 화면(로비) — 01-02 망령 「방도 꽤 많아졌겠다 이 UI 도 좀 개선하자고」 ----------
+   색 · 글꼴은 테마 변수만 쓴다(다섯 테마가 이 한 벌로 바뀐다). 그림은 .lb-art 에만 두고 글자를 얹지 않는다 —
+   밝은 테마는 화면을 뒤집어 쓰는데 그림이 든 칸은 도로 뒤집혀서, 글자가 같이 들면 안 보인다. */
+.lobby{--lb-r:var(--t-rp,4px);max-width:1120px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 48px max(16px,env(safe-area-inset-right,0px))}
+.lhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:18px}
+.lhead small{font-family:var(--lab);letter-spacing:.18em;color:var(--mute)}
+.lhead h1{font-family:var(--head);font-weight:400;font-size:clamp(28px,4.4vw,38px);line-height:1.15;margin:2px 0 0}
+.lobby .foot{margin-top:28px}
+
+.lb-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.lb-chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.lb-chips button{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--fg2);font-size:13px;cursor:pointer}
+.lb-chips button i{font-style:normal;opacity:.7;margin-left:2px}
+.lb-chips button:hover{border-color:var(--line2);color:var(--fg)}
+.lb-chips button.on{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+#lbFind{width:180px;padding:5px 10px;background:var(--bg2);border:1px solid var(--line2);color:var(--fg)}
+.newcamp{margin-bottom:16px;padding:16px;border:1px solid var(--line2);border-radius:var(--lb-r);background:var(--panel)}
+.newcamp h3{margin-bottom:8px;font-size:15px}
+.newcamp p{margin:8px 0 0}
+.newcamp input{flex:1;min-width:160px}
+
+/* 방 그림 */
+.lb-art{display:block;background:var(--panel2) center/cover no-repeat}
+.lb-art.none{display:grid;place-items:center;overflow:hidden;background:color-mix(in srgb,var(--mute) 14%,var(--panel2))}
+.lb-art i{width:84px;aspect-ratio:1;background:var(--mute);opacity:.55;-webkit-mask:url(../img/lobby/mkm.svg) center/contain no-repeat;mask:url(../img/lobby/mkm.svg) center/contain no-repeat}
+.lb-art i[data-sys="sg"]{-webkit-mask-image:url(../img/lobby/sg.svg);mask-image:url(../img/lobby/sg.svg)}
+.lb-art i[data-sys="mkh"]{-webkit-mask-image:url(../img/lobby/mkh.svg);mask-image:url(../img/lobby/mkh.svg)}
+.lb-art i[data-sys="dnd4e"]{-webkit-mask-image:url(../img/lobby/dnd4e.svg);mask-image:url(../img/lobby/dnd4e.svg)}
+
+/* 글 */
+.lb-text{display:flex;flex-direction:column;min-width:0}
+.lb-sys{font-size:12px;color:var(--mute)}
+.lb-name{color:var(--fg);font-family:var(--t-head,var(--head));font-weight:var(--t-hw,400);font-size:20px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.lb-sub{margin-top:4px;font-size:13px;line-height:1.5;color:var(--fg2);word-break:keep-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.lb-meta{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px;font-size:12px;color:var(--mute)}
+
+/* 이어서 하기 */
+.lb-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:220px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--lb-r);overflow:hidden;color:var(--fg);text-decoration:none}
+.lb-hero .lb-text{padding:22px 24px}
+.lb-kick{margin-bottom:10px;font-size:13px;font-weight:600;color:var(--t-accText,var(--red2))}
+.lb-hero .lb-name{font-size:clamp(24px,3vw,32px)}
+.lb-hero .lb-art i{width:120px}
+.lb-hero:has(.lb-art.none){grid-template-columns:minmax(0,1fr) 300px;min-height:180px}
+
+/* 방 카드 */
+.lb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.lb-card{position:relative;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:var(--lb-r);overflow:hidden}
+.lb-link{display:flex;flex-direction:column;flex:1;min-width:0;color:var(--fg);text-decoration:none}
+.lb-link .lb-art{height:104px;flex:none}
+.lb-link .lb-text{flex:1;padding:12px 14px}
+.lb-hero:hover,.lb-card:hover{border-color:var(--t-acc2,var(--red))}
+.lb-link:focus-visible{outline:2px solid var(--t-acc2,var(--red));outline-offset:-2px}
+.lb-acts{position:absolute;right:8px;bottom:8px;display:flex;gap:2px}
+.lb-acts button{min-width:28px;height:28px;padding:0 6px;border:0;background:transparent;color:var(--mute);font-size:12px;cursor:pointer}
+.lb-acts button:hover{color:var(--fg);text-decoration:underline}
+.lb-acts .lb-pin{font-size:16px;text-decoration:none!important}
+.lb-card.pinned .lb-pin{color:var(--yel)}
+@media (hover:hover){
+ .lb-card:not(.pinned) .lb-pin,.lb-acts [data-lbaway]{opacity:0}
+ .lb-card:hover .lb-acts button,.lb-card:focus-within .lb-acts button{opacity:1}
+}
+.lb-away{margin-top:18px}
+.lb-away summary{width:fit-content;padding:6px 0;color:var(--fg2);cursor:pointer}
+.lb-away .lb-grid{margin-top:8px}
+.lb-away .lb-art{opacity:.6}
+
+/* 휴대폰: 카드를 한 줄짜리 가로 칸으로 */
+@media (max-width:640px){
+ .lobby{padding-top:20px}
+ .lobby .vtsw{width:100%}
+ .lobby .vtsw button{flex:1;padding:9px 2px}
+ .lb-chips{flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .lb-chips button{flex:none;padding:8px 12px}
+ #lbFind{flex:1;min-height:36px}
+ .lb-hero,.lb-hero:has(.lb-art.none){grid-template-columns:1fr;min-height:0}
+ .lb-hero .lb-art{order:-1;height:130px}
+ .lb-hero .lb-art i{width:96px}
+ .lb-hero .lb-text{padding:14px 16px}
+ .lb-kick{margin-bottom:4px}
+ .lb-grid{grid-template-columns:1fr;gap:10px}
+ .lb-link{flex-direction:row}
+ .lb-link .lb-art{width:92px;height:auto;min-height:96px}
+ .lb-link .lb-art i{width:52px}
+ .lb-acts{right:4px;bottom:4px}
+ .lb-acts button{min-width:36px;height:36px}
+}

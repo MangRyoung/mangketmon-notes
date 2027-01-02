@@ -1659,7 +1659,7 @@ window.NT = (() => {
     const app = $('#app');
     if (!app) return;
     if (window.NT_ACCT) NT_ACCT.track();
-    /* 10-29 접속자 */ if (!ST.camp) return renderLobby(app);
+    /* 10-29 접속자 */ if (!ST.camp) return NT_LOBBY.render(app);
     cacheSave();
     if (ST.view === 'rb' && ST.campInfo && !rbOn()) ST.view = 'ents';
     /* 12-16: 여는 중(권한 · 문서가 오기 전)에 그려지면 GM 만 보는 화면이 「못 보는 화면」으로 판정돼 새로고침마다 첫 탭으로 튕겼다 */
@@ -1834,10 +1834,8 @@ window.NT = (() => {
     } catch (e) {}
   }
 
-  /* ----- 로비 ----- */
+  /* ----- 새 캠페인의 룰 (로비 화면은 js/lobby_ui.js) ----- */
   /* 12-01: 새 캠페인의 룰 시스템 — 만들 때 고른 값을 잠깐 들고 있다가(sessionStorage), GM 으로 처음 열렸을 때 캠페인 설정(data.sys)에 적는다 */
-  const sysSelect = () =>
-    `<select id="ncSys" title="룰 시스템 — 설정 탭에서 바꿀 수 있어요">${SYSTEMS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`;
   function newSysKeep(id, sys) {
     try {
       if (sys) sessionStorage.setItem('nt_newsys', id + '|' + sys);
@@ -1855,80 +1853,6 @@ window.NT = (() => {
     } catch (e) {}
     await campPatch({ sys });
   }
-  /* 로비의 「새 캠페인」 칸. 12-29 보안: 공유 DB 에서는 로그인한 계정만 만든다(서버 nt_camp_new) — 비밀구로 만드는 칸은 이 브라우저에만 저장할 때(local)만 */
-  function newCampBox(acct) {
-    const name = '<input type="text" id="ncName" placeholder="캠페인 이름 (예: 무진)" style="flex:1;min-width:160px">';
-    const make = `${sysSelect()}<button class="btn pri" id="ncGo">만들기</button>`;
-    const note = '만든 계정이 그 캠페인의 GM 이 돼요. 플레이어 권한은 「👥 접속자 · 권한」에서 줘요.';
-    if (acct) return `<div class="newcamp"><h3>새 캠페인</h3><div class="row">${name}${make}</div><p class="small dim">${note}</p></div>`;
-    if (DBS().mode !== 'local') return `<div class="newcamp"><h3>새 캠페인</h3><p class="small dim">로그인하면 만들 수 있어요. ${note}</p></div>`;
-    return `<div class="newcamp"><h3>새 캠페인</h3><div class="row">${name}<input type="text" id="ncSec" placeholder="GM 비밀구 (6자 이상 · 잊으면 복구 불가)" style="flex:1;min-width:200px">${make}</div><p class="small dim">비밀구는 이 브라우저에 저장돼요.</p></div>`;
-  }
-  /* 「만들기」 — 로그인했으면 계정으로, 아니면(local) 비밀구로 만들고 바로 연다 */
-  async function makeCamp(app, acct) {
-    const name = $('#ncName', app).value.trim();
-    if (!name) return toast('이름을 적어 줘');
-    const secret = acct ? '' : $('#ncSec', app).value.trim();
-    if (!acct && secret.length < 6) return toast('비밀구는 6자 이상');
-    try {
-      const id = acct ? await DBS().acct.campNew(NT_ACCT.tok(), name) : await DBS().create(name, secret);
-      newSysKeep(id, $('#ncSys', app).value);
-      toast('캠페인을 만들었다');
-      if (acct) {
-        await NT_ACCT.me(true);
-        ST.camps = [];
-      } else {
-        try {
-          localStorage.setItem(SK(id), secret);
-        } catch (e) {}
-      }
-      open(id);
-    } catch (err) {
-      toast('만들기 실패: ' + err.message);
-    }
-  }
-  async function renderLobby(app) {
-    if (window.NT_ACCT) await NT_ACCT.me();
-    const AC = window.NT_ACCT && NT_ACCT.tok() && DBS().acct;
-    app.innerHTML = `<div class="lobby">${window.NT_ACCT ? NT_ACCT.lobbyBar() : ''}<div class="lhead"><div><small>MANGKETMON · SESSION NOTES</small><h1>망켓몬 세션 노트</h1><p>캠페인마다 지도 · 관계도 · 항목 · PC 시트 · 시나리오 · 진행표. 웹툴과 같은 계정으로 로그인하면 받은 권한(GM · PL)대로 보이고, 링크만 있으면 공개한 것만 보인다.</p></div>
-   <span class="vtsw">${VT.map(([k, l]) => `<button type="button" data-vt="${k}" class="${k === vtGet() ? 'on' : ''}">${l}</button>`).join('')}</span></div>
-   <div class="camps" id="campList"><div class="dim">불러오는 중…</div></div>
-   ${newCampBox(AC)}
-   ${DBS().mode === 'local' ? '<p class="small dim">⚠ 공유 DB 설정이 없어 이 브라우저에만 저장돼요 (js/config.js).</p>' : ''}
-   <p class="small dim foot">오레마스 · 제작기와 같은 Supabase 를 써요. <a href="${esc((window.NT_CONFIG || {}).oremasUrl || '#')}" target="_blank" rel="noopener">웹툴</a> · <a href="${esc((window.NT_CONFIG || {}).makerUrl || '#')}" target="_blank" rel="noopener">제작기</a></p></div>`;
-    app.onclick = e => {
-      const v = e.target.closest('button[data-vt]');
-      if (v) vtSet(v.dataset.vt);
-    };
-    if (window.NT_ACCT) NT_ACCT.bindBar(app);
-    if ($('#ncGo', app)) $('#ncGo', app).onclick = () => makeCamp(app, AC);
-    try {
-      ST.camps = await DBS().camps();
-    } catch (e) {
-      $('#campList', app).innerHTML =
-        `<div class="empty">캠페인 목록을 못 읽었어요: ${esc(e.message)}<br><span class="small dim">Supabase 에 supabase/schema.sql 을 아직 안 넣었다면 먼저 넣어 주세요.</span></div>`;
-      return;
-    }
-    const L = $('#campList', app);
-    if (!L) return;
-    L.innerHTML = ST.camps.length
-      ? ST.camps
-          .map(c => {
-            let has = window.NT_ACCT ? NT_ACCT.campTag(c.id) : '';
-            try {
-              if (!has) has = localStorage.getItem(SK(c.id)) ? '<span class="tag ok">비밀구 있음</span>' : '';
-            } catch (e) {}
-            const d = c.data || {};
-            return `<button class="campcard" data-c="${esc(c.id)}" style="${d.cover ? `--cv:url('${cssu(d.cover)}')` : ''}"><span class="cvr"></span><b>${esc(c.name || '이름 없음')}</b><small>${esc(d.sub || '')}</small><span class="meta">${has}<span class="dim">${esc((c.updated_at || '').slice(0, 10))}</span></span></button>`;
-          })
-          .join('')
-      : '<div class="empty">아직 캠페인이 없어요. 아래에서 만들어요.</div>';
-    L.onclick = e => {
-      const b = e.target.closest('[data-c]');
-      if (b) open(b.dataset.c);
-    };
-  }
-
   async function loginBox() {
     const v = await promptBox('비밀구 (GM 또는 PL 좌석)', '', '비밀구를 적으면 이 브라우저에 저장돼요');
     if (v == null) return;
@@ -1992,6 +1916,7 @@ window.NT = (() => {
         setHash();
         return render();
       }
+      NT_LOBBY.opened(camp);
       campLook(ST.campInfo);
       /* 10-29 계정: 링크로 받은 비밀구가 없으면 계정(웹툴과 같은 로그인) 권한을 먼저 — 권한이 없으면 저장된 비밀구 */
       const tok = !given && window.NT_ACCT ? NT_ACCT.tok() : '';
@@ -2183,6 +2108,9 @@ window.NT = (() => {
     TABS,
     DBS,
     VT,
+    vtGet,
+    vtSet,
+    newSysKeep,
     SKINS,
     skin,
     SYSTEMS,

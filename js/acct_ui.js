@@ -2,7 +2,7 @@
    망령 「세션 노트랑 웹툴이랑 로그인 체계를 같게 · 세션 노트 대기실에도 현재 접속자와 권한을 관리할 수 있는 창」
    로그인 표는 웹툴(오레마스)과 같은 열쇠 om_acct — 주소(mangryoung.github.io)가 같아 한쪽에서 로그인하면 다른 쪽도 들어가 있다.
    캠페인에서는 비밀구 자리에 'u:'+표 (웹툴과 같은 꼴). 권한 = nt_members (관리자는 모든 캠페인 GM). 예전 비밀구 · ?gm= · ?pl= 링크도 그대로.
-   접속자 = 실시간 presence 채널 mk_online. 관리 창(대기실 「👥 접속자 · 권한」 · 설정 탭)은 관리자와 그 캠페인 GM 만. 서버는 supabase/patch_2026-10-29_계정.sql */
+   접속자 = 실시간 presence 채널 mk_online. 관리 창(대기실 「접속자 · 권한」 · 설정 탭)은 관리자와 그 캠페인 GM 만. 서버는 supabase/patch_2026-10-29_계정.sql */
 'use strict';
 window.NT_ACCT = (() => {
   const N = () => window.NT;
@@ -391,7 +391,7 @@ window.NT_ACCT = (() => {
     const a = A.get();
     if (a && a.token && ME)
       return `<div class="acbar"><span class="acav">${esc([...(ME.name || ME.uid || '?')][0] || '?')}</span><div class="acme"><b>${esc(ME.name)}</b><small><span class="mono">@${esc(ME.uid)}</span>${ME.admin ? ' · <span class="acadm">관리자</span>' : ''}</small></div><span class="sp"></span>
-   ${canManage() ? '<button class="btn sm pri" data-acmng>👥 접속자 · 권한</button>' : ''}<button class="btn sm ghost" data-acout>로그아웃</button></div><div data-acdc hidden></div>${meErr ? `<p class="small acwarn">${esc(meErr)}</p>` : ''}`;
+   ${canManage() ? '<button class="btn sm pri" data-acmng>접속자 · 권한</button>' : ''}<button class="btn sm ghost" data-acout>로그아웃</button></div><div data-acdc hidden></div>${meErr ? `<p class="small acwarn">${esc(meErr)}</p>` : ''}`;
     if (a && a.token && meErr)
       return `<div class="acbar"><div class="acme"><b>${esc(a.name || a.uid || '계정')}</b><small class="acwarn">${esc(meErr)}</small></div><span class="sp"></span><button class="btn sm ghost" data-acout>로그아웃</button></div>`;
     return `<div class="acbar off"><div class="acme"><b>로그인하지 않았어요</b><small>웹툴(오레마스)과 같은 계정이에요 — 한쪽에서 로그인하면 둘 다 들어가 있어요. 예전 비밀구 · 링크도 그대로 돼요.</small></div><span class="sp"></span><button class="btn sm pri" data-acin>로그인</button></div>`;
