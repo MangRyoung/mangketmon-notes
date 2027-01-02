@@ -37,7 +37,9 @@
     el.innerHTML = `<div class="setgrid">
    <div class="card"><h3>캠페인</h3><label class="lbl">이름<input id="cpName" type="text" value="${esc(vName)}"></label><label class="lbl" style="margin-top:6px">한 줄 (세션 수 · 기간 …)<input id="cpSub" type="text" value="${esc(vSub)}" placeholder="예: 13세션 · 1부 6 · 2부 6 · 최종 1"></label>
     <div class="row" style="margin-top:6px;gap:8px;align-items:flex-end"><label class="lbl" style="flex:1;min-width:150px">기본 테마<select id="cpTheme"><option value="">정하지 않음 (각자 고른 테마)</option>${N()
-      .VT.map(([k, l]) => `<option value="${k}" ${(dr.theme != null ? dr.theme : d.theme || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
+      .VT.map(
+        ([k, l]) => `<option value="${k}" ${window.OM_VTS.key(dr.theme != null ? dr.theme : d.theme) === k ? 'selected' : ''}>${esc(l)}</option>`
+      )
       .join('')}</select></label><label class="lbl" style="${skinOff}flex:1;min-width:150px">꾸밈<select id="cpSkin">${N()
       .SKINS.map(([k, l]) => `<option value="${k}" ${(dr.skin != null ? dr.skin : d.skin || '') === k ? 'selected' : ''}>${esc(l)}</option>`)
       .join(
@@ -74,11 +76,6 @@
     };
     $('#cpTheme', el).onchange = e => {
       dr.theme = e.target.value;
-    };
-    /* 12-16 4판을 고르면 테마도 「4판」으로 — 이미 다른 테마를 정해 둔 캠페인은 그대로 둔다 */
-    $('#cpSys', el).onchange = e => {
-      if (e.target.value !== 'dnd4e' || $('#cpTheme', el).value) return;
-      $('#cpTheme', el).value = dr.theme = 'd4';
     };
     $('#cpSkin', el).onchange = e => {
       dr.skin = e.target.value;

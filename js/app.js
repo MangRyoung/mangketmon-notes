@@ -1309,46 +1309,19 @@ window.NT = (() => {
   /* ----- 테마 (오레마스 vtheme.js 와 같은 키 om_vt 를 써서 두 툴이 같은 테마) ----- */
   /* 10-29 망령: 망각(mm) 테마 추가. 캠페인 설정의 「기본 테마」(data.theme)가 있으면 그 캠페인을 여는 동안 그 테마로 보여 준다 — 위 띠에서 다른 테마를 고르면 그걸 따른다(이 브라우저에 남는 내 테마는 그대로).
     「꾸밈」(data.skin)은 캠페인 분위기 장식: univ = 대학(학생증 PC 시트 · 도서 목록 카드 항목 · 도면 지도). html[data-skin] 으로 css/skin.css 가 덮는다 */
-  const VT = [
-    ['p5', 'P5'],
-    ['p3', 'P3'],
-    ['p4', 'P4'],
-    ['mm', '망각'],
-    ['cd', '칼데아'],
-    ['wh', '화이트'],
-    ['sg', '시노비'],
-    ['d4', '4판']
-  ]; /* 11-04 망령: 칼데아(cd) 테마 — css/chaldea.css · 「칼데아 밤을 칼데아로」 — 예전 cdn 은 cd 로 읽는다 (웹툴에는 없어서 웹툴은 P4 로 보임) */
+  /* 01-02 망령: 테마는 다섯 — 목록 · 예전 테마를 읽는 표는 웹툴 저장소의 js/vtlist.js 한 벌 */
+  const VTS = window.OM_VTS,
+    VT = VTS.LIST;
   const SKINS = [
     ['', '없음'],
     ['univ', '대학 (학생증 · 도서 목록 카드 · 도면)']
   ];
   let vtCamp = '';
-  const vtMine = () => {
-    try {
-      let v = localStorage.getItem('om_vt');
-      if (v === 'cdn') v = 'cd';
-      return VT.some(x => x[0] === v) ? v : 'p4';
-    } catch (e) {
-      return 'p4';
-    }
-  };
-  const vtGet = () => vtCamp || vtMine();
-  /* 11-29 망령 「흰색 바탕으로 눈에 피로가 없는 테마도 — 제작기 · 웹툴 · 세션 노트 셋 다」: 화이트(wh) = 칼데아 자리에 html[data-lt] 를 얹어 화면 색을 뒤집는다 (css/vtheme.css 맨 아래) */
-  const vtApply = () => {
-    const v = vtGet(),
-      h = document.documentElement;
-    /* 12-01 망령 「화이트 테마도 칼데아 파생이 아니라 제대로」: 화이트(wh)는 이제 제 css(css/white.css)를 쓴다 — 칼데아 자리를 빌리지 않는다 */
-    h.setAttribute('data-vt', v);
-    /* 12-01 망령 「도화지랑 묵화 느낌」: 시노비(sg)도 밝기를 뒤집어 한지 바탕으로 쓴다 (css/shinobi.css 의 색은 뒤집히기 전 값) */
-    if (v === 'wh' || v === 'sg') h.setAttribute('data-lt', '1');
-    else h.removeAttribute('data-lt');
-  };
+  const vtGet = () => vtCamp || VTS.mine();
+  const vtApply = () => VTS.show(vtGet());
   const vtSet = v => {
     vtCamp = '';
-    try {
-      localStorage.setItem('om_vt', v);
-    } catch (e) {}
+    VTS.keep(v);
     vtApply();
     render();
   };
@@ -1357,8 +1330,7 @@ window.NT = (() => {
     return SKINS.some(x => x[0] === s) ? s : '';
   };
   function campLook(c) {
-    const t = c && c.data && c.data.theme;
-    vtCamp = VT.some(x => x[0] === t) ? t : '';
+    vtCamp = VTS.key(c && c.data && c.data.theme);
     vtApply();
     const k = c ? skin() : '';
     if (k) document.documentElement.setAttribute('data-skin', k);
@@ -1754,7 +1726,7 @@ window.NT = (() => {
        ? `<a class="btn xs omgo" href="${esc(NT_LINK.omUrl(r))}" target="oremas" rel="noopener" title="이 캠페인과 이어진 웹툴 방 열기${RL.length > 1 ? ' — ' + esc(NT_LINK.roomName(r)) : ''}">🎲 웹툴</a>${RL.length > 1 ? `<select class="omsel" data-omsel title="이 브라우저에서 쓰는 웹툴 방 — 휴대폰 · 게시판 · ⚔ 웹툴로 · 장면 보내기가 이 방으로">${RL.map(x => `<option value="${esc(x.id)}" ${x.id === r ? 'selected' : ''}>${esc(x.name || x.id)}${x.main ? ' ★' : ''}</option>`).join('')}</select>` : ''}${gm() && window.NT_PHONE && NT_PHONE.openDc ? '<button type="button" class="btn xs omgo" data-dcset title="이어 둔 웹툴 방의 디스코드 연동 — 학교 게시판 · 시트 카드가 가는 스레드 (GM)">🔗 디스코드</button>' : ''}`
        : '';
    })()}${window.NT_NOTICE ? NT_NOTICE.bellHtml() : ''}${!ST.role && ST.acct === 'pl' && window.NT_ACCT ? '<button class="btn xs pri" data-seatpick title="빈 PC 시트를 골라 앉아요">🪑 자리 앉기</button>' : ''}${!ST.role ? `<button class="btn xs" data-login>${window.NT_ACCT && NT_ACCT.tok() ? '비밀구' : '로그인'}</button>` : String(ST.secret).startsWith('u:') && window.NT_ACCT ? `<button class="btn xs ghost acmebtn" data-acme title="웹툴과 같은 계정 · 로그아웃">${esc(NT_ACCT.myName() || '계정')}</button>` : '<button class="btn xs ghost" data-logout title="이 브라우저에서 비밀구 지우기">나가기</button>'}
-   <span class="vtsw compact"><button type="button" class="vtcur">${(VT.find(x => x[0] === vtGet()) || [])[1]}<i>▾</i></button><span class="vtmenu">${VT.map(([k, l]) => `<button type="button" data-vt="${k}" class="${k === vtGet() ? 'on' : ''}">${l}</button>`).join('')}</span></span></div>`;
+   <span class="vtsw compact"><button type="button" class="vtcur">${VTS.name(vtGet())}<i>▾</i></button><span class="vtmenu">${VT.map(([k, l]) => `<button type="button" data-vt="${k}" class="${k === vtGet() ? 'on' : ''}">${l}</button>`).join('')}</span></span></div>`;
     top.onchange = e => {
       const t = e.target;
       if (t.matches && t.matches('[data-omsel]') && window.NT_LINK) {
@@ -1881,7 +1853,7 @@ window.NT = (() => {
     try {
       sessionStorage.removeItem('nt_newsys');
     } catch (e) {}
-    await campPatch(sys === 'dnd4e' ? { sys, theme: 'd4' } : { sys });
+    await campPatch({ sys });
   }
   /* 로비의 「새 캠페인」 칸. 12-29 보안: 공유 DB 에서는 로그인한 계정만 만든다(서버 nt_camp_new) — 비밀구로 만드는 칸은 이 브라우저에만 저장할 때(local)만 */
   function newCampBox(acct) {

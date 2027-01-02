@@ -255,8 +255,7 @@ html[data-lt] :is(.d4bd,.d4win-b iframe,.d4hp,.d4role,.d4pg h4,.df,.d4lt .k,.d4c
 .d4arw-s small{color:var(--mute);font-size:11.5px}
 .d4arw-foot{margin-top:12px}.d4ar-who{color:#d8b06a !important}
 @media (max-width:640px){.d4arw-c{flex-wrap:wrap}.d4arw-c .ac{width:100%;justify-content:flex-end}.d4arw-g{flex-direction:column}.d4arw-g>span{width:auto;padding:0}}
-/* 12-19 아르마 고치기 창 · 카드 — 모양은 제작기 css/arma.css(고치기 창을 열 때 붙는다), 여기는 노트 4판 색으로 바꾸기만 */
-html[data-vt="d4"] :is(.d4ared,.d4arv) :is(.ar-ed,.arc){--a-card:var(--panel);--a-ink:var(--fg);--a-sub:var(--fg2);--a-line:var(--line2);--a-acc:#e08a7c;--a-soft:var(--panel2)}
+/* 12-19 아르마 고치기 창 · 카드 — 모양은 제작기 css/arma.css(고치기 창을 열 때 붙는다) */
 .modal.d4arm{width:min(1120px,96vw);padding:0;overflow:hidden;display:flex;flex-direction:column}.d4ared{flex:1;min-height:0;display:flex;flex-direction:column}
 .d4ared>.dim{padding:16px}.d4ared .mtin.ar-ed{max-width:none;width:100%;max-height:calc(100dvh - 34px);border-radius:0}
 .d4ared button:not(.ar-tg):not(.ar-add):not(.ar-pic-pick):not(.mtx){background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;padding:3px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
