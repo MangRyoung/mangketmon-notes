@@ -91,7 +91,7 @@
     const lv = +q.to || 1;
     const b = (t.bond || []).find(x => x.id === q.bond);
     const eff = f && T().levels(f)[lv - 1];
-    const pic = f && T().artUrl(f, lv);
+    const pic = f && window.NT_MAP_STYLE.artUrl(t.map, T().artUrl(f, lv));
     const text = [f && `${f.n} ${lv}단계`, eff && eff.d, q.gain, b && `${b.n} 인연 +1`].filter(Boolean);
     return `<div class="tq-get">${pic ? `<i style="background-image:url(${cssu(pic)})"></i>` : ''}<div>${text.map((x, i) => (i || !f ? `<p>${esc(x)}</p>` : `<b>${esc(x)}</b>`)).join('')}</div></div>`;
   }

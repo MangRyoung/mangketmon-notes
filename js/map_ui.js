@@ -17,7 +17,8 @@
   const kc = k => KINDS.find(x => x[0] === k) || KINDS[KINDS.length - 1];
   /* 10-26 감우: linkFrom = 「🔗 잇기」 중인 출발 장소 · multi = 「연속 찍기」 · hoverAt = 포인터가 지도에 들어온 때(휠 확대 판정) */
   const U = { map: '', sel: '', zoom: 1, px: 0, py: 0, drag: null, mode: 'sel', filter: '', linkFrom: '', multi: false, hoverAt: 0 };
-  const ZN = window.NT_MAP_ZONE; /* 구역 · 안개: js/map_zone.js */
+  const ZN = window.NT_MAP_ZONE;
+  const STY = window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */ /* 구역 · 안개: js/map_zone.js */
   ZN.useMode(() => U.mode);
   const maps = () =>
     N()
@@ -346,7 +347,7 @@
    <span class="sp"></span>${N().presentBtn()}${G && omRoom() && window.NT_LINK && NT_LINK.omUrl ? `<a class="btn sm" href="${esc(NT_LINK.omUrl(omRoom()) + '&map=' + encodeURIComponent(m.id))}" target="oremas" rel="noopener" title="이어 둔 웹툴 방으로 이 지도를 한 번에 보내고 연동을 켜요 — 그 뒤로 장소 핀 · 루트 · 인물 배치 · PC 위치가 서로 따라가요 (웹툴 GM 이 방을 열어 둔 동안)">🗺 웹툴로 · 연동</a>` : ''}${N().bulkBtns('spots', null, '이 지도의 장소')}${U.linkFrom && N().data('spots', U.linkFrom) ? `<span class="note linking">🔗 「${esc(spotNm(U.linkFrom))}」 에서 이을 장소를 누르세요 <button type="button" class="btn xs ghost" data-m="linkcancel">취소 (Esc)</button></span>` : `<span class="note">${sp.length}곳${G ? ' · Ctrl+휠 확대 · 빈 곳 끌어 이동' : ' · Ctrl+휠 확대'}</span>`}
    ${G ? `${listed().length > 1 ? '<button class="btn xs ghost" data-m="maporder" title="지도 순서 바꾸기">지도 순서</button>' : ''}<button class="btn xs" data-m="mapedit">지도 설정</button><button class="btn xs ghost" data-m="newmap">＋ 지도</button>` : ''}</div>
    <div class="split">
-    <div class="mapwrap ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
+    <div class="mapwrap ${STY.styleOf(m.id)} ${U.linkFrom ? 'linking' : ''}" id="mapWrap" data-map="${esc(m.id)}" data-mode="${U.mode}" style="--ar:${m.w && m.h ? (m.h / m.w).toFixed(4) : 0.66}"><div class="mapinner" id="mapInner" style="transform:translate(${U.px}px,${U.py}px) scale(${U.zoom});${m.w ? `aspect-ratio:${m.w}/${m.h}` : ''}">
      ${m.img ? `<img class="mapimg" src="${esc(ZN.src(m))}" alt="${esc(m.name)}" draggable="false">` : '<div class="mapimg blank"></div>'}
      ${ZN.layer(m)}
      ${routeSvg(m)}
@@ -354,7 +355,7 @@
        .map(s => {
          const k = kc(s.kind);
          const party = m.party === s.id;
-         return `<button type="button" class="pin ${s.id === U.sel ? 'on' : ''} ${s._vis !== 'pub' ? 'hid' : ''} ${party ? 'party' : ''}" data-pin="${esc(s.id)}" style="left:${s.x}%;top:${s.y}%;--c:${k[2]}" title="${esc(s.name)}${s._vis !== 'pub' ? ' (' + N().visLabel(s._vis) + ')' : ''}"><i></i><b>${esc(s.num || '')}</b><span>${esc(s.name)}</span>${window.NT_DG ? NT_DG.pinMark(s.id) : ''}${party ? '<em>PC</em>' : ''}${subAt(s.id) ? '<em class="pinsub" title="안쪽 지도가 있어요">🗺</em>' : ''}</button>`;
+         return `<button type="button" class="pin ${STY.pinSide(s, sp)} ${s.id === U.sel ? 'on' : ''} ${s._vis !== 'pub' ? 'hid' : ''} ${party ? 'party' : ''}" data-pin="${esc(s.id)}" style="left:${s.x}%;top:${s.y}%;--c:${k[2]}" title="${esc(s.name)}${s._vis !== 'pub' ? ' (' + N().visLabel(s._vis) + ')' : ''}"><i>${STY.pinIcon(s)}</i><b>${esc(s.num || '')}</b><span>${esc(s.name)}</span>${window.NT_DG ? NT_DG.pinMark(s.id) : ''}${party ? '<em>PC</em>' : ''}${subAt(s.id) ? '<em class="pinsub" title="안쪽 지도가 있어요">🗺</em>' : ''}</button>`;
        })
        .join('')}
      ${npcLayer(m, sp)}
@@ -1468,7 +1469,7 @@
      .join(
        ''
      )}</select></label><label class="lbl">큰 지도의 장소 <small class="dim">(그 핀에서 이 지도로)</small><select id="mpUpSpot"></select></label></div>
-   <div class="mrow"><label class="lbl">종류<select id="mpKind"><option value="" ${m.kind !== 'globe' ? 'selected' : ''}>그림 지도 (핀 · 루트)</option><option value="globe" ${m.kind === 'globe' ? 'selected' : ''}>지구본 · 관측실 (위도 · 경도 특이점)</option></select></label><label class="lbl" style="grid-column:span 2">특이점 번호 목록 <small class="dim">(지구본용 · 쉼표로 · 빈 번호는 「미관측」 가림막)</small><input id="mpSlots" type="text" value="${esc((m.slots || []).join(', '))}" placeholder="예: 序, I, II, III, IV, V, VI, VII, EX"></label></div>
+   <div class="mrow"><label class="lbl">종류<select id="mpKind"><option value="" ${m.kind !== 'globe' ? 'selected' : ''}>그림 지도 (핀 · 루트)</option><option value="globe" ${m.kind === 'globe' ? 'selected' : ''}>지구본 · 관측실 (위도 · 경도 특이점)</option></select></label><label class="lbl">지도 풍 <small class="dim">(핀 · 팻말 · 건물 그림 · 길 · 안개)</small><select id="mpStyle">${STY.styleOptions(m.style)}</select></label><label class="lbl" style="grid-column:span 2">특이점 번호 목록 <small class="dim">(지구본용 · 쉼표로 · 빈 번호는 「미관측」 가림막)</small><input id="mpSlots" type="text" value="${esc((m.slots || []).join(', '))}" placeholder="예: 序, I, II, III, IV, V, VI, VII, EX"></label></div>
    <div class="sec">지도 그림 <small class="dim">(지구본이면 안 써요)</small></div><div class="updz" id="mpDz"><div class="pv" style="${m.img ? `background-image:url('${cssu(m.img)}')` : ''}"></div><b>＋ 그림 올리기</b><span>끌어 놓기 · 클릭 · Ctrl+V — 올릴 때 3200px 안으로 줄여요</span></div>
    <div class="row" style="margin-top:8px"><input type="text" id="mpImg" placeholder="또는 그림 주소 https://…" value="${esc(m.img || '')}" style="flex:1">${spots(id).length ? '<button type="button" class="btn sm" id="mpAlign" title="그림을 옮기고 키워 지금 핀 자리에 맞춰요 (새 그림이면 그 그림으로)">📐 핀에 맞추기</button>' : ''}</div>
    ${spots(id).length ? `<p class="small dim" style="margin:4px 0 0">그림을 바꾸면 저장할 때 「핀에 맞추기」 창이 떠요 — 새 그림을 끌고 키워 지금 장소 ${spots(id).length}곳 자리에 맞춰요.</p>` : ''}
@@ -1615,6 +1616,7 @@
           d.name = nm;
           d.order = +$('#mpOrd', md).value || 0;
           d.d = $('#mpD', md).value.trim();
+          d.style = $('#mpStyle', md).value;
           d.up = $('#mpUp', md).value;
           d.upSpot = d.up ? $('#mpUpSpot', md).value : '';
         });
@@ -1641,6 +1643,7 @@
           name: $('#mpName', md).value.trim() || '지도',
           order: +$('#mpOrd', md).value || 0,
           d: $('#mpD', md).value.trim(),
+          style: $('#mpStyle', md).value,
           img: await ZN.keep(id, img),
           w,
           h,
@@ -1654,6 +1657,7 @@
         }),
         $('#mpVis', md).value
       );
+      ZN.rebake(id);
       N().closeModal();
       U.fitDone = false;
       N().render();
@@ -1904,7 +1908,7 @@
             .join(
               ''
             )}</select></label><label class="lbl">기록 폴더 <small class="dim">(정리기 보관소)</small><select id="spLogf"><option value="">— 없음 —</option>${LF.map(f => `<option value="${esc(f.id)}" ${f.id === s.logf ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></label>`
-        : `<label class="lbl">종류<select id="spKind">${KINDS.map(([k]) => `<option ${k === s.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="lbl">구역<input id="spArea" type="text" value="${esc(s.area || '')}" placeholder="예: 마을 북서쪽"></label>`
+        : `<label class="lbl">종류<select id="spKind">${KINDS.map(([k]) => `<option ${k === s.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></label><label class="lbl">구역<input id="spArea" type="text" value="${esc(s.area || '')}" placeholder="예: 마을 북서쪽"></label>${STY.styleOf(s.map) ? `<label class="lbl">핀 그림<select id="spIc">${STY.glyphOptions(s.ic)}</select></label>` : ''}`
     }<label class="lbl">공개${N().visSelect(N().doc('spots', id).vis, 'spVis', { noPl: true })}</label></div>
    <label class="lbl">${GL ? '공개 기록 <small class="dim">(줄마다 한 항목으로 보여요)</small>' : '요약'}<textarea id="spSum" rows="4">${esc(s.summary || '')}</textarea></label>
    <label class="lbl" style="margin-top:6px">얻을 것 · 아이템<input id="spItems" type="text" value="${esc(s.items || '')}"></label>
@@ -1993,6 +1997,7 @@
         img,
         imgs
       });
+      if ($('#spIc', md)) n.ic = $('#spIc', md).value;
       if (!GL) {
         const bg = ($('#spBg', md) ? $('#spBg', md).value : '').trim();
         if (bg) {

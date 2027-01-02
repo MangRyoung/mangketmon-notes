@@ -1,0 +1,34 @@
+/* ---------- 지도 풍 「명조풍」 (js/map_style.js · 01-02) — 그 풍을 고른 지도와 마을에만 걸린다. 어두운 청록 바탕 그림 위에서 읽히게 색을 고정한다 ---------- */
+.wuwa{--wk:#0c1518;--wt:#eef3ea}
+
+/* 지도 탭의 핀: 마름모 + 오른쪽 이름표. 장소 그림이 핀 바로 위에 그려져 있어 핀은 그 발밑에 놓인다 */
+.mapwrap.wuwa .pin{--d:22px;--pc:color-mix(in srgb,var(--c) 42%,#fff);flex-direction:row;transform:translate(-50%,-35%)}
+.mapwrap.wuwa .pin i{position:relative;z-index:1;flex:none;order:0;width:var(--d);height:var(--d);transform:rotate(45deg);border-radius:3px;background:var(--wk);border:2px solid var(--pc);color:var(--pc);box-shadow:0 0 8px color-mix(in srgb,var(--pc) 45%,transparent)}
+.wuwa :is(.pin i,.tw-ic) svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);transform:rotate(-45deg)}
+.mapwrap.wuwa .pin b{display:none}
+.mapwrap.wuwa .pin span{order:1;margin:0 0 0 -9px;padding:3px 13px 3px 17px;border:0;border-bottom:2px solid var(--pc);border-radius:0;background:rgba(10,20,23,.86);color:var(--wt);font-size:13px;font-weight:700;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,0 100%)}
+.mapwrap.wuwa .pin em:not(.pinsub){top:-15px;left:0}
+.mapwrap.wuwa .pin:hover{z-index:4}
+.mapwrap.wuwa .pin.on span{background:var(--pc);color:var(--wk)}
+.mapwrap.wuwa .pin.on i{transform:rotate(45deg) scale(1.2)}
+.mapwrap.wuwa .pin.hid span{border-bottom-style:dashed}
+.mapwrap.wuwa .pin.party i{background:var(--yel);color:#000;box-shadow:0 0 0 3px var(--red);animation:wuwaParty 1.4s ease-in-out infinite}
+.mapwrap.wuwa .pin.toright{transform:translate(calc(var(--d)*-.5),-35%)}
+.mapwrap.wuwa .pin.toleft{flex-direction:row-reverse;transform:translate(calc(-100% + var(--d)*.5),-35%)}
+.mapwrap.wuwa .pin.toleft span{margin:0 -9px 0 0;padding:3px 17px 3px 13px;clip-path:polygon(7px 0,100% 0,100% 100%,7px 100%,0 50%)}
+.mapwrap.wuwa .pin.droptgt i{box-shadow:0 0 0 4px var(--yel)}
+.mapwrap.wuwa .mnpc:not(.free){transform:translate(-37px,20px)}
+@keyframes wuwaParty{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 55%,transparent)}}
+
+/* 마을의 팻말 */
+.wuwa .tw-pin.built{margin-top:calc(var(--drop,5cqw) + 1.3cqw)}
+.wuwa .tw-sign{gap:5px;margin-left:10px;padding:4px 13px 4px 18px;border:0;border-radius:0;background:linear-gradient(var(--pc,#a9dcf0),var(--pc,#a9dcf0)) 0 100%/calc(100% - 8px) 2px no-repeat,linear-gradient(100deg,rgba(10,20,23,.88) calc(100% - 9px),transparent calc(100% - 8px));box-shadow:none;color:var(--wt)}
+.wuwa .tw-pin:hover .tw-sign{background-color:transparent;color:#fff;filter:brightness(1.25)}
+.wuwa .tw-pin.on .tw-sign{background:#e9f4ee;color:var(--wk)}
+.wuwa .tw-ic{position:absolute;left:-11px;top:50%;width:22px;height:22px;margin-top:-11px;transform:rotate(45deg);border-radius:3px;border:2px solid;color:color-mix(in srgb,var(--c) 42%,#fff);background:var(--wk)}
+.wuwa .tw-sign s{left:-16px;top:-15px;z-index:1}
+.wuwa .tw-pin.closed .tw-sign{border:0}
+.town.wuwa :is(.tw-grow i,.te-img i,.tq-get>i,.tl-tile i:not(.none),.tl-stage){background-color:#33484a}
+
+@media(max-width:760px){.mapwrap.wuwa .pin{--d:17px;transform:translate(-50%,-50%)}.mapwrap.wuwa .mnpc:not(.free){transform:translate(-31px,14px)}.wuwa .tw-sign{font-size:11px;padding:3px 10px 3px 14px}.wuwa .tw-ic{width:18px;height:18px;left:-9px;margin-top:-9px}}
+@media(prefers-reduced-motion:reduce){.mapwrap.wuwa .pin.party i{animation:none}}

@@ -193,7 +193,7 @@
     const n = T().levels(x).length;
     const cell = lv => {
       const own = (x.imgs || [])[lv];
-      const u = T().artUrl(x, lv);
+      const u = window.NT_MAP_STYLE.artUrl(S.town.map, T().artUrl(x, lv));
       return `<div class="te-img"><i ${u ? `style="background-image:url(${N().cssu(u)})"` : ''}></i><small>${lv ? lv + '단계' : '빈터'}</small><label class="btn xs ghost">올리기<input type="file" accept="image/*" hidden data-up="${i}|${lv}"></label>${own ? `<button type="button" class="btn xs ghost" data-noimg="${i}|${lv}">빼기</button>` : ''}</div>`;
     };
     return `<div class="lbl wide">${label}<div class="te-imgs">${Array.from({ length: n + 1 }, (_, lv) => cell(lv)).join('')}</div></div>`;

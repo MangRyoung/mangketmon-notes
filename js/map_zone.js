@@ -8,6 +8,7 @@
 (() => {
   const N = () => window.NT;
   const { $, $$, esc } = window.NT;
+  const STY = () => window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */
   const COLORS = ['#f3c552', '#7fd1a0', '#6fb8e8', '#c79bea', '#f08f8f', '#f2a45c', '#e6e0d0'];
   const U = { tool: 'pick', size: 4, sel: '', pts: [], asPl: false, hide: false, busy: false, timer: 0, stroke: null };
   try {
@@ -29,12 +30,16 @@
     for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
     return h.toString(36);
   };
-  const maskSig = c => hash(JSON.stringify([c.fog, c.img, c.fog && c.zones.filter(z => z.on).map(z => z.pts), c.fog && c.brush]));
+  /* 안개 색이 지도 풍을 따르므로 풍도 표식에 넣는다. 풍이 없는 지도는 표식이 예전과 같다(괜히 다시 굽지 않게) */
+  const maskSig = (c, id) => {
+    const style = c.fog && STY().styleOf(id);
+    return hash(JSON.stringify([c.fog, c.img, c.fog && c.zones.filter(z => z.on).map(z => z.pts), c.fog && c.brush].concat(style || [])));
+  };
   const openZones = c => c.zones.filter(z => z.on || !c.fog).map(({ id, n, c: col, pts, lp }) => Object.assign({ id, n, c: col, pts }, lp && { lp }));
   const stale = m => {
     const c = conf(m.id);
     if (!N().data('sec', key(m.id))) return false;
-    return maskSig(c) !== m.fm || JSON.stringify(openZones(c)) !== JSON.stringify(m.zn || []);
+    return maskSig(c, m.id) !== m.fm || JSON.stringify(openZones(c)) !== JSON.stringify(m.zn || []);
   };
   async function save(id, fn, opt) {
     const before = N().data('sec', key(id)) ? N().clone(conf(id)) : null;
@@ -48,8 +53,6 @@
 
   /* ----- 안개 그리기 ----- */
   const FOG_W = 720;
-  const DARK = [112, 132, 130];
-  const LIGHT = [222, 231, 226];
   const noiseMem = {};
   const ease = (a, b, v) => {
     const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -121,7 +124,8 @@
     const px = x.getImageData(0, 0, w, h).data;
     return Float32Array.from({ length: w * h }, (_, i) => px[i * 4 + 3] / 255);
   }
-  function fogCanvas(c, w, h) {
+  function fogCanvas(c, id, w, h) {
+    const [dark, light] = STY().look(id).fog;
     const m = openMask(c, w, h);
     blur(m, w, h, Math.max(1, Math.round(w * 0.01)));
     const n = noise(w, h);
@@ -135,7 +139,7 @@
       const v = m[i] + (n[i] - 0.5) * 0.5;
       const a = m[i] < 0.02 ? 1 : 1 - ease(0.35, 0.72, v);
       const t = ease(0.3, 0.72, n[i]) * (1 - 0.35 * m[i]);
-      for (let k = 0; k < 3; k++) im.data[i * 4 + k] = DARK[k] + (LIGHT[k] - DARK[k]) * t;
+      for (let k = 0; k < 3; k++) im.data[i * 4 + k] = dark[k] + (light[k] - dark[k]) * t;
       im.data[i * 4 + 3] = a * 255;
     }
     x.putImageData(im, 0, 0);
@@ -159,7 +163,7 @@
       }
     ));
   }
-  async function bakedBlob(m, c) {
+  async function bakedBlob(id, c) {
     const im = await loadImg(c.img);
     const cv = document.createElement('canvas');
     cv.width = Math.min(BAKE_W, im.naturalWidth);
@@ -167,7 +171,7 @@
     const x = cv.getContext('2d');
     x.imageSmoothingQuality = 'high';
     x.drawImage(im, 0, 0, cv.width, cv.height);
-    x.drawImage(fogCanvas(c, FOG_W, Math.round((FOG_W * cv.height) / cv.width)), 0, 0, cv.width, cv.height);
+    x.drawImage(fogCanvas(c, id, FOG_W, Math.round((FOG_W * cv.height) / cv.width)), 0, 0, cv.width, cv.height);
     return new Promise(ok => cv.toBlob(ok, 'image/webp', 0.82));
   }
   function later(id) {
@@ -181,14 +185,14 @@
     U.busy = true;
     status(id);
     const c = N().clone(conf(id));
-    const sig = maskSig(c);
+    const sig = maskSig(c, id);
     try {
       let img = m.img;
       if (sig !== m.fm)
         img = c.fog
           ? await N()
               .DBS()
-              .uploadImage(`notes/${N().ST.camp}/map`, await bakedBlob(m, c))
+              .uploadImage(`notes/${N().ST.camp}/map`, await bakedBlob(id, c))
           : c.img || m.img;
       await N().patch('maps', id, d => {
         d.img = img;
@@ -200,7 +204,7 @@
     }
     U.busy = false;
     status(id);
-    if (N().data('maps', id) && maskSig(conf(id)) !== sig) later(id);
+    if (N().data('maps', id) && maskSig(conf(id), id) !== sig) later(id);
   }
   const statusText = m =>
     U.busy ? 'PL 화면을 만드는 중…' : stale(m) ? '<button type="button" class="btn xs" data-zn="bake|">PL 화면에 반영</button>' : 'PL 화면에 반영됨';
@@ -274,15 +278,15 @@
     const slot = $('.mapfog', el);
     if (!slot) return;
     const c = conf(m.id);
-    const sig = m.id + maskSig(c);
-    if (shown.sig !== sig) shown = { sig, cv: fogCanvas(c, FOG_W, Math.round(FOG_W * ratio(m))) };
+    const sig = m.id + maskSig(c, m.id);
+    if (shown.sig !== sig) shown = { sig, cv: fogCanvas(c, m.id, FOG_W, Math.round(FOG_W * ratio(m))) };
     shown.cv.className = 'mapfog' + (U.asPl && editing() ? ' full' : '');
     slot.replaceWith(shown.cv);
   }
   function liveFog(el, m, c) {
     const old = $('canvas.mapfog', el);
     if (!old) return;
-    const cv = fogCanvas(c, FOG_W / 2, Math.round((FOG_W / 2) * ratio(m)));
+    const cv = fogCanvas(c, m.id, FOG_W / 2, Math.round((FOG_W / 2) * ratio(m)));
     cv.className = old.className;
     old.replaceWith(cv);
     shown = { sig: '', cv: null };
@@ -588,5 +592,5 @@
     });
   }
   const forget = id => N().doc('sec', key(id)) && N().del('sec', key(id));
-  window.NT_MAP_ZONE = { src, fogged, layer, panel, toolBtns, bind, keep, refit, forget, useMode: f => (mode = f) };
+  window.NT_MAP_ZONE = { src, fogged, layer, panel, toolBtns, bind, keep, refit, forget, rebake: later, useMode: f => (mode = f) };
 })();

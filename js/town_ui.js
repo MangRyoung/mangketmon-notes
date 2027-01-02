@@ -18,6 +18,7 @@
   const WHO = () => window.NT_TOWN_PEOPLE; /* 판 위의 인물: js/town_people.js */
   const LAY = () => window.NT_TOWN_LAYOUT; /* 꾸미기 · 건물과 장식 · 길 그리기: js/town_layout.js */
   const Q = () => window.NT_TOWN_QUEST; /* 퀘스트: js/town_quest.js */
+  const STY = window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */
   const EDIT = () => window.NT_TOWN_EDIT; /* 고치기 (오른쪽 칸): js/town_edit.js */
   const U = { town: '', spot: '', tab: 'today' };
   const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -190,11 +191,20 @@
   }
   /* 팻말이 건물을 가리지 않게 그림 아래쪽으로 내린다(지도 너비의 %) */
   const signDrop = f => ((+f.w || 16) * [0.2, 0.26, 0.34, 0.37][Math.min(3, f.lv || 0)]).toFixed(1);
+  /* 팻말이 내려갈 거리를 pin 의 class · style 로: 건물이 있으면 건물에, 없으면 그 자리의 큰 장식에 맞춘다 */
+  function dropOf(t, s, f) {
+    const deco = f ? 0 : STY.signDrop(t, s);
+    return {
+      cls: deco || (f && artUrl(f, 0)) ? 'built' : '',
+      css: f ? `;--drop:${signDrop(f)}cqw` : deco ? `;--drop:${deco.toFixed(1)}cqw` : ''
+    };
+  }
   /* 꾸미기 중에는 팻말도 끌 수 있는 손잡이다 */
   function layPinHtml(t, s) {
     const f = (t.fac || []).find(x => x.sp === s.id);
     const lay = f ? 'fac|' + f.id : 'spot|' + s.id;
-    return `<div class="tw-pin ${f && artUrl(f, 0) ? 'built' : ''} ${LAY().selected() === lay ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${f ? `;--drop:${signDrop(f)}cqw` : ''}" data-lay="${esc(lay)}" data-at="spot|${esc(s.id)}"><span class="tw-sign">${esc(s.name || '장소')}</span></div>`;
+    const drop = dropOf(t, s, f);
+    return `<div class="tw-pin ${drop.cls} ${LAY().selected() === lay ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${drop.css}" data-lay="${esc(lay)}" data-at="spot|${esc(s.id)}"><span class="tw-sign">${STY.signIcon(s, f)}${esc(s.name || '장소')}</span></div>`;
   }
   function pinHtml(t, s, F, hot) {
     const here = F.filter(p => (findAct(t, pickOf(t, p.id)) || {}).sp === s.id);
@@ -202,9 +212,10 @@
     const closed = closedSpot(t, s);
     if (closed && !N().gm()) return '';
     const quest = Q().atSpot(t, s.id);
-    return `<button type="button" class="tw-pin ${closed ? 'closed' : ''} ${f && artUrl(f, 0) ? 'built' : ''} ${U.spot === s.id ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${f ? `;--drop:${signDrop(f)}cqw` : ''}" data-tspot="${esc(s.id)}">
+    const drop = dropOf(t, s, f);
+    return `<button type="button" class="tw-pin ${closed ? 'closed' : ''} ${drop.cls} ${U.spot === s.id ? 'on' : ''}" style="left:${+s.x}%;top:${+s.y}%${drop.css}" data-tspot="${esc(s.id)}">
    ${here.length ? `<span class="tw-here">${here.map(p => face(p)).join('')}</span>` : ''}
-   <span class="tw-sign">${hot ? '<u title="일어날 일이 있어요 (GM 에게만)">!</u>' : ''}${quest.length ? `<s class="${quest.some(q => q.st === 'run') ? 'run' : ''}" title="퀘스트가 있어요">?</s>` : ''}${esc(s.name || '장소')}${f ? pips(f.lv || 0, levels(f).length) : ''}</span></button>`;
+   <span class="tw-sign">${STY.signIcon(s, f)}${hot ? '<u title="일어날 일이 있어요 (GM 에게만)">!</u>' : ''}${quest.length ? `<s class="${quest.some(q => q.st === 'run') ? 'run' : ''}" title="퀘스트가 있어요">?</s>` : ''}${esc(s.name || '장소')}${f ? pips(f.lv || 0, levels(f).length) : ''}</span></button>`;
   }
   function stageHtml(t) {
     const m = N().data('maps', t.map);
@@ -264,7 +275,7 @@
           .concat(L)
           .map(
             (x, i) =>
-              `<i class="${i === lv ? 'now' : i > lv ? 'yet' : ''}" style="background-image:url(${cssu(artUrl(f, i))})" title="${i ? i + '단계' : '빈터'}"></i>`
+              `<i class="${i === lv ? 'now' : i > lv ? 'yet' : ''}" style="background-image:url(${cssu(STY.artUrl(t.map, artUrl(f, i)))})" title="${i ? i + '단계' : '빈터'}"></i>`
           )
           .join('')}</div>`
       : '';
@@ -407,7 +418,7 @@
     const t = curTown();
     if (t) U.town = t.id;
     el.innerHTML = t
-      ? `${headHtml(t)}<div class="town">${barHtml(t)}<div class="tw-main"><div class="tw-left">${stageHtml(t)}</div><aside class="tw-side card">${sideHtml(t)}</aside></div></div>`
+      ? `${headHtml(t)}<div class="town ${STY.styleOf(t.map)}">${barHtml(t)}<div class="tw-main"><div class="tw-left">${stageHtml(t)}</div><aside class="tw-side card">${sideHtml(t)}</aside></div></div>`
       : emptyHtml();
     el.onclick = e => N().ST.view === 'town' && onClick(e);
     if (t) WHO().bind(t);

@@ -8,6 +8,7 @@
   const N = () => window.NT;
   const { $, $$, esc, cssu } = window.NT;
   const T = () => N().MOD.town;
+  const STY = window.NT_MAP_STYLE; /* 지도 풍: js/map_style.js */
   const U = { on: false, sel: '', place: null, link: '', drag: null, tab: 'fac' };
   const HIST = [];
   const HIST_MAX = 40;
@@ -86,7 +87,10 @@
       low: d.low,
       cls: ['fire', 'lamp'].includes(d.art) ? 'lit' : ''
     }));
-    return facs.concat(deco).filter(x => x.p && x.u);
+    return facs
+      .concat(deco)
+      .filter(x => x.p && x.u)
+      .map(x => Object.assign(x, { u: STY.artUrl(t.map, x.u) }));
   }
   const itemHtml = (x, grew) =>
     `<img class="tw-art ${x.cls} ${grew && x.id && grew(x) ? 'grew' : ''} ${isOn() && U.sel === x.lay ? 'sel' : ''}" src="${esc(x.u)}" alt="" draggable="false" data-lay="${esc(x.lay)}" data-at="${esc(x.at)}" style="left:${+x.p.x}%;top:${+x.p.y}%;width:${x.w}%${x.rot ? `;--rot:${x.rot}deg` : ''}">`;
@@ -102,20 +106,21 @@
     };
   }
   /* 길: 장소 둘을 살짝 휘어 잇는다. 휘는 쪽은 두 장소 이름에서 정해져 그릴 때마다 같다 */
-  const ROAD_GAP = 0.028; /* 지도 너비에 대한 비율 */
   function roadPaths(t, moved) {
     const m = N().data('maps', t.map) || {};
     const W = +m.w || 1600;
     const H = +m.h || 1000;
+    const { road, gap, foot } = STY.look(t.map);
     const at = id => {
       const p = (moved && moved.id === id && moved) || spot(id);
-      return p && [(p.x * W) / 100, (p.y * H) / 100];
+      const f = (t.fac || []).find(x => x.sp === id && x.art);
+      return p && [(p.x * W) / 100, (p.y * H) / 100 + (f ? (foot * (+f.w || 16) * W) / 100 : 0)];
     };
     /* 건물 앞에서 멈춘다(빈터나 나루 위로 길이 올라타지 않게). 팻말만 있는 곳은 끝까지 */
     const short = (p, mid, id) => {
       if (!(t.fac || []).some(f => f.sp === id && (isOn() || !T().locked(t, f)))) return p;
       const far = Math.hypot(mid[0] - p[0], mid[1] - p[1]) || 1;
-      const cut = Math.min(0.6, (ROAD_GAP * W) / far);
+      const cut = Math.min(0.6, (gap * W) / far);
       return [p[0] + (mid[0] - p[0]) * cut, p[1] + (mid[1] - p[1]) * cut];
     };
     const L = (t.road || [])
@@ -130,12 +135,7 @@
       .filter(Boolean)
       .join('');
     const k = W / 1600;
-    /* 12-18 망령 「조우에 넣어둔 맵이랑 톤을 맞춰」: 흙길 — 먹선 테두리 · 밟힌 흙 · 가운데 밝게 */
-    return [
-      [38, '#2a1f10', 0.6],
-      [32, '#8f6f42', 1],
-      [16, '#b08c58', 0.75]
-    ]
+    return road
       .map(
         ([w, c, o]) =>
           `<path d="${L}" fill="none" stroke="${c}" stroke-opacity="${o}" stroke-width="${w * k}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -275,9 +275,9 @@
   function paletteHtml(t) {
     const fac = T()
       .ARTS.filter(a => a[0])
-      .map(([k, n]) => tile(`data-pal="fac|${k}"`, `img/town/${k}_1.webp`, n))
+      .map(([k, n]) => tile(`data-pal="fac|${k}"`, STY.artUrl(t.map, `img/town/${k}_1.webp`), n))
       .join('');
-    const deco = DECO.map(([k, n]) => tile(`data-pal="deco|${k}"`, `img/town/deco_${k}.webp`, n)).join('');
+    const deco = DECO.map(([k, n]) => tile(`data-pal="deco|${k}"`, STY.artUrl(t.map, `img/town/deco_${k}.webp`), n)).join('');
     return `<div class="seg tw-tabs">${Object.entries(PAL)
       .map(([k, n]) => `<button type="button" data-tlay="tab|${k}" class="${U.tab === k ? 'on' : ''}">${n}</button>`)
       .join('')}</div>${
@@ -300,7 +300,7 @@
     const Q = (t.quest || []).filter(q => q.fac === f.id);
     const s = spot(f.sp) || {};
     const stage = lv =>
-      `<div class="te-img"><button type="button" class="tl-stage ${lv === (f.lv || 0) ? 'now' : ''}" data-tlay="lv|${lv}" title="지금 단계를 이것으로" style="background-image:url(${cssu(T().artUrl(f, lv))})"></button><small>${lv ? lv + '단계' : '빈터'}</small><label class="btn xs ghost">그림<input type="file" accept="image/*" data-upl="lv|${lv}"></label>${(f.imgs || [])[lv] ? toolBtn('noimg|' + lv, '빼기') : ''}</div>`;
+      `<div class="te-img"><button type="button" class="tl-stage ${lv === (f.lv || 0) ? 'now' : ''}" data-tlay="lv|${lv}" title="지금 단계를 이것으로" style="background-image:url(${cssu(STY.artUrl(t.map, T().artUrl(f, lv)))})"></button><small>${lv ? lv + '단계' : '빈터'}</small><label class="btn xs ghost">그림<input type="file" accept="image/*" data-upl="lv|${lv}"></label>${(f.imgs || [])[lv] ? toolBtn('noimg|' + lv, '빼기') : ''}</div>`;
     return `${field('name', '이름', f.n)}<label class="lbl">장소 설명<textarea rows="2" data-set="summary">${esc(s.summary || '')}</textarea></label>${slider('w', '크기', +f.w || 16, 5, 40, '%')}
    <div class="lbl">단계 그림 (누르면 지금 단계가 바뀌어요)<div class="te-imgs">${Array.from({ length: L.length + 1 }, (_, i) => stage(i)).join('')}</div></div>
    <label class="lbl">기본 그림<select data-set="art">${T()
