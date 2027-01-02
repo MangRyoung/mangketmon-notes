@@ -1,18 +1,19 @@
 /* ---------- 지도 위 보스 · 대형 몬스터 · 인물 표식 (js/map_mark.js · 01-02) — 갈래는 색뿐 아니라 틀 모양으로도 갈린다: 보스 = 가시 별, 대형 = 팔각, 몬스터 · 인물 = 동그라미 ---------- */
-.mmk{--s:40px;position:absolute;z-index:4;width:var(--s);height:var(--s);padding:0;border:0;background:none;color:var(--c);transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.75))}
-.mmk.t-boss{--s:66px;z-index:5;filter:drop-shadow(0 0 9px rgba(255,70,45,.65)) drop-shadow(0 2px 5px rgba(0,0,0,.8))}
-.mmk.t-big{--s:54px}
-.mmk.t-mob{--s:36px}
-.mk-f{display:block;width:100%;height:100%;padding:3px;background:var(--c);border-radius:50%}
+.mapinner{container-type:inline-size}   /* 표식은 지도 너비를 따라 커지고 작아진다 */
+.mmk{--s:clamp(23px,2.7cqw,40px);position:absolute;z-index:4;width:var(--s);height:var(--s);padding:0;border:0;background:none;color:var(--c);transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.75))}
+.mmk.t-boss{--s:clamp(36px,4.3cqw,66px);z-index:5;filter:drop-shadow(0 0 9px rgba(255,70,45,.65)) drop-shadow(0 2px 5px rgba(0,0,0,.8))}
+.mmk.t-big{--s:clamp(27px,3.5cqw,54px)}
+.mmk.t-mob{--s:clamp(21px,2.4cqw,36px)}
+.mk-f{display:block;width:100%;height:100%;padding:calc(var(--s)*.07);background:var(--c);border-radius:50%}
 .mk-f u{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#10181b center/cover no-repeat;text-decoration:none}
 .mk-f svg{width:66%;height:66%}
-.t-big .mk-f{padding:4px;border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
+.t-big .mk-f{padding:calc(var(--s)*.08);border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
 .t-big .mk-f u{border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
-.t-boss .mk-f{padding:9px;border-radius:0;background:linear-gradient(#ffd27a,var(--c) 45%,#a3201a);clip-path:polygon(50% 0,60% 12%,75% 7%,78% 22%,93% 25%,88% 40%,100% 50%,88% 60%,93% 75%,78% 78%,75% 93%,60% 88%,50% 100%,40% 88%,25% 93%,22% 78%,7% 75%,12% 60%,0 50%,12% 40%,7% 25%,22% 22%,25% 7%,40% 12%)}
-.mmk>i{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#10181b;border:1.5px solid var(--c)}
-.mmk>i svg{width:14px;height:14px}
-.mmk.t-boss>i{right:auto;left:50%;top:-13px;width:28px;height:28px;transform:translateX(-50%)}
-.mmk.t-boss>i svg{width:21px;height:21px}
+.t-boss .mk-f{padding:calc(var(--s)*.14);border-radius:0;background:linear-gradient(#ffd27a,var(--c) 45%,#a3201a);clip-path:polygon(50% 0,60% 12%,75% 7%,78% 22%,93% 25%,88% 40%,100% 50%,88% 60%,93% 75%,78% 78%,75% 93%,60% 88%,50% 100%,40% 88%,25% 93%,22% 78%,7% 75%,12% 60%,0 50%,12% 40%,7% 25%,22% 22%,25% 7%,40% 12%)}
+.mmk>i{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:calc(var(--s)*.5);height:calc(var(--s)*.5);border-radius:50%;background:#10181b;border:1.5px solid var(--c)}
+.mmk>i svg{width:70%;height:70%}
+.mmk.t-boss>i{right:auto;left:50%;top:calc(var(--s)*-.2);width:calc(var(--s)*.43);height:calc(var(--s)*.43);transform:translateX(-50%)}
+.mmk.t-boss>i svg{width:76%;height:76%}
 .mmk>b{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:3px;background:rgba(10,20,23,.88);border-bottom:2px solid var(--c);color:#f3f0e6;font-size:12px;font-weight:700}
 .mmk.t-boss>b{font-size:14px;color:#ffe3c9}
 .mmk:hover,.mmk:focus-visible{z-index:7}
@@ -35,4 +36,6 @@ body.present .mmk.hid{display:none}
 .mk-go:hover{background:rgba(127,127,127,.14)}
 .mk-go svg{flex:none;width:20px;height:20px;padding:2px;border-radius:4px;background:#10181b;color:var(--c)}
 .mk-go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:760px){.mmk{--s:23px}.mmk.t-boss{--s:36px}.mmk.t-big{--s:27px}.mmk.t-mob{--s:21px}.mk-f{padding:2px}.t-big .mk-f{padding:2.5px}.t-boss .mk-f{padding:5px}.mmk>i{display:none}.mmk.t-boss>i{display:grid;width:16px;height:16px;top:-8px}.mmk.t-boss>i svg{width:12px;height:12px}.mapwrap:not(.lbl) .mmk>b{display:none}.mmk>b,.mmk.t-boss>b{font-size:7px;padding:0 4px;border-bottom-width:1px}.mmk.hid>b::before{font-size:6px}.mklist .btn.xs{min-height:32px}}
+/* 지도가 좁으면 이름은 보스만. 나머지는 가리키거나 확대하면 보인다 */
+@container(max-width:900px){.mapwrap:not(.lbl) .mmk:not(.t-boss,:hover)>b{display:none}.mmk>b{font-size:10px;padding:0 5px}.mmk.t-boss>b{font-size:11px}}
+@media(max-width:760px){.mmk:not(.t-boss)>i,.mapwrap:not(.lbl) .mmk>b{display:none}.mmk>b,.mmk.t-boss>b{font-size:7px;padding:0 4px;border-bottom-width:1px}.mmk.hid>b::before{font-size:6px}.mklist .btn.xs{min-height:32px}}
