@@ -27,9 +27,7 @@ html[data-vt="mm"] #toast .tundo{background:#14100c;color:#cfae6e}
  .topx .vtsw .vtcur{width:100%;text-align:left}
  .topx .vtsw.compact .vtmenu{position:static;flex-direction:row;flex-wrap:wrap;border:0}
  .topx .vtsw.compact.open .vtmenu{display:flex}
- html[data-vt="p4"] .topx{background:#111;border-color:#ffe100}
  html[data-vt="mm"] .topx{background:#0d0b09;border-color:#5e4f33}
- html[data-vt="p3"] .topx{background:#03102a;border-color:rgba(110,190,255,.35)}
  .top .favtop{margin-left:auto}
  .top .sp{display:none}
 }
@@ -67,7 +65,6 @@ html[data-vt="mm"] #toast .tundo{background:#14100c;color:#cfae6e}
 .guide p{margin:6px 0 0}
 html[data-vt="mm"] .guide{border-color:#8f7b52;background:rgba(19,17,14,.9);box-shadow:none}
 html[data-vt="mm"] .guide .gh b{color:#cfae6e}
-html[data-vt="p4"] .guide{border-color:#ffe100;background:#161400}
 
 /* ===== 발표 모드 ===== */
 body.present .top,body.present #ntFavSlot,body.present #ntMain>.toolbar,body.present #ntMain .side,body.present .cb-top,body.present .cb-dossier,body.present .fm-tools,body.present .fm-help,body.present .guide,body.present #ntMain .nowstrip,body.present .pv-head .btn,body.present .pv-route,body.present .gmnote,body.present .pv-gm{display:none!important}

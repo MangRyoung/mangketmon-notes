@@ -3,8 +3,6 @@
 
 /* 위 띠: 캠페인 한 줄 설명이 이름의 그림자 · 테두리를 물려받아 번지던 것 */
 .top .name small{text-shadow:none!important;-webkit-text-stroke:0!important;letter-spacing:0!important;font-family:var(--font)!important;font-size:12px!important;font-weight:400!important}
-html[data-vt="p4"] .top .name small{color:#3d3600!important}
-html[data-vt="p3"] .top .name small{color:#9fbfe6!important}
 html[data-vt="p5"] .top .name small{color:#b9adad!important}
 .top .name{gap:10px}
 
