@@ -752,8 +752,11 @@
       pd.moved = true;
       if (pd.pin) {
         const r = $('#mapInner', el).getBoundingClientRect();
-        pd.pin.style.left = ((e.clientX - r.left) / r.width) * 100 + '%';
-        pd.pin.style.top = ((e.clientY - r.top) / r.height) * 100 + '%';
+        /* 처음 잡은 데와 놓인 자리의 차이를 지켜야 잡는 순간 튀지 않는다 */
+        const at = k => parseFloat(pd.pin.style[k]) / 100;
+        if (!pd.grab) pd.grab = { x: at('left') * r.width + r.left - pd.x, y: at('top') * r.height + r.top - pd.y };
+        pd.pin.style.left = ((e.clientX + pd.grab.x - r.left) / r.width) * 100 + '%';
+        pd.pin.style.top = ((e.clientY + pd.grab.y - r.top) / r.height) * 100 + '%';
         pd.pin.classList.add('dragging');
       } else if (pd.face) {
         const r = $('#mapInner', el).getBoundingClientRect();
@@ -805,9 +808,8 @@
         return;
       }
       if (p.pin && p.moved) {
-        const r = $('#mapInner', el).getBoundingClientRect();
-        const x = +(((e.clientX - r.left) / r.width) * 100).toFixed(2),
-          y = +(((e.clientY - r.top) / r.height) * 100).toFixed(2);
+        const x = +parseFloat(p.pin.style.left).toFixed(2),
+          y = +parseFloat(p.pin.style.top).toFixed(2);
         if (p.downMark) return MK.move(p.downMark.dataset.mark, x, y);
         await N().patch('spots', p.pin.dataset.pin, s => {
           s.x = Math.max(0, Math.min(100, x));

@@ -1,27 +1,37 @@
-/* ---------- 지도 위 보스 · 대형 몬스터 · 인물 표식 (js/map_mark.js · 01-02) — 갈래는 색뿐 아니라 틀 모양으로도 갈린다: 보스 = 가시 별, 대형 = 팔각, 몬스터 · 인물 = 동그라미 ---------- */
+/* ---------- 지도 위 보스 · 대형 몬스터 · 인물 표식 (js/map_mark.js · 01-02) — 몬스터는 틀을 얹은 토큰(보스 = 뿔 해골, 대형 = 움켜쥔 발톱, 몬스터 = 쇠테), 인물은 받침에 세운 스탠디 ---------- */
 .mapinner{container-type:inline-size}   /* 표식은 지도 너비를 따라 커지고 작아진다 */
-.mmk{--s:clamp(23px,2.7cqw,40px);position:absolute;z-index:4;width:var(--s);height:var(--s);padding:0;border:0;background:none;color:var(--c);transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.75))}
-.mmk.t-boss{--s:clamp(36px,4.3cqw,66px);z-index:5;filter:drop-shadow(0 0 9px rgba(255,70,45,.65)) drop-shadow(0 2px 5px rgba(0,0,0,.8))}
-.mmk.t-big{--s:clamp(27px,3.5cqw,54px)}
-.mmk.t-mob{--s:clamp(21px,2.4cqw,36px)}
-.mk-f{display:block;width:100%;height:100%;padding:calc(var(--s)*.07);background:var(--c);border-radius:50%}
-.mk-f u{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#10181b center/cover no-repeat;text-decoration:none}
-.mk-f svg{width:66%;height:66%}
-.t-big .mk-f{padding:calc(var(--s)*.08);border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
-.t-big .mk-f u{border-radius:0;clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}
-.t-boss .mk-f{padding:calc(var(--s)*.14);border-radius:0;background:linear-gradient(#ffd27a,var(--c) 45%,#a3201a);clip-path:polygon(50% 0,60% 12%,75% 7%,78% 22%,93% 25%,88% 40%,100% 50%,88% 60%,93% 75%,78% 78%,75% 93%,60% 88%,50% 100%,40% 88%,25% 93%,22% 78%,7% 75%,12% 60%,0 50%,12% 40%,7% 25%,22% 22%,25% 7%,40% 12%)}
-.mmk>i{position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:calc(var(--s)*.5);height:calc(var(--s)*.5);border-radius:50%;background:#10181b;border:1.5px solid var(--c)}
-.mmk>i svg{width:70%;height:70%}
-.mmk.t-boss>i{right:auto;left:50%;top:calc(var(--s)*-.2);width:calc(var(--s)*.43);height:calc(var(--s)*.43);transform:translateX(-50%)}
-.mmk.t-boss>i svg{width:76%;height:76%}
+.mmk{--s:clamp(24px,3cqw,46px);position:absolute;z-index:4;width:var(--s);height:var(--s);padding:0;border:0;background:none;color:var(--c);transform:translate(-50%,-50%);cursor:pointer;filter:drop-shadow(0 calc(var(--s)*.035) 0 #0a0e10) drop-shadow(0 calc(var(--s)*.07) 4px rgba(0,0,0,.65))}
+.mmk.t-boss{--s:clamp(38px,5.9cqw,92px);z-index:5;filter:drop-shadow(0 calc(var(--s)*.03) 0 #0a0e10) drop-shadow(0 0 9px rgba(255,70,45,.5)) drop-shadow(0 3px 5px rgba(0,0,0,.7))}
+.mmk.t-big{--s:clamp(30px,4.5cqw,70px)}
+.mmk.t-mob{--s:clamp(22px,2.7cqw,42px)}
+/* 토큰: 그림 지름(--d) 위에 틀 */
+.mk-f{--d:71%;position:absolute;inset:0}
+.mk-f u{position:absolute;left:50%;top:53%;width:var(--d);height:var(--d);transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:#10181b center/cover no-repeat;text-decoration:none}
+.mk-f u.none{background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--c) 38%,#10181b),#10181b 75%)}
+.mk-f u svg{width:62%;height:62%;margin-top:6%}
+.mk-f::after{content:'';position:absolute;inset:0;background:url(../img/mark/mob.svg) center/contain no-repeat}
+.t-boss .mk-f{--d:63%}
+.t-boss .mk-f::after{background-image:url(../img/mark/boss.svg)}
+.t-big .mk-f{--d:67%}
+.t-big .mk-f::after{background-image:url(../img/mark/big.svg)}
+/* 스탠디: 놓은 자리 = 인형 아랫몸. 받침에 딱 맞추면 그림이 핀 이름표를 덮는다 */
+.mmk.t-npc{height:calc(var(--s)*1.34);transform:translate(-50%,-66%)}
+.mk-s{position:absolute;inset:0}
+.mk-s::before{content:'';position:absolute;left:4%;right:4%;bottom:0;height:22%;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#4b5a5e,#151d20 70%);border:1.5px solid var(--c);box-shadow:0 calc(var(--s)*.06) 0 #0a0e10}
+.mk-s u{position:absolute;left:13%;right:13%;top:0;bottom:10%;display:grid;place-items:center;border:calc(var(--s)*.045) solid #f6efdd;border-radius:50% 50% 8% 8%/36% 36% 5% 5%;background:#10181b center 20%/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(40,25,10,.45),calc(var(--s)*.045) 0 0 -1px #a8997a;text-decoration:none}
+.mk-s u::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.34),transparent 38%)}
+.mk-s u svg{width:70%}
+.mk-s img{position:absolute;left:50%;bottom:9%;height:calc(var(--s)*1.5);max-width:calc(var(--s)*1.5);object-fit:contain;object-position:bottom;transform:translateX(-50%);filter:drop-shadow(1.2px 0 0 #f6efdd) drop-shadow(-1.2px 0 0 #f6efdd) drop-shadow(0 -1.2px 0 #f6efdd)}
 .mmk>b{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 8px;border-radius:3px;background:rgba(10,20,23,.88);border-bottom:2px solid var(--c);color:#f3f0e6;font-size:12px;font-weight:700}
 .mmk.t-boss>b{font-size:14px;color:#ffe3c9}
 .mmk:hover,.mmk:focus-visible{z-index:7}
 .mmk:focus-visible{outline:2px solid var(--yel);outline-offset:3px}
-.mmk.hid .mk-f{opacity:.55}
+.mmk.hid :is(.mk-f,.mk-s){opacity:.6}
 .mmk.hid>b{border-bottom-style:dashed;opacity:.8}
 .mmk.hid>b::before{content:'🔒 ';font-size:10px}
-.mmk.dragging{z-index:9;cursor:grabbing}
+.mmk.dragging,.mmk.carry{z-index:9;opacity:.9;filter:drop-shadow(0 10px 8px rgba(0,0,0,.6)) drop-shadow(0 0 5px var(--yel))}
+.mmk.dragging>b{opacity:0}
+.mmk.dragging{cursor:grabbing}
 .mapwrap.linking .mmk{cursor:alias}
 .mapwrap[data-mode=zone] .mmk{pointer-events:none;opacity:.55}
 body.present .mmk.hid{display:none}
@@ -38,4 +48,4 @@ body.present .mmk.hid{display:none}
 .mk-go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 지도가 좁으면 이름은 보스만. 나머지는 가리키거나 확대하면 보인다 */
 @container(max-width:900px){.mapwrap:not(.lbl) .mmk:not(.t-boss,:hover)>b{display:none}.mmk>b{font-size:10px;padding:0 5px}.mmk.t-boss>b{font-size:11px}}
-@media(max-width:760px){.mmk:not(.t-boss)>i,.mapwrap:not(.lbl) .mmk>b{display:none}.mmk>b,.mmk.t-boss>b{font-size:7px;padding:0 4px;border-bottom-width:1px}.mmk.hid>b::before{font-size:6px}.mklist .btn.xs{min-height:32px}}
+@media(max-width:760px){.mapwrap:not(.lbl) .mmk>b{display:none}.mmk>b,.mmk.t-boss>b{font-size:7px;padding:0 4px;border-bottom-width:1px}.mmk.hid>b::before{font-size:6px}.mklist .btn.xs{min-height:32px}}

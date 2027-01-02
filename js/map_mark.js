@@ -1,7 +1,7 @@
 /* ---------- 지도 위 보스 · 대형 몬스터 · 인물 표식 ----------
    01-02 망령 「저 지도에 주요 보스몬스터들이나 NPC 배치해서 공개/비공개 할 수 있도록 하자. 대형몹 보스몹 아이콘도 뜨게 하고」
      · 장소 핀에 딸리지 않고 지도 아무 데나 놓는다. 표식마다 공개 범위가 따로라, 시트나 항목이 「GM만」이어도 표식만 공개할 수 있다
-     · mark 문서 {map, x, y(%), t 갈래(MARKS), n 이름, img, d 한 줄} — 공개하면 PL 이 이 문서를 그대로 받으므로 여기에는 보여도 되는 것만 둔다
+     · mark 문서 {map, x, y(%), t 갈래(MARKS), n 이름, img, cut 배경 없는 스탠딩, d 한 줄} — 공개하면 PL 이 이 문서를 그대로 받으므로 여기에는 보여도 되는 것만 둔다
      · 어느 몬스터 · 인물인지와 GM 메모는 sec 'mark:<id>' {mon 제작기 몬스터 id, who 인물 열쇠, t 메모} 에만. 새로 놓은 표식은 언제나 「GM만」에서 시작한다
    지도에서의 끌기 · 누르기는 js/map_ui.js 가 받아 여기로 넘긴다 */
 'use strict';
@@ -9,7 +9,7 @@
   const N = () => window.NT;
   const { $, $$, esc, cssu } = window.NT;
   const MAP = () => window.NT_MAP;
-  /* 갈래: [이름, 색, 그림(24칸)] — 그림은 사진이 없을 때의 얼굴이자 모서리 표시 */
+  /* 갈래: [이름, 색, 그림(24칸)] — 그림은 사진이 없을 때의 얼굴이자 목록 표시 */
   const MARKS = {
     boss: {
       n: '보스',
@@ -32,7 +32,7 @@
       ic: '<circle cx="12" cy="7.6" r="4.4"/><path d="M3.8 21c.5-5 3.7-7.6 8.2-7.6s7.7 2.6 8.2 7.6Z"/>'
     }
   };
-  const U = { place: null, mons: null, err: '' };
+  const U = { place: null, carry: '', mons: null, err: '' }; /* place 새로 놓을 것 · carry 「옮기기」로 들고 있는 표식 */
   const kindOf = d => MARKS[d.t] || MARKS.mob;
   const icon = t => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${(MARKS[t] || MARKS.mob).ic}</svg>`;
   const secOf = id => N().data('sec', 'mark:' + id) || {};
@@ -42,20 +42,25 @@
       .filter(d => d.map === mapId);
 
   /* ----- 지도 위 · 옆 칸 ----- */
-  const face = d =>
-    `<span class="mk-f">${d.img ? `<u style="background-image:url('${cssu(d.img)}')"></u>` : `<u class="none">${icon(d.t)}</u>`}</span>`;
+  /* 01-02 망령 「인물은 스탠디로 세우고 몬스터는 좀 더 그럴 듯한 토큰 틀」
+       몬스터 = 둥근 그림 위에 틀(img/mark/<갈래>.svg)을 얹은 토큰. 인물 = 받침에 세운 종이 인형이고, 배경 없는 스탠딩(d.cut)은 그림 모양 그대로 선다 */
+  const token = d =>
+    `<span class="mk-f"><u ${d.img ? `style="background-image:url('${cssu(d.img)}')"` : 'class="none"'}>${d.img ? '' : icon(d.t)}</u></span>`;
+  const standee = d =>
+    `<span class="mk-s">${d.img && d.cut ? `<img src="${esc(d.img)}" alt="" draggable="false">` : `<u ${d.img ? `style="background-image:url('${cssu(d.img)}')"` : 'class="none"'}>${d.img ? '' : icon(d.t)}</u>`}</span>`;
   const layer = m =>
     marksOf(m.id)
       .map(
         d =>
-          `<button type="button" class="mmk t-${esc(d.t)} ${d._vis === 'pub' ? '' : 'hid'}" data-mark="${esc(d.id)}" style="left:${+d.x}%;top:${+d.y}%;--c:${kindOf(d).c}" title="${esc(d.n || kindOf(d).n)}${d._vis === 'pub' ? '' : ' (' + esc(N().visLabel(d._vis)) + ')'}">${face(d)}${d.img ? `<i>${icon(d.t)}</i>` : ''}${d.n ? `<b>${esc(d.n)}</b>` : ''}</button>`
+          `<button type="button" class="mmk t-${esc(d.t)} ${d._vis === 'pub' ? '' : 'hid'} ${U.carry === d.id ? 'carry' : ''}" data-mark="${esc(d.id)}" style="left:${+d.x}%;top:${+d.y}%;--c:${kindOf(d).c}" title="${esc(d.n || kindOf(d).n)}${d._vis === 'pub' ? '' : ' (' + esc(N().visLabel(d._vis)) + ')'}">${d.t === 'npc' ? standee(d) : token(d)}${d.n ? `<b>${esc(d.n)}</b>` : ''}</button>`
       )
       .join('');
   const toolBtn = () =>
     `<button type="button" data-mk="pick" class="${U.place ? 'on' : ''}" title="보스 · 대형 몬스터 · 인물을 지도에 놓아요. 하나씩 공개하거나 감출 수 있어요">＋ 보스 · 인물</button>`;
+  const held = () => U.place || (U.carry && N().data('mark', U.carry));
   const placeNote = () =>
-    U.place
-      ? `<span class="note linking">「${esc(U.place.n || kindOf(U.place).n)}」 놓을 자리를 지도에서 누르세요 <button type="button" class="btn xs ghost" data-mk="cancel">취소 (Esc)</button></span>`
+    held()
+      ? `<span class="note linking">「${esc(held().n || kindOf(held()).n)}」 ${U.carry ? '옮길' : '놓을'} 자리를 지도에서 누르세요 <button type="button" class="btn xs ghost" data-mk="cancel">취소 (Esc)</button></span>`
       : '';
   const eye = d =>
     `<button type="button" class="btn xs ${d._vis === 'pub' ? '' : 'ghost'}" data-mk="vis|${esc(d.id)}" title="${d._vis === 'pub' ? '누르면 PL 에게 감춰요' : '누르면 PL 에게 공개해요'}">${d._vis === 'pub' ? '👁 공개' : '🔒 비공개'}</button>`;
@@ -74,14 +79,19 @@
     const vis = N().doc('mark', id).vis;
     const s = secOf(id);
     const gm = N().gm()
-      ? `${s.t ? `<p class="mps mk-memo"><b>GM 메모</b> ${esc(s.t)}</p>` : ''}<div class="mpa">${eye({ id, _vis: vis })}<button type="button" class="btn xs" data-mk="edit|${esc(id)}">고치기</button>${s.mon || s.who ? `<button type="button" class="btn xs ghost" data-mk="src|${esc(id)}">${s.mon ? '몬스터 시트' : '인물 보기'}</button>` : ''}<span class="sp"></span><button type="button" class="btn xs ghost danger" data-mk="del|${esc(id)}">지우기</button></div>`
+      ? `${s.t ? `<p class="mps mk-memo"><b>GM 메모</b> ${esc(s.t)}</p>` : ''}<div class="mpa">${eye({ id, _vis: vis })}<button type="button" class="btn xs" data-mk="carry|${esc(id)}" title="누른 다음 지도에서 갈 자리를 누르면 옮겨져요. 바로 끌어도 돼요">옮기기</button><button type="button" class="btn xs" data-mk="edit|${esc(id)}">고치기</button>${s.mon || s.who ? `<button type="button" class="btn xs ghost" data-mk="src|${esc(id)}">${s.mon ? '몬스터 시트' : '인물 보기'}</button>` : ''}<span class="sp"></span><button type="button" class="btn xs ghost danger" data-mk="del|${esc(id)}">지우기</button></div>`
       : '';
     return `<div class="mph ent" style="--c:${kindOf(d).c}"><span class="mpbig mk-big" style="${d.img ? `background-image:url('${cssu(d.img)}')` : ''}">${d.img ? '' : icon(d.t)}</span><div style="min-width:0;flex:1"><h4>${esc(d.n || kindOf(d).n)}</h4><div class="mpm">${kindOf(d).n}${N().gm() ? ' ' + N().visBadge(vis, 'mark', id) : ''}</div></div><button type="button" class="mpx" data-pop="close" title="닫기" aria-label="닫기">✕</button></div>${d.d ? `<p class="mps">${esc(d.d)}</p>` : ''}${gm}`;
   }
 
   /* ----- 바꾸기 ----- */
   const pct = v => Math.max(0, Math.min(100, +v.toFixed(2)));
-  const move = (id, x, y) => N().patch('mark', id, d => void Object.assign(d, { x: pct(x), y: pct(y) }));
+  const seat = (id, x, y) => N().patch('mark', id, d => void Object.assign(d, { x: pct(x), y: pct(y) }));
+  async function move(id, x, y) {
+    const { n, t, x: x0, y: y0 } = N().data('mark', id);
+    await seat(id, x, y);
+    N().toast(`${n || kindOf({ t }).n}: 옮겼어요`, { undo: () => seat(id, x0, y0) });
+  }
   async function flip(id) {
     const d = N().doc('mark', id);
     if (!d) return;
@@ -89,7 +99,20 @@
     await N().put('mark', id, N().clone(d.data), vis);
     N().toast(`${d.data.n || kindOf(d.data).n}: ${vis === 'pub' ? 'PL 에게 공개했어요' : 'GM 만 보여요'}`);
   }
-  async function drop(x, y) {
+  /* 장소 핀을 누르면 핀과 이름표를 가리지 않게 그 옆 아래에 선다 */
+  function beside(x, y) {
+    const near = MAP()
+      .spots(N().MOD.map.curMap().id)
+      .some(s => Math.abs(s.x - x) < 2.5 && Math.abs(s.y - y) < 3.5);
+    return near ? [x + (x > 90 ? -4 : 4), y + (y > 88 ? -9 : 7)] : [x, y];
+  }
+  async function drop(px, py) {
+    const [x, y] = beside(px, py);
+    if (U.carry) {
+      const id = U.carry;
+      U.carry = '';
+      return move(id, x, y);
+    }
     const { src, ...d } = U.place;
     const id = N().uid('k');
     U.place = null;
@@ -115,7 +138,7 @@
   async function refit(mapId, conv) {
     for (const d of marksOf(mapId)) {
       const q = conv(d.x, d.y);
-      await move(d.id, q.x, q.y);
+      await seat(d.id, q.x, q.y);
     }
   }
 
@@ -156,7 +179,7 @@
     const P = N()
       .MOD.map.people()
       .filter(x => !['pc', 'guest'].includes(x.cls))
-      .map(x => ({ key: 'who|' + N().MOD.map.pKey(x), t: 'npc', n: x.name, sub: x.sub, img: x.img }));
+      .map(x => ({ key: 'who|' + N().MOD.map.pKey(x), t: 'npc', n: x.name, sub: x.sub, img: x.img, st: (N().data('ents', x.id) || {}).photo }));
     const M = N()
       .list('grp')
       .flatMap(g =>
@@ -167,7 +190,8 @@
             t: 'npc',
             n: m.name,
             sub: g.name || '',
-            img: window.NT_CAST ? window.NT_CAST.faceOf(m) : m.face || ''
+            img: window.NT_CAST ? window.NT_CAST.faceOf(m) : m.face || '',
+            st: m.img
           }))
       );
     return P.concat(M);
@@ -219,6 +243,27 @@
     if (!String(img || '').startsWith('data:')) return img || '';
     return N().upload(await (await fetch(img)).blob(), 'face', 'mark');
   }
+  /* 배경 없는 스탠딩인가: 위쪽 두 귀퉁이가 비어 있으면 그렇게 본다 */
+  async function isCutout(url) {
+    if (!url) return false;
+    try {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.src = url;
+      await im.decode();
+      const cv = Object.assign(document.createElement('canvas'), { width: 24, height: 24 });
+      const g = cv.getContext('2d');
+      g.drawImage(im, 0, 0, 24, 24);
+      return [1, 22].every(x => g.getImageData(x, 1, 1, 1).data[3] < 30);
+    } catch (e) {
+      return false;
+    }
+  }
+  /* 인물은 배경 없는 스탠딩이 있으면 그것으로, 없으면 얼굴 그림으로 세운다 */
+  async function whoPic(r) {
+    for (const url of [r.st, r.img]) if (await isCutout(url)) return { img: await hosted(url), cut: true };
+    return { img: await hosted(r.img || r.st), cut: false };
+  }
   async function monPic(id) {
     try {
       return await hosted(((await N().DBS().d4MonPics([id]))[0] || {}).img);
@@ -234,7 +279,8 @@
     if (!r) return;
     N().closeModal();
     const src = { mon: { mon: id }, who: { who: id } }[from];
-    U.place = { t: r.t, n: r.n || '', img: from === 'mon' ? await monPic(id) : await hosted(r.img), d: '', src };
+    U.carry = '';
+    U.place = { t: r.t, n: r.n || '', d: '', src, ...(from === 'mon' ? { img: await monPic(id) } : await whoPic(r)) };
     N().render();
   }
 
@@ -250,7 +296,7 @@
      .map(([k, x]) => `<option value="${k}" ${k === d.t ? 'selected' : ''}>${x.n}</option>`)
      .join('')}</select></label><label class="lbl">공개${N().visSelect(N().doc('mark', id).vis, 'mkVis')}</label></div>
    <label class="lbl">한 줄 <small class="dim">(공개하면 PL 에게도 보여요)</small><input type="text" data-f="d" value="${esc(d.d || '')}"></label>
-   <div class="sec">그림 <small class="dim">(없으면 갈래 아이콘이 떠요)</small></div><div class="row"><div class="updz" data-pic style="width:170px"><div class="pv"></div><b>＋ 그림 올리기</b></div><button type="button" class="btn sm ghost" data-nopic>그림 빼기</button></div>
+   <div class="sec">그림 <small class="dim">(없으면 갈래 아이콘이 떠요 · 인물은 배경 없는 스탠딩을 올리면 그 모양대로 서요)</small></div><div class="row"><div class="updz" data-pic style="width:170px"><div class="pv"></div><b>＋ 그림 올리기</b></div><button type="button" class="btn sm ghost" data-nopic>그림 빼기</button></div>
    <label class="lbl">GM 메모 <small class="dim">(GM 에게만)</small><textarea rows="3" data-memo>${esc(secOf(id).t || '')}</textarea></label>
    <div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn pri" data-ok>저장</button></div>`);
     const show = () => ($('.pv', md).style.backgroundImage = img ? `url('${cssu(img)}')` : '');
@@ -272,7 +318,7 @@
       $$('[data-f]', md).forEach(x => (now[x.dataset.f] = x.value.trim()));
       const memo = $('[data-memo]', md).value.trim();
       if (memo !== (secOf(id).t || '')) await N().put('sec', 'mark:' + id, Object.assign({}, secOf(id), { t: memo }), 'gm');
-      await N().put('mark', id, Object.assign(now, { img }), $('#mkVis', md).value);
+      await N().put('mark', id, Object.assign(now, { img, cut: await isCutout(img) }), $('#mkVis', md).value);
       N().closeModal();
       N().render();
     };
@@ -284,11 +330,17 @@
   }
 
   /* ----- 단추 · 메뉴 ----- */
+  function carry(id) {
+    U.carry = id;
+    U.place = null;
+    MAP().pop(null);
+  }
   const cancel = () => {
     U.place = null;
+    U.carry = '';
     N().render();
   };
-  const ACT = { pick, cancel, vis: flip, edit, del: erase, src: openSrc, pop: id => MAP().pop({ k: 'mark', id }) };
+  const ACT = { pick, cancel, carry, vis: flip, edit, del: erase, src: openSrc, pop: id => MAP().pop({ k: 'mark', id }) };
   const GM_ONLY = a => a !== 'pop';
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-mk]');
@@ -297,11 +349,18 @@
     if (N().gm() || !GM_ONLY(a)) ACT[a](id);
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && U.place) cancel();
+    if (e.key === 'Escape' && held()) cancel();
   });
   const ctx = (id, visItems) =>
     N().gm()
-      ? [{ t: '고치기', on: () => edit(id) }, '-', ...visItems('mark', id), '-', { t: '🗑 지우기', danger: true, on: () => erase(id) }]
+      ? [
+          { t: '옮기기', on: () => carry(id) },
+          { t: '고치기', on: () => edit(id) },
+          '-',
+          ...visItems('mark', id),
+          '-',
+          { t: '🗑 지우기', danger: true, on: () => erase(id) }
+        ]
       : [{ t: '자세히', on: () => ACT.pop(id) }];
-  window.NT_MAP_MARK = { layer, listHtml, popHtml, toolBtn, placeNote, placing: () => !!U.place, drop, move, ctx, forget, refit };
+  window.NT_MAP_MARK = { layer, listHtml, popHtml, toolBtn, placeNote, placing: () => !!held(), drop, move, ctx, forget, refit };
 })();
