@@ -35,4 +35,4 @@ body.present .mmk.hid{display:none}
 .mk-go:hover{background:rgba(127,127,127,.14)}
 .mk-go svg{flex:none;width:20px;height:20px;padding:2px;border-radius:4px;background:#10181b;color:var(--c)}
 .mk-go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:760px){.mmk{--s:30px}.mmk.t-boss{--s:46px}.mmk.t-big{--s:38px}.mmk.t-mob{--s:26px}.t-boss .mk-f{padding:6px}.mmk>i{width:15px;height:15px}.mmk>i svg{width:10px;height:10px}.mmk.t-boss>i{width:20px;height:20px;top:-9px}.mmk.t-boss>i svg{width:15px;height:15px}.mapwrap:not(.lbl) .mmk:not(.t-boss)>b{display:none}.mmk.t-boss>b{font-size:11px}.mklist .btn.xs{min-height:32px}}
+@media(max-width:760px){.mmk{--s:23px}.mmk.t-boss{--s:36px}.mmk.t-big{--s:27px}.mmk.t-mob{--s:21px}.mk-f{padding:2px}.t-big .mk-f{padding:2.5px}.t-boss .mk-f{padding:5px}.mmk>i{display:none}.mmk.t-boss>i{display:grid;width:16px;height:16px;top:-8px}.mmk.t-boss>i svg{width:12px;height:12px}.mapwrap:not(.lbl) .mmk>b{display:none}.mmk>b,.mmk.t-boss>b{font-size:7px;padding:0 4px;border-bottom-width:1px}.mmk.hid>b::before{font-size:6px}.mklist .btn.xs{min-height:32px}}
