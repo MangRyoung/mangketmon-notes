@@ -236,6 +236,46 @@
       })
       .join('');
   }
+  /* 01-02 망령 「전체적으로 더 개선할 부분들은 다 검토해」: 갈래가 위 단추 · 태그 줄 · 건너뛰기 띠 세 줄로 겹쳐 있던 것을 한 줄로.
+     갈래를 누르면 그 갈래만 보이고, 내려가도 위에 붙어 있어 바로 옮겨 간다(11-14 의 건너뛰기 띠 몫까지). 태그는 같은 줄 뒤쪽에 */
+  function kindBar(all, gm) {
+    const kinds = TYPES.map(([t, , c]) => {
+      const n = all.filter(e => ety(e) === t).length;
+      if (!n && !gm) return '';
+      return `<button type="button" data-t="${t}" class="${U.type === t ? 'on' : ''}" style="--c:${c}"><i class="kdot"></i>${tl(t)}<small>${n}</small></button>`;
+    }).join('');
+    return `<div class="entbar"><div class="entkinds" id="enTypes"><button type="button" data-t="" class="${!U.type ? 'on' : ''}">전체<small>${all.length}</small></button>${kinds}</div>${tagChips(all)}</div>`;
+  }
+  function tagChips(all) {
+    const names = tags();
+    if (!names.length) return '';
+    const count = t => all.filter(e => (e.tags || []).includes(t)).length;
+    const sorted = [...names].sort((a, b) => count(b) - count(a) || a.localeCompare(b, 'ko'));
+    const show = (U.tagsOpen || U.tag ? sorted : sorted.slice(0, TAGMAX)).filter(t => t !== U.tag);
+    const picked = U.tag ? `<button class="chip on" data-tag="">${esc(U.tag)} ×</button>` : '';
+    const more =
+      sorted.length > TAGMAX && !U.tag
+        ? `<button class="chip ghost" data-tagmore>${U.tagsOpen ? '접기' : '+' + (sorted.length - TAGMAX) + ' 태그'}</button>`
+        : '';
+    return `<div class="tagbar">${picked}${show.map(t => `<button class="chip" data-tag="${esc(t)}">${esc(t)}<small>${count(t)}</small></button>`).join('')}${more}</div>`;
+  }
+  /* 01-02 아무것도 안 골랐을 때의 오른쪽 칸: 빈 안내 한 줄 대신 최근에 고친 항목과 (GM 에게는) 아직 GM만 보는 항목. 누르면 그 항목이 펼쳐진다 */
+  const IDLE_MAX = 8;
+  function idlePane(all, gm) {
+    const row = e => {
+      const t = tc(ety(e));
+      const when = new Date(e._at || 0);
+      const day = e._at ? `${when.getMonth() + 1}/${when.getDate()}` : '';
+      return `<button type="button" class="idrow" data-sel="${esc(e.id)}" style="--c:${e.color || t[2]}"><span class="face" style="${e.face ? `background-image:url('${cssu(e.face)}')` : ''}">${e.face ? '' : t[0][0]}</span><b>${esc(e.title || '(제목 없음)')}</b><small>${esc(tl(ety(e)))}</small><time>${day}</time></button>`;
+    };
+    const list = (title, items, note) =>
+      items.length
+        ? `<h4>${title}<small>${items.length}</small></h4>${items.slice(0, IDLE_MAX).map(row).join('')}${items.length > IDLE_MAX ? `<p class="dim small">${note} ${items.length - IDLE_MAX}개가 더 있어요.</p>` : ''}`
+        : '';
+    const recent = [...all].sort((a, b) => String(b._at || '').localeCompare(String(a._at || ''))).slice(0, IDLE_MAX);
+    const hidden = gm ? all.filter(e => e._vis === 'gm') : [];
+    return `<div class="card entidle"><p class="dim small">항목을 누르면 여기에 자세히 나와요.</p>${list('최근에 고친 항목', recent, '')}${list('아직 GM만 보는 항목', hidden, 'GM만 보는 항목이')}</div>`;
+  }
   function render(el) {
     const G = N().gm();
     const all = ents();
@@ -272,36 +312,10 @@
     ).map(e => e.id);
     const sel =
       U.sel && N().data('ents', U.sel) ? Object.assign({ id: U.sel, _vis: (N().doc('ents', U.sel) || {}).vis }, N().data('ents', U.sel)) : null;
-    el.innerHTML = `${window.NT_SHELF ? NT_SHELF.bar() : ''}<div class="toolbar"><h2>항목</h2><div class="seg" id="enTypes"><button data-t="" class="${!U.type ? 'on' : ''}">전체 ${all.length}</button>${TYPES.map(
-      ([t, , c]) => {
-        const n = all.filter(e => ety(e) === t).length;
-        return n || G ? `<button data-t="${t}" class="${U.type === t ? 'on' : ''}" style="--c:${c}"><i class="kdot"></i>${tl(t)} ${n}</button>` : '';
-      }
-    ).join('')}</div>
-   <input type="search" id="enQ" placeholder="찾기" title="제목 · 한 줄 · 본문 · 상세 칸 · 태그에서 찾아요" value="${esc(U.q)}" style="width:160px"><div class="entview" title="카드로 보기 · 한 줄씩 보기"><button type="button" data-ev="card" class="${U.dense ? '' : 'on'}">카드</button><button type="button" data-ev="list" class="${U.dense ? 'on' : ''}">목록</button></div><span class="sp"></span>${N().bulkBtns('ents', null, '항목')}${G ? '<button class="btn sm pri" data-e="new">＋ 항목</button>' : ''}</div>
-   ${(() => {
-     const T = tags();
-     if (!T.length) return '';
-     const cnt = t => all.filter(e => (e.tags || []).includes(t)).length;
-     const sorted = [...T].sort((a, b) => cnt(b) - cnt(a) || a.localeCompare(b, 'ko'));
-     const show = U.tagsOpen || U.tag ? sorted : sorted.slice(0, TAGMAX);
-     return `<div class="tagbar">${U.tag ? `<button class="chip on" data-tag="">${esc(U.tag)} ×</button>` : ''}${show
-       .filter(t => t !== U.tag)
-       .map(t => `<button class="chip" data-tag="${esc(t)}">${esc(t)}<small>${cnt(t)}</small></button>`)
-       .join(
-         ''
-       )}${sorted.length > TAGMAX && !U.tag ? `<button class="chip ghost" data-tagmore>${U.tagsOpen ? '접기' : '+' + (sorted.length - TAGMAX) + ' 태그'}</button>` : ''}</div>`;
-   })()}
+    el.innerHTML = `${window.NT_SHELF ? NT_SHELF.bar() : ''}<div class="toolbar"><h2>항목</h2>
+   <input type="search" id="enQ" placeholder="찾기" title="제목 · 한 줄 · 본문 · 상세 칸 · 태그에서 찾아요" value="${esc(U.q)}" style="width:200px"><div class="entview" title="카드로 보기 · 한 줄씩 보기"><button type="button" data-ev="card" class="${U.dense ? '' : 'on'}">카드</button><button type="button" data-ev="list" class="${U.dense ? 'on' : ''}">목록</button></div><span class="sp"></span>${N().bulkBtns('ents', null, '항목')}${G ? '<button class="btn sm pri" data-e="new">＋ 항목</button>' : ''}</div>
+   ${kindBar(all, G)}
    <div class="split wideR entsplit"><div class="entcol">${
-     !U.type && !q && !U.tag
-       ? (() => {
-           const J = TYPES.map(([t, , c]) => [t, c, L.filter(e => ety(e) === t).length]).filter(x => x[2]);
-           return J.length > 1
-             ? `<div class="entjump" title="누르면 그 칸으로 내려가요">${J.map(([t, c, n]) => `<button type="button" data-ejump="${t}" style="--c:${c}"><i class="kdot"></i>${tl(t)}<small>${n}</small></button>`).join('')}</div>`
-             : '';
-         })()
-       : ''
-   }${
      U.type === '인물' && !q && !U.tag && nestOn()
        ? subG('인물', L)
        : U.type || q || U.tag
@@ -312,7 +326,7 @@
              const fold = U.fold[t];
              return `<section class="entsec es-${tc(t)[1]} ${fold ? 'fold' : ''}" style="--c:${c}"><h3 data-fold="${t}" data-ebin="${t}"><i class="kdot"></i>${tl(t)}<small>${g.length}</small><span class="sp"></span>${G ? `<button type="button" class="btn xs ghost esadd" data-e="new" data-t="${t}" title="${esc(tl(t))} 새로 만들기">＋</button>` : ''}<em>${fold ? '펼치기 ▾' : '접기 ▴'}</em></h3>${fold ? '' : subG(t, g)}</section>`;
            }).join('') || emptyBox(G)
-   }</div><aside class="side" id="entSide">${sel ? detail(sel) : '<div class="card dim small">항목을 누르면 여기에 자세히 나와요.</div>'}</aside></div>`;
+   }</div><aside class="side" id="entSide">${sel ? detail(sel) : idlePane(all, G)}</aside></div>`;
     const qi = $('#enQ', el);
     qi.oncompositionend = () => qi.oninput({ isComposing: false });
     qi.oninput = e => {
@@ -342,6 +356,8 @@
       if (tb) {
         U.type = tb.dataset.t;
         N().render();
+        const col = document.querySelector('.entcol');
+        if (col && col.getBoundingClientRect().top < 0) col.scrollIntoView({ block: 'start' });
         return;
       }
       const ev = t.closest('[data-ev]');
@@ -397,18 +413,6 @@
       if (bk) {
         const c = document.querySelector(`.entgrid [data-sel="${CSS.escape(U.sel)}"]`) || document.querySelector('.entcol');
         if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      const jp = t.closest('[data-ejump]');
-      if (jp) {
-        const k = jp.dataset.ejump;
-        if (U.fold[k]) {
-          U.fold[k] = false;
-          foldSave();
-          N().render();
-        }
-        const h = [...document.querySelectorAll('.entsec>h3[data-fold]')].find(x => x.dataset.fold === k);
-        if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       const tg = t.closest('[data-tag]');

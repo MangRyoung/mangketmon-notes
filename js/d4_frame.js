@@ -38,15 +38,36 @@
     W.direct = q !== '?warm=1';
     frameEl().src = srcOf(q);
   }
+  /* 01-02 망령 「4판 테마는 없애고 테마는 다섯으로」: 제작기 창도 지금 고른 노트 테마의 색을 따른다. 액자 칸에는 늘 「화면에 보일 색」이 들어 있다
+     (밝은 테마는 액자를 한 번 더 뒤집는다 — css/d4.css · css/themes.css). 칼데아에는 따로 없는 값은 뒤의 것으로 */
+  const INKS = ['bg', 'panel', 'panel2', 'line', 'line2', 'fg', 'fg2', 'mute', 'red', 'yel', 'yel2', 'ok'];
+  const KIT = {
+    'acc-ink': ['--t-accInk', '#04121f'],
+    'acc-text': ['--t-accText', '#5fd2ff'],
+    field: ['--t-field', '#08111f'],
+    r: ['--t-r', '2px'],
+    head: ['--t-head', "'IBM Plex Sans KR'"]
+  };
+  function paint(fr) {
+    try {
+      const html = fr.contentDocument.documentElement;
+      const now = getComputedStyle(fr);
+      const val = name => now.getPropertyValue(name).trim();
+      for (const name of INKS) html.style.setProperty('--nt-' + name, val('--' + name));
+      for (const [name, [from, spare]] of Object.entries(KIT)) html.style.setProperty('--nt-' + name, val(from) || spare);
+      html.classList.toggle('nt-dark', !document.documentElement.hasAttribute('data-lt'));
+    } catch (e) {}
+  }
   /* 제작기와 노트는 같은 주소(mangryoung.github.io)라 액자 안에 노트의 덧칠 css 를 넣을 수 있다 */
   function skin(fr) {
     try {
       const doc = fr.contentDocument;
       const link = doc.createElement('link');
       link.rel = 'stylesheet';
-      link.href = new URL('css/d4_maker_skin.css?v=4', location.href).href;
+      link.href = new URL('css/d4_maker_skin.css?v=5', location.href).href;
       doc.head.appendChild(link);
       doc.documentElement.classList.add('in-notes');
+      paint(fr);
     } catch (e) {}
   }
 
@@ -59,6 +80,7 @@
     box.setAttribute('aria-label', o.title);
     $('[data-wait]', box).hidden = false;
     box.hidden = false;
+    paint(frameEl());
     document.body.classList.add('d4win-open');
     $('[data-close]', box).focus();
     if (W.direct) load('?warm=1');

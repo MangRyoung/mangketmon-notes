@@ -305,6 +305,4 @@ html[data-lt] :is(.sgsheet,.sgdbbar,.modal,.sgdb) input:is([type=checkbox],[type
   .sgsk{font-size:10.5px;line-height:1.25;padding:4px 0;word-break:keep-all;letter-spacing:-.03em}
   .sgsk i{position:static;display:block}
   .sgfh{font-size:11.5px}
-  /* 시노비 테마의 붉은 해가 탭 글과 단추를 덮어 안 읽혔다 — 좁은 화면은 해 두 겹을 화면 위로 치운다 */
-  html[data-vt="sg"][data-lt] body{background-position:0 -400px,0 -400px,0 0,0 0,0 0,0 0,0 0!important;background-repeat:no-repeat!important}
 }

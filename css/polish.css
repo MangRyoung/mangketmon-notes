@@ -48,5 +48,3 @@ html[data-vt="p5"] .top .name small{color:#b9adad!important}
   .toolbar .note{flex-basis:100%;order:9}
 }
 
-/* 망각: 붉은 빛 그라데이션이 화면 높이마다 되풀이되어 띠가 지던 것 */
-html[data-vt="mm"] body{background-repeat:no-repeat,repeat!important;background-attachment:scroll!important}

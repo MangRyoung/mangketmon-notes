@@ -145,11 +145,6 @@ html[data-skin="univ"] .enti.el{background:linear-gradient(160deg,#efe6d2,#e4d8b
 /* ----- 11-14 망령 「세계관 · 설정 · 인물이 일자로 있어서 보기 힘들다, 특히 인물」: 목록 쪽을 넓게(카드 3열) · 칸 건너뛰기 띠 · 묶음 접기 ----- */
 .split.entsplit{grid-template-columns:minmax(0,1fr) clamp(380px,36vw,560px)}
 @media(max-width:1000px){.split.entsplit{grid-template-columns:1fr}}
-.entjump{position:sticky;top:var(--topgap,58px);z-index:5;display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;margin:0 0 -4px;background:color-mix(in srgb,var(--bg,#111) 88%,transparent);backdrop-filter:blur(4px);border:1px solid var(--line);border-radius:6px}
-.entjump button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--fg);font-family:var(--lab);font-size:13px;cursor:pointer}
-.entjump button:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
-.entjump .kdot{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block}
-.entjump small{font-family:var(--mono);font-size:11px;color:var(--mute)}
 .entsec>h3{scroll-margin-top:calc(var(--topgap,58px) + 56px)}
 .entsubh{cursor:pointer;user-select:none}
 .entsubh em{font-style:normal;font-size:11px;color:var(--mute);margin-left:8px}
@@ -157,7 +152,7 @@ html[data-skin="univ"] .enti.el{background:linear-gradient(160deg,#efe6d2,#e4d8b
 .entback{display:none}
 @media(max-width:1000px){.entback{display:inline-flex}}
 .lki.lkn{font-style:normal;color:var(--red2,#c2253c)}
-body.present .entjump{display:none}
+body.present .entbar{display:none}
 /* ----- 11-14 칸마다 🔒 (GM만 칸) ----- */
 .etrow.lkable{grid-template-columns:110px minmax(0,1fr) 30px 28px}
 .etrow.lk{box-shadow:-3px 0 0 var(--red,#e4002b);background:rgba(228,0,43,.1);border-radius:2px}
@@ -187,3 +182,28 @@ body.present .kv .lk,body.present .kvnote{display:none!important}
 .modal.gdwin .mhead{flex:none;margin-bottom:0!important}
 .modal.gdwin iframe{flex:1;min-height:0;border:0;margin:0 -18px;width:calc(100% + 36px)}
 @media(max-width:640px){.modal.gdwin iframe{margin:0 -12px;width:calc(100% + 24px)}}
+/* ----- 01-02 갈래 한 줄(js/ents_ui.js kindBar) · 아무것도 안 골랐을 때의 오른쪽 칸(idlePane) ----- */
+.entbar{position:sticky;top:var(--topgap,58px);z-index:5;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 12px;padding:6px 0;background:color-mix(in srgb,var(--bg,#111) 92%,transparent);backdrop-filter:blur(4px);border-bottom:1px solid var(--line2)}
+.entkinds{display:flex;flex-wrap:wrap;gap:2px}
+.entkinds button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:0;border-radius:4px;background:transparent;color:var(--fg2);font:600 13.5px/1.3 var(--lab);white-space:nowrap;cursor:pointer}
+.entkinds button:hover{background:color-mix(in srgb,var(--c,#888) 18%,transparent);color:var(--fg)}
+.entkinds button.on{background:var(--red);color:#fff}
+.entkinds .kdot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.entkinds small{font-size:11px;opacity:.65}
+.entbar .tagbar{margin:0 0 0 auto;align-items:center}
+.entcol{scroll-margin-top:calc(var(--topgap,58px) + 56px)}
+.entidle{display:flex;flex-direction:column;gap:2px}
+.entidle>p{margin:0 0 4px}
+.entidle h4{display:flex;align-items:baseline;gap:8px;margin:12px 0 4px;padding-bottom:5px;border-bottom:1px solid var(--line2);font-size:15px}
+.entidle h4 small{font-size:11.5px;color:var(--mute);font-weight:400}
+.idrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto 40px;align-items:center;gap:10px;padding:5px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.idrow:hover{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.idrow .face{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0000 center/cover no-repeat;border:1.5px solid var(--c);color:var(--c);font-size:14px}
+.idrow b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idrow small{font-size:12px;color:var(--mute)}
+.idrow time{font-size:12px;color:var(--mute);text-align:right}
+@media (max-width:1000px){.entidle{display:none}}
+@media (max-width:760px){
+ .entbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:10px}
+ .entkinds,.entbar .tagbar{flex-wrap:nowrap;margin:0;flex:none}
+}
